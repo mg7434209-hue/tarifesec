@@ -14,7 +14,7 @@
  */
 import { slugIndex, validOperatorSlug } from "./slug";
 import { speedText, speedTextLong } from "./format";
-import { checkedAt, checkedLabel } from "./freshness";
+import { checkedLabel, freshnessText } from "./freshness";
 import { campaignEndOf } from "./campaign";
 
 export const SITE_SUFFIX = " | tarifesec.net.tr";
@@ -486,23 +486,6 @@ export function speedTiers<T extends PkgRow>(pkgs: T[]): SpeedTier<T>[] {
     .map(([speed, cells]) => ({ speed, label: speed > 0 ? `${speed} Mbps` : "Kablosuz (hız kapsamaya bağlı)", cells }));
 }
 
-/** Listedeki en yeni "son kontrol" tarihi */
-export function newestCheck(rows: Parameters<typeof checkedAt>[0][]): Date | null {
-  let max = 0;
-  for (const r of rows) {
-    const d = checkedAt(r);
-    if (d && d.getTime() > max) max = d.getTime();
-  }
-  return max ? new Date(max) : null;
-}
-
-export const checkedText = (rows: Parameters<typeof checkedAt>[0][]) => {
-  const d = newestCheck(rows);
-  return d
-    ? `Fiyatlar son olarak ${trDate(d)} tarihinde kontrol edildi. Kesin fiyat için operatörün resmi sayfası esastır.`
-    : "Fiyatlar henüz yeniden doğrulanmadı; başvuru öncesi operatörün resmi sayfasından kontrol edin.";
-};
-
 // ── /ev-interneti-fiyatlari ──────────────────────────────────────────────────
 
 export function pricesMeta(pkgs: PkgRow[], now: Date = new Date()) {
@@ -674,4 +657,4 @@ export const officialLink = (row: { officialUrl?: string | null }) =>
 
 export const OFFICIAL_REL = "nofollow noopener";
 
-export { checkedLabel, speedText };
+export { checkedLabel, freshnessText, speedText };

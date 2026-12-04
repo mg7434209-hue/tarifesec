@@ -13,7 +13,7 @@ import { esc } from "../util";
 import { houseAdBlock } from "../content";
 import { lastChanged } from "../data";
 import {
-  checkedText, compareMeta, compareModel, comparePath, compareRelated, compareRows, fullName, operatorSummaries,
+  checkedLabel, freshnessText, compareMeta, compareModel, comparePath, compareRelated, compareRows, fullName, operatorSummaries,
   parseCompare, pathIndex, pkgLine, tl, type CompareModel,
 } from "../../../shared/pages";
 import { sources, liveHistoryOperators, type Pkg } from "./sources";
@@ -36,7 +36,7 @@ export function comparePage(m: CompareModel<Pkg>, pkgs: Pkg[], liveHistory: { sl
             paths.has(p.id)
               ? `<a href="${esc(paths.get(p.id))}">${esc(fullName(p.operator, p.name))}</a>`
               : esc(fullName(p.operator, p.name))
-          } — ${esc(pkgLine(p))}</li>`
+          } — ${esc(pkgLine(p))} · <small>${esc(checkedLabel(p))}</small></li>`
       )
       .join("")}</ul></section>`;
 
@@ -45,7 +45,7 @@ export function comparePage(m: CompareModel<Pkg>, pkgs: Pkg[], liveHistory: { sl
 <p>${esc(m.a.name)} için ${m.a.count}, ${esc(m.b.name)} için ${m.b.count} ev interneti paketi listeleniyor.
 En düşük aylık ücret ${esc(m.a.name)} tarafında ${tl(m.a.min)}, ${esc(m.b.name)} tarafında ${tl(m.b.min)}.
 Bu sayfa yalnız listelenen fiyat ve koşulları yan yana gösterir; hangisinin uygun olduğu adresinizdeki altyapıya ve kullanımınıza bağlıdır.</p>
-<p><small>${esc(checkedText(both))} Fiyatlar aylık ve KDV dahildir.</small></p>
+<p><small>${esc(freshnessText(both))} Fiyatlar aylık ve KDV dahildir.</small></p>
 <section><h2>Yan yana özet</h2>
 ${table(`${crumb} ev interneti özeti`, ["", m.a.name, m.b.name], compareRows(m))}</section>
 <section><h2>Hız kademesine göre en düşük fiyat</h2>

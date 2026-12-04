@@ -224,6 +224,8 @@ async function backfillCheckedAt() {
       .set({ lastVerifiedAt: sql`${table.updatedAt}` })
       .where(
         and(
+          // Yalnız yayındaki satırlar: pasif satıra "doğrulandı" tarihi yazılmaz
+          eq(table.isActive, true),
           isNull(table.lastVerifiedAt),
           isNull(table.lastScrapedAt),
           sql`${table.updatedAt} - ${table.createdAt} > interval '60 seconds'`

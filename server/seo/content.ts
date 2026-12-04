@@ -148,7 +148,8 @@ export function homeContent(pkgs: Pkg[], mobile: Mobile[], live: Set<string>): s
   const pkgText = homePackagesText(pkgs);
   const mobText = homeMobileText(mobile);
 
-  const opChip = homeOperatorChip(operatorsOf([...pkgs, ...mobile]).length);
+  const ops = operatorsOf([...pkgs, ...mobile]);
+  const opChip = homeOperatorChip(ops.length);
   const ad = houseAdBlock("anasayfa", "/");
 
   return `<p><small>${esc(HOME.badge)}</small></p>
@@ -162,6 +163,14 @@ export function homeContent(pkgs: Pkg[], mobile: Mobile[], live: Set<string>): s
   <p><small>${esc(HOME.speed.tag)}</small></p>
   <p><small>${esc(HOME.speed.note)} <a href="${esc(HOME.speed.href)}">${esc(HOME.speed.linkText)}</a></small></p>
 </section>
+
+${
+  ops.length
+    ? `<ul aria-label="${esc(HOME.operatorsLabel)}">${ops
+        .map((o) => `<li><span aria-hidden="true">${esc(o.name[0])}</span> ${esc(o.name)}</li>`)
+        .join("")}</ul>`
+    : ""
+}
 
 <section>
   <h2>${esc(HOME.featuresTitle)}</h2>

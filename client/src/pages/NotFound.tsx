@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useEffect } from "react";
-import { NOT_FOUND } from "@shared/copy";
+import { NOT_FOUND, ROBOTS_INDEX } from "@shared/copy";
 import { useSeo } from "@/lib/hooks";
 
 /**
@@ -22,14 +22,16 @@ export default function NotFound() {
 
   useEffect(() => {
 
-    // Var olan robots etiketini geçici olarak değiştir; ikinci (çelişen)
-    // etiket eklemek yerine eskisini geri koyuyoruz.
+    // Var olan robots etiketini değiştir (ikinci, çelişen etiket eklenmez).
+    // Ayrılırken "önceki değer" GERİ YAZILMAZ: doğrudan açılan 404'te önceki
+    // değer sunucunun bastığı noindex'tir ve gidilen normal sayfada kalırdı.
+    // Varsayılan indeksli değere dönülür; kendi noindex'ini yazan sayfa
+    // (Admin, boş Blog) etkisini bu temizlikten SONRA çalıştırır.
     const meta = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    const previous = meta?.content ?? null;
     if (meta) meta.content = "noindex, follow";
 
     return () => {
-      if (meta && previous !== null) meta.content = previous;
+      if (meta) meta.content = ROBOTS_INDEX;
     };
   }, []);
 

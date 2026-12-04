@@ -51,13 +51,14 @@ router.post("/confirm-price/:table/:id", async (req, res) => {
     if (!Number.isInteger(rowId) || rowId <= 0) return res.status(400).json({ error: "Geçersiz id" });
     const tbl = table === "mobile" ? mobileTariffs : packages;
 
-    await db.update(tbl).set({
+    const updated = await db.update(tbl).set({
       priceChanged: false,
       previousPrice: null,
       priceChangeDirection: "none",
       // Fiyat onayı gerçek bir doğrulamadır → "Son kontrol" (shared/freshness.ts)
       lastVerifiedAt: new Date(),
-    }).where(eq(tbl.id, rowId));
+    }).where(eq(tbl.id, rowId)).returning({ id: tbl.id });
+    if (!updated.length) return res.status(404).json({ error: "Kayıt bulunamadı" });
 
     // Rozet SSR ve API önbelleğinde 5 dk kalmasın
     invalidateData();

@@ -257,7 +257,14 @@ test("fiyat özeti: başlıkta ay + yıl, operatör ve hız tabloları, ItemList
   assert.equal(list.numberOfItems, 6);
   assert.match(html, /<th scope="row">Türk Telekom<\/th><td>2<\/td><td>900 ₺<\/td><td>990 ₺<\/td>/);
   assert.match(html, /<th scope="row">100 Mbps<\/th>/);
-  assert.match(html, /Fiyatlar son olarak 15\.11\.2026 tarihinde kontrol edildi/);
+  // 6 paketten yalnız 1'i doğrulanmış → sayfa "kontrol edildi" diye okunmaz; tarih biçimi liste sayfalarıyla aynı
+  assert.match(
+    html,
+    /Doğrulanan fiyatlar son olarak 15 Kasım 2026 tarihinde( \(\d+ gün önce\))? kontrol edildi\. Listedeki 6 fiyattan 5 tanesi henüz doğrulanmadı\. Başvuru öncesi/
+  );
+  assert.ok(!html.includes("Fiyatlar son olarak"), "en yeni tek tarih tüm listeye mal edilmez");
+  assert.equal(html.match(/<small>Son kontrol: 15\.11\.2026<\/small>/g)?.length, 1);
+  assert.equal(html.match(/<small>Fiyat henüz doğrulanmadı[^<]*<\/small>/g)?.length, 5);
 });
 
 test("fiyat geçmişi: yalnız gerçek değişimi olan operatör yayınlanır; pasif satır görünmez", async () => {
@@ -279,6 +286,13 @@ test("karşılaştırma: kanonik 200, ters sıra 301, bilinmeyen 404, öznel hü
   assert.equal(ok.status, 200);
   assert.match(ok.html, /100 Mbps: Superonline 950 ₺\/ay, Türk Telekom 900 ₺\/ay \(fark 50 ₺; düşük olan Türk Telekom\)/);
   assert.ok(!/daha iyi|en iyi|tavsiye|öneriyoruz/i.test(ok.html.slice(ok.html.indexOf('id="ssr-content"'))), "öznel hüküm");
+  // Tazelik: 5 paketten 1'i doğrulanmış; her paketin yanında kendi son kontrol bilgisi
+  assert.match(ok.html, /Doğrulanan fiyatlar son olarak 15 Kasım 2026 tarihinde( \(\d+ gün önce\))? kontrol edildi\. Listedeki 5 fiyattan 4 tanesi henüz doğrulanmadı\./);
+  assert.equal(ok.html.match(/<small>Son kontrol: 15\.11\.2026<\/small>/g)?.length, 1);
+  assert.equal(ok.html.match(/<small>Fiyat henüz doğrulanmadı[^<]*<\/small>/g)?.length, 4);
+  // Hiçbiri doğrulanmamış çift: cümle bunu söyler
+  const none = await renderRoute("/karsilastir/superonline-vs-turknet", TEMPLATE);
+  assert.match(none.html, /Fiyatlar henüz doğrulanmadı; başvuru öncesi operatörün resmi sayfasından kontrol edin\./);
 
   const rev = await renderRoute("/karsilastir/turk-telekom-vs-superonline", TEMPLATE);
   assert.equal(rev.status, 301);

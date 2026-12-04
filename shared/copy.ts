@@ -66,6 +66,12 @@ export function packageTypes(pkgs: { type: string }[]): string[] {
   });
 }
 
+/**
+ * İndekslenen sayfaların robots değeri — SSR (server/seo/render.ts) basar;
+ * istemci 404'ten çıkarken bu değere döner (client/src/pages/NotFound.tsx).
+ */
+export const ROBOTS_INDEX = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
+
 /** Veride bulunan operatörler (ilk görülme sırası) */
 export function operatorsOf<T extends { operator: string; operatorSlug: string }>(rows: T[]): { slug: string; name: string }[] {
   const by = new Map<string, string>();
@@ -115,6 +121,8 @@ export const HOME = {
     `Sıralama ücret karşılığı değiştirilmez. ${LINKS_NOTE}`,
   /** Giriş bandı: rozet, iki düğme ve güven satırı — SSR aynı metinleri aynı sırada basar */
   badge: "Bağımsız Karşılaştırma Platformu",
+  /** Operatör şeridinin erişilebilir adı (liste verideki operatörlerden) */
+  operatorsLabel: "Listelenen operatörler",
   cta: [
     { href: "/paket-karsilastir", label: "Paketi Karşılaştır" },
     { href: "/mobil-tarifeler", label: "Mobil Tarife Bul" },

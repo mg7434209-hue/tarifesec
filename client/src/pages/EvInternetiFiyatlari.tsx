@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 import {
-  PRICES_PATH, checkedLabel, checkedText, fullName, operatorSummaries, pathIndex, pkgLine, pricesMeta, pricesRelated,
+  PRICES_PATH, checkedLabel, freshnessText, fullName, operatorSummaries, pathIndex, pkgLine, pricesMeta, pricesRelated,
   pricesSummary, speedTiers, tl, type PkgRow,
 } from "@shared/pages";
 import { useSeo } from "@/lib/hooks";
@@ -37,7 +37,7 @@ export default function EvInternetiFiyatlari() {
       <Konum trail={[{ name: "Ev İnterneti", path: "/paket-karsilastir" }, { name: "Ev İnterneti Fiyatları" }]} />
       <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">{meta.h1}</h1>
       <p className="text-gray-600 max-w-3xl">{pricesSummary(pkgs)}</p>
-      <Not>{checkedText(pkgs)} Fiyatlar aylık ve KDV dahildir.</Not>
+      <Not>{freshnessText(pkgs)} Fiyatlar aylık ve KDV dahildir.</Not>
 
       <section>
         <H2>Operatöre göre en düşük ve en yüksek aylık ücret</H2>

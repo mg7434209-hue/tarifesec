@@ -9,7 +9,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { freshnessInfo, STALE_AFTER_DAYS } from "../shared/freshness";
+import { freshnessInfo, freshnessText, NONE_VERIFIED_TEXT, STALE_AFTER_DAYS } from "../shared/freshness";
 import { PRICE_CHANGE_NOTE, priceChangeInfo, priceChangeParts } from "../shared/cards";
 import { CONTACT, HOME, PACKAGE_TIPS } from "../shared/copy";
 import { SITE_INFO } from "../shared/site";
@@ -39,20 +39,48 @@ const MOB = [
     previousPrice: 500, priceChanged: true, priceChangeDirection: "down" },
 ] as any[];
 
-test("freshnessInfo: tek cümle, en yeni kontrol, bayatken uyarı; doğrulama yoksa null", () => {
+test("freshnessInfo: tek cümle, EN ESKİ kontrol, doğrulanmamış satır açıkça, bayatken uyarı; doğrulama yoksa null", () => {
   assert.equal(freshnessInfo(PKGS, NOW), null);
   assert.equal(freshnessInfo([], NOW), null);
   // updatedAt tek başına "kontrol" değildir
   assert.equal(freshnessInfo([{ createdAt: T, updatedAt: new Date(NOW) }], NOW), null);
-  const rows = [{ lastVerifiedAt: T }, { lastScrapedAt: new Date("2026-11-10T00:00:00Z") }, {}];
-  assert.deepEqual(freshnessInfo(rows, NOW), {
+  assert.equal(freshnessText(PKGS, NOW), NONE_VERIFIED_TEXT);
+
+  // Hepsi aynı gün doğrulanmış
+  assert.deepEqual(freshnessInfo([{ lastVerifiedAt: T }, { lastScrapedAt: T }], NOW), {
     stale: false,
     text: "Fiyatlar son olarak 15 Kasım 2026 tarihinde kontrol edildi. Kesin fiyat için operatörün resmi sayfasını ziyaret edin.",
   });
+  // Farklı günler → en ESKİ tarih esas (en yenisi değil)
+  const old = new Date("2026-11-13T09:00:00Z");
+  assert.deepEqual(freshnessInfo([{ lastVerifiedAt: T }, { lastScrapedAt: old }], NOW), {
+    stale: false,
+    text:
+      "Fiyatlar farklı tarihlerde kontrol edildi; en eski kontrol 13 Kasım 2026 tarihinde yapıldı. " +
+      "Kesin fiyat için operatörün resmi sayfasını ziyaret edin.",
+  });
+  // Karışık: 9 satırdan 3'ü doğrulanmış → sayfa doğrulanmış gibi okunmaz
+  const mixed = [{ lastVerifiedAt: T }, { lastVerifiedAt: T }, { lastVerifiedAt: T }, {}, {}, {}, {}, {}, {}];
+  assert.deepEqual(freshnessInfo(mixed, NOW), {
+    stale: true,
+    text:
+      "Doğrulanan fiyatlar son olarak 15 Kasım 2026 tarihinde kontrol edildi. " +
+      "Listedeki 9 fiyattan 6 tanesi henüz doğrulanmadı. " +
+      "Başvuru öncesi güncel fiyatı operatörün resmi sayfasından doğrulayın.",
+  });
+  assert.equal(freshnessText(mixed, NOW), freshnessInfo(mixed, NOW)!.text);
+  // Bayatlık en ESKİ kontrole göre: biri taze olsa da uyarı çıkar
   const late = NOW + (STALE_AFTER_DAYS + 1) * 864e5;
-  const f = freshnessInfo(rows, late)!;
+  const f = freshnessInfo([{ lastVerifiedAt: T }, { lastVerifiedAt: new Date(late) }, {}], late)!;
   assert.equal(f.stale, true);
-  assert.match(f.text, /^Fiyatlar son olarak 15 Kasım 2026 tarihinde \(\d+ gün önce\) kontrol edildi\. Başvuru öncesi/);
+  assert.match(
+    f.text,
+    /^Doğrulanan fiyatlar farklı tarihlerde kontrol edildi; en eski kontrol 15 Kasım 2026 tarihinde \(\d+ gün önce\) yapıldı\. Listedeki 3 fiyattan 1 tanesi henüz doğrulanmadı\. Başvuru öncesi/
+  );
+  assert.match(
+    freshnessInfo([{ lastVerifiedAt: T }], late)!.text,
+    /^Fiyatlar son olarak 15 Kasım 2026 tarihinde \(\d+ gün önce\) kontrol edildi\. Başvuru öncesi/
+  );
   // Gün İstanbul saatine göre (sunucu UTC olsa da): 06.12 21:30 UTC = 7 Aralık
   assert.match(freshnessInfo([{ lastVerifiedAt: "2026-12-06T21:30:00Z" }], Date.parse("2026-12-07T00:00:00Z"))!.text, /7 Aralık 2026/);
 });
@@ -188,4 +216,38 @@ test("mobil süzgeçlerde label ↔ select bağı var", () => {
   const m = src("pages/MobilTarifeler.tsx");
   assert.match(m, /htmlFor=\{`mf-\$\{f\.id\}`\}/);
   assert.match(m, /id=\{`mf-\$\{f\.id\}`\}/);
+});
+
+test("beşinci tur: operatör şeridi SSR'da; fiyat/karşılaştırma sayfaları ortak tazelik cümlesi + paket başına etiket; 404 çıkışı; onay 404", () => {
+  const home = homeContent(PKGS, MOB, new Set());
+  // Verideki operatörler, ilk görülme sırasıyla; hız testi ile "ne yapabilirsiniz" arasında
+  const strip = home.match(/<ul aria-label="Listelenen operatörler">(.*?)<\/ul>/)![1];
+  assert.deepEqual([...strip.matchAll(/<\/span> ([^<]+)<\/li>/g)].map((m) => m[1]), ["TurkNet", "Turkcell Superonline", "Turkcell"]);
+  assert.ok(home.indexOf(HOME.speed.title) < home.indexOf(strip) && home.indexOf(strip) < home.indexOf(HOME.featuresTitle));
+  assert.ok(!homeContent([], [], new Set()).includes("Listelenen operatörler"));
+  assert.match(src("pages/Home.tsx"), /aria-label=\{HOME\.operatorsLabel\}/);
+
+  for (const f of ["pages/EvInternetiFiyatlari.tsx", "pages/Karsilastir.tsx"]) {
+    assert.match(src(f), /freshnessText\(/, f);
+    assert.match(src(f), /checkedLabel\(p\)/, f);
+  }
+  const server = (p: string) => fs.readFileSync(new URL(`../server/${p}`, import.meta.url), "utf8");
+  for (const f of ["seo/pages/prices.ts", "seo/pages/compare.ts"]) {
+    assert.match(server(f), /freshnessText\(/, f);
+    assert.match(server(f), /checkedLabel\(p\)/, f);
+  }
+
+  // 404'ten çıkarken sunucunun noindex'i geri yazılmaz; SSR'ın indeksli değeriyle aynı sabit
+  const nf = src("pages/NotFound.tsx");
+  assert.match(nf, /meta\.content = ROBOTS_INDEX/);
+  assert.ok(!/previous/.test(nf));
+  assert.match(server("seo/render.ts"), /ROBOTS_INDEX/);
+
+  // Var olmayan id onaylanamaz; pasif satıra devir tarihi yazılmaz
+  const confirm = server("routes/admin.ts").split('router.post("/confirm-price')[1].split("router.put(")[0];
+  assert.match(confirm, /returning\(/);
+  assert.match(confirm, /status\(404\)/);
+  assert.ok(confirm.indexOf("status(404)") < confirm.indexOf("invalidateData()"));
+  const backfill = server("bootstrap.ts").split("async function backfillCheckedAt")[1].split("async function applyDataUpdates")[0];
+  assert.match(backfill, /eq\(table\.isActive, true\)/);
 });

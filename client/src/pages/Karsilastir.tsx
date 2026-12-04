@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, Redirect, useParams } from "wouter";
 import {
-  checkedText, compareMeta, compareModel, comparePath, compareRelated, compareRows, fullName, operatorSummaries,
+  checkedLabel, freshnessText, compareMeta, compareModel, comparePath, compareRelated, compareRows, fullName, operatorSummaries,
   parseCompare, pathIndex, pkgLine, tl, type OperatorSummary, type PkgRow,
 } from "@shared/pages";
 import { useSeo } from "@/lib/hooks";
@@ -45,6 +45,7 @@ export default function Karsilastir() {
           <li key={p.id} className="px-4 py-3">
             {to(p, fullName(p.operator, p.name))}
             <span className="text-gray-700"> — {pkgLine(p)}</span>
+            <span className="text-xs text-gray-400"> · {checkedLabel(p)}</span>
           </li>
         ))}
       </ul>
@@ -60,7 +61,7 @@ export default function Karsilastir() {
         {m.a.name} tarafında {tl(m.a.min)}, {m.b.name} tarafında {tl(m.b.min)}. Bu sayfa yalnız listelenen fiyat ve
         koşulları yan yana gösterir; hangisinin uygun olduğu adresinizdeki altyapıya ve kullanımınıza bağlıdır.
       </p>
-      <Not>{checkedText([...m.a.list, ...m.b.list])} Fiyatlar aylık ve KDV dahildir.</Not>
+      <Not>{freshnessText([...m.a.list, ...m.b.list])} Fiyatlar aylık ve KDV dahildir.</Not>
 
       <section>
         <H2>Yan yana özet</H2>

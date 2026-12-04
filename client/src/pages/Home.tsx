@@ -95,22 +95,25 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Operator strip */}
-      <section className="bg-white border-b border-gray-100 py-5 px-4">
-        <div className="max-w-4xl mx-auto flex flex-wrap justify-center items-center gap-6 md:gap-10">
-          {OPERATORS.map((op) => (
-            <div key={op.slug} className="flex flex-col items-center gap-1">
-              <div
-                className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold"
-                style={{ backgroundColor: OP_STYLE[op.slug]?.color ?? "#666", color: OP_STYLE[op.slug]?.text ?? "#fff" }}
-              >
-                {op.name[0]}
-              </div>
-              <span className="text-xs text-gray-500">{op.name}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Operatör şeridi — SSR homeContent aynı yerde aynı adları (veriden) liste olarak basar */}
+      {OPERATORS.length > 0 && (
+        <section className="bg-white border-b border-gray-100 py-5 px-4">
+          <ul aria-label={HOME.operatorsLabel} className="max-w-4xl mx-auto flex flex-wrap justify-center items-center gap-6 md:gap-10">
+            {OPERATORS.map((op) => (
+              <li key={op.slug} className="flex flex-col items-center gap-1">
+                <span
+                  aria-hidden="true"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold"
+                  style={{ backgroundColor: OP_STYLE[op.slug]?.color ?? "#666", color: OP_STYLE[op.slug]?.text ?? "#fff" }}
+                >
+                  {op.name[0]}
+                </span>
+                <span className="text-xs text-gray-500">{op.name}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* "Ne yapabilirsiniz?" — SSR homeContent ile AYNI başlık, dört kutu ve sıra (shared/copy.ts) */}
       <section className="max-w-5xl mx-auto px-4 py-16">

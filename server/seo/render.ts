@@ -48,7 +48,7 @@ import { config } from "../config";
 import { SITE_INFO, SISTER_SITES, SISTER_REL } from "../../shared/site";
 import { withUtm } from "../../shared/partners";
 import { pathIndex } from "../../shared/pages";
-import { NOT_FOUND, siteLinks, titleWithSite } from "../../shared/copy";
+import { NOT_FOUND, ROBOTS_INDEX, siteLinks, titleWithSite } from "../../shared/copy";
 
 export type Rendered = {
   html: string;
@@ -142,7 +142,7 @@ function head(opts: {
     `<meta name="robots" content="${
       noindex
         ? `noindex, ${nofollow ? "nofollow" : "follow"}`
-        : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+        : ROBOTS_INDEX
     }" />`,
     `<meta property="og:type" content="${esc(ogType)}" />`,
     `<meta property="og:site_name" content="${SITE_NAME}" />`,

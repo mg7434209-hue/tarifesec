@@ -60,31 +60,53 @@ export function checkedLabel(r: Row): string {
 }
 
 /**
- * Liste sayfalarının tazelik cümlesi — TEK KAYNAK (SSR content.ts freshnessLine
- * = istemci <Tazelik>). `rows` sayfanın TAM listesidir (süzgeçten bağımsız).
- * Hiçbir satır doğrulanmamışsa null (cümle basılmaz; kartlar zaten söyler).
- * Veri eskiyse bunu gizlemiyoruz — kullanıcı yanlış fiyatla başvurmasın.
+ * Sayfanın tazelik cümlesi — TEK KAYNAK (SSR content.ts freshnessLine ve
+ * fiyat/karşılaştırma sayfaları = istemci <Tazelik> / freshnessText).
+ * `rows` sayfanın TAM listesidir (süzgeçten bağımsız).
+ *
+ * Kural: cümle listedeki EN ESKİ kontrol tarihini esas alır (en yenisini
+ * değil — üç paketi doğrulanmış bir liste "hepsi kontrol edildi" diye
+ * okunmasın). Hiç doğrulanmamış satır varsa sayısı açıkça yazılır. En eski
+ * kontrol bayatsa ya da doğrulanmamış satır varsa `stale` (uyarı tonu).
+ * Hiçbir satır doğrulanmamışsa null (liste sayfasında cümle basılmaz;
+ * kartlar zaten söyler — tablolu sayfalar için bkz. freshnessText).
  */
 export function freshnessInfo(rows: Row[], now: number = Date.now()): { text: string; stale: boolean } | null {
-  let newest = 0;
-  for (const r of rows) newest = Math.max(newest, checkedAt(r)?.getTime() ?? 0);
-  if (!newest) return null;
-  const gun = Math.floor((now - newest) / 864e5);
-  const tarih = new Date(newest).toLocaleDateString("tr-TR", {
-    day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul",
-  });
-  return gun > STALE_AFTER_DAYS
-    ? {
-        stale: true,
-        text:
-          `Fiyatlar son olarak ${tarih} tarihinde (${gun} gün önce) kontrol edildi. ` +
-          "Başvuru öncesi güncel fiyatı operatörün resmi sayfasından doğrulayın.",
-      }
-    : {
-        stale: false,
-        text: `Fiyatlar son olarak ${tarih} tarihinde kontrol edildi. Kesin fiyat için operatörün resmi sayfasını ziyaret edin.`,
-      };
+  const times = rows.map((r) => checkedAt(r)?.getTime() ?? 0).filter(Boolean);
+  if (!times.length) return null;
+  const oldest = Math.min(...times);
+  const unverified = rows.length - times.length;
+  const fmt = (t: number) =>
+    new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" });
+  const tarih = fmt(oldest);
+  const gun = Math.floor((now - oldest) / 864e5);
+  const old = gun > STALE_AFTER_DAYS;
+  const ago = old ? ` (${gun} gün önce)` : "";
+  const who = unverified ? "Doğrulanan fiyatlar" : "Fiyatlar";
+  const when =
+    fmt(Math.max(...times)) === tarih
+      ? `${who} son olarak ${tarih} tarihinde${ago} kontrol edildi.`
+      : `${who} farklı tarihlerde kontrol edildi; en eski kontrol ${tarih} tarihinde${ago} yapıldı.`;
+  const missing = unverified ? ` Listedeki ${rows.length} fiyattan ${unverified} tanesi henüz doğrulanmadı.` : "";
+  const stale = old || unverified > 0;
+  return {
+    stale,
+    text:
+      when +
+      missing +
+      (stale
+        ? " Başvuru öncesi güncel fiyatı operatörün resmi sayfasından doğrulayın."
+        : " Kesin fiyat için operatörün resmi sayfasını ziyaret edin."),
+  };
 }
+
+/** Hiçbir satır doğrulanmamışken tablolu sayfaların (fiyat özeti, karşılaştırma) cümlesi */
+export const NONE_VERIFIED_TEXT =
+  "Fiyatlar henüz doğrulanmadı; başvuru öncesi operatörün resmi sayfasından kontrol edin.";
+
+/** /ev-interneti-fiyatlari ve /karsilastir/*: freshnessInfo cümlesi; hiç doğrulama yoksa bunu söyler */
+export const freshnessText = (rows: Row[], now: number = Date.now()): string =>
+  freshnessInfo(rows, now)?.text ?? NONE_VERIFIED_TEXT;
 
 /**
  * "YYYY-MM-DD" doğrulama gününü zaman damgasına çevirir: o günün İstanbul

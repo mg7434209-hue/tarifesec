@@ -10,7 +10,7 @@ import { esc } from "../util";
 import { houseAdBlock } from "../content";
 import { lastChanged } from "../data";
 import {
-  PRICES_PATH, checkedLabel, checkedText, fullName, operatorSummaries, pathIndex, pkgLine, pricesMeta,
+  PRICES_PATH, checkedLabel, freshnessText, fullName, operatorSummaries, pathIndex, pkgLine, pricesMeta,
   pricesRelated, pricesSummary, speedTiers, tl,
 } from "../../../shared/pages";
 import { sources, liveHistoryOperators, type Pkg } from "./sources";
@@ -28,7 +28,7 @@ export function pricesPage(pkgs: Pkg[], liveHistory: { slug: string; name: strin
   const html = `${crumbsNav([{ name: "Ev İnterneti", path: "/paket-karsilastir" }, { name: "Ev İnterneti Fiyatları" }])}
 <h1>${esc(meta.h1)}</h1>
 <p>${esc(pricesSummary(pkgs, now))}</p>
-<p><small>${esc(checkedText(pkgs))} Fiyatlar aylık ve KDV dahildir.</small></p>
+<p><small>${esc(freshnessText(pkgs))} Fiyatlar aylık ve KDV dahildir.</small></p>
 <section><h2>Operatöre göre en düşük ve en yüksek aylık ücret</h2>
 ${table(
   "Operatör bazında ev interneti fiyat aralığı",
