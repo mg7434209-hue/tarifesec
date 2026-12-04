@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { Zap, Loader2, RotateCcw, Download, Upload, Activity, ArrowRight } from "lucide-react";
 import SpeedGauge from "@/components/SpeedGauge";
-import { useSpeedTest } from "@/lib/useSpeedTest";
+import { useSpeedTest, hizYorumu, HIZ_YORUM } from "@/lib/useSpeedTest";
 
 /**
  * Ana sayfadaki kompakt hız testi.
@@ -16,9 +16,10 @@ import { useSpeedTest } from "@/lib/useSpeedTest";
  * yönlendirir (testten pakete geçiş = sitenin asıl dönüşümü).
  */
 function oneri(mbps: number) {
-  if (mbps < 30)
+  const { slowDownload, midDownload } = HIZ_YORUM.limits;
+  if (mbps < slowDownload)
     return { text: "Hattınız yavaş görünüyor. Adresinizde fiber varsa çok daha hızlı paketler mümkün.", href: "/internet/fiber", cta: "Fiber paketleri gör" };
-  if (mbps < 90)
+  if (mbps < midDownload)
     return { text: "Çoğu ev için 100 Mbps rahat bir hızdır. Operatörlerin 100 Mbps fiyatlarını karşılaştırın.", href: "/internet/100-mbps", cta: "100 Mbps paketleri gör" };
   return { text: "Bağlantınız hızlı. Aynı hıza daha az ödeyip ödemediğinizi kontrol edin.", href: "/internet/en-ucuz", cta: "En ucuz paketleri gör" };
 }
@@ -26,6 +27,7 @@ function oneri(mbps: number) {
 export default function HizTestiKart() {
   const t = useSpeedTest("anasayfa");
   const o = t.result ? oneri(t.result.download) : null;
+  const yorum = t.result ? hizYorumu(t.result) : null;
 
   return (
     <div className="bg-white text-gray-900 rounded-2xl shadow-xl p-5 md:p-6 w-full max-w-md mx-auto">
@@ -77,10 +79,21 @@ export default function HizTestiKart() {
 
       {o && (
         <div className="mt-3 bg-[#e0f7fa]/60 border border-[#0097a7]/20 rounded-xl p-3 text-sm text-gray-700">
+          {yorum && <p className="mb-2 text-gray-600">{yorum.download}</p>}
           <p className="mb-2">{o.text}</p>
           <Link href={o.href} className="inline-flex items-center gap-1 font-semibold text-[#0097a7]">
             {o.cta} <ArrowRight className="w-4 h-4" />
           </Link>
+          <p className="mt-2 text-xs">
+            Rehber:{" "}
+            <Link href="/blog/kac-mbps-internet-yeterli" className="text-[#0097a7] underline">
+              Kaç Mbps yeterli?
+            </Link>
+            {" · "}
+            <Link href="/blog/wifi-hizi-nasil-artirilir" className="text-[#0097a7] underline">
+              Wi-Fi hızı nasıl artırılır?
+            </Link>
+          </p>
         </div>
       )}
 

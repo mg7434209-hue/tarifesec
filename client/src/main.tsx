@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { initAnalytics, initOutboundTracking } from "./lib/analytics";
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -10,6 +11,11 @@ const queryClient = new QueryClient({
     queries: { retry: 1, staleTime: 1000 * 60 * 5 }, // 5 dk cache
   },
 });
+
+// Ölçüm: VITE_GA4_ID boşsa ya da ziyaretçi onay vermediyse hiçbir şey yüklenmez.
+// Dış bağlantı tıklamaları için belge düzeyinde TEK dinleyici (yalnız alan adı).
+initAnalytics();
+initOutboundTracking();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
