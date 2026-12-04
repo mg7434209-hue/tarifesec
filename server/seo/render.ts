@@ -45,8 +45,9 @@ import { plainText } from "../../shared/blog-format";
 import { config } from "../config";
 import { SITE_INFO, SISTER_SITES, SISTER_REL } from "../../shared/site";
 import { withUtm } from "../../shared/partners";
+import { pathIndex } from "../../shared/pages";
 
-export type Rendered = { html: string; status: number };
+export type Rendered = { html: string; status: number; /** Doluysa gövde basılmaz, bu adrese yönlendirilir */ redirect?: string };
 
 /** Kayıtlı rotanın render() girdisi */
 export type RouteContext = {
@@ -78,11 +79,20 @@ export type RouteResult = {
   html: string;
 };
 
+/**
+ * Kalıcı yönlendirme (ör. ters sıralı karşılaştırma adresi → kanonik adres).
+ * `redirect` "/" ile başlayan site içi yol olmalıdır.
+ */
+export type RouteRedirect = { redirect: string; status?: 301 | 302 };
+
 export type RouteDef<P = unknown> = {
   /** Tekil ad — aynı adla ikinci kayıt öncekinin yerini alır */
   name: string;
   match(pathname: string): P | null;
-  render(params: P, ctx: RouteContext): Promise<RouteResult | null> | RouteResult | null;
+  render(
+    params: P,
+    ctx: RouteContext
+  ): Promise<RouteResult | RouteRedirect | null> | RouteResult | RouteRedirect | null;
 };
 
 const registry: RouteDef<any>[] = [];
@@ -208,7 +218,7 @@ registerRoute<RouteMeta>({
       if (pkgs.length) extra.push(ld.packageList(pkgs));
     } else if (route.path === "/paket-karsilastir") {
       const [pkgs, live] = await Promise.all([getPackages(), liveLandings()]);
-      body = content.packagesContent(pkgs, live);
+      body = content.packagesContent(pkgs, live, pathIndex("internet", pkgs));
       modified = lastChanged(pkgs);
       pageType = "CollectionPage";
       if (pkgs.length) {
@@ -217,7 +227,7 @@ registerRoute<RouteMeta>({
       }
     } else if (route.path === "/mobil-tarifeler") {
       const [rows, live] = await Promise.all([getMobile(), liveLandings()]);
-      body = content.mobileContent(rows, live);
+      body = content.mobileContent(rows, live, pathIndex("mobil", rows));
       modified = lastChanged(rows);
       pageType = "CollectionPage";
       if (rows.length) {
@@ -279,7 +289,11 @@ registerRoute<Landing>({
   name: "acilis",
   match: (pathname) => landingByPath(pathname) ?? null,
   async render(landing) {
-    const [rows, live] = await Promise.all([landingRows(landing), liveLandings()]);
+    const [rows, live, all] = await Promise.all([
+      landingRows(landing),
+      liveLandings(),
+      landing.kind === "internet" ? getPackages() : getMobile(),
+    ]);
 
     // Boş liste = ince içerik; 404'e düşer (sitemap'te de yok)
     if (!rows.length) return null;
@@ -310,7 +324,8 @@ registerRoute<Landing>({
         listLd,
         ...(landing.faq.length ? [faqJsonLd(landing.faq)] : []),
       ],
-      html: content.landingContent(landing, rows, live),
+      // Detay bağlantıları tablonun TAM listesinden hesaplanır (slug ayırıcıları tutarlı kalsın)
+      html: content.landingContent(landing, rows, live, pathIndex(landing.kind, all)),
     };
   },
 });
@@ -392,6 +407,11 @@ export async function renderRoute(pathname: string, template: string): Promise<R
     if (params === null || params === undefined) continue;
     const out = await def.render(params, ctx);
     if (!out) continue;
+    if ("redirect" in out) {
+      // Yalnız site içi yol; "//host" biçimi (açık yönlendirme) reddedilir
+      if (!/^\/(?!\/)/.test(out.redirect)) continue;
+      return { status: out.status ?? 301, html: "", redirect: out.redirect };
+    }
 
     const m = out.meta;
     return {

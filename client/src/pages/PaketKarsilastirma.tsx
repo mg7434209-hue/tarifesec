@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPackages } from "@/lib/api";
 import { Wifi, Star, ExternalLink, SlidersHorizontal, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react";
@@ -11,6 +12,8 @@ import { PARTNER_REL } from "@shared/partners";
 import { checkedLabel, checkedAt, STALE_AFTER_DAYS } from "@shared/freshness";
 import AdSlot from "@/components/AdSlot";
 import { speedText } from "@shared/format";
+import { PRICES_PATH, fullName, monthLabel, pathIndex } from "@shared/pages";
+import { useAllPackages } from "@/lib/landing";
 
 const OPERATORS = [
   { value: "", label: "Tüm Operatörler" },
@@ -77,6 +80,9 @@ export default function PaketKarsilastirma() {
   });
 
   const pkgs = data?.data ?? [];
+  // Detay yolları süzülmüş listeden DEĞİL tam listeden hesaplanır (sunucuyla aynı slug)
+  const all = useAllPackages().data?.data ?? [];
+  const paths = pathIndex("internet", all);
 
   /**
    * Verinin tazeliği kullanıcıya da gösterilir.
@@ -141,6 +147,16 @@ export default function PaketKarsilastirma() {
         )}
       </div>
 
+      {all.length > 0 && (
+        <p className="text-sm text-gray-600 mb-4">
+          Operatöre ve hız kademesine göre özet tablo:{" "}
+          <Link href={PRICES_PATH} className="text-[#0097a7] font-medium hover:underline">
+            ev interneti fiyatları — {monthLabel()}
+          </Link>
+          .
+        </p>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {pkgs.map((pkg: any) => {
           const color = OP_COLORS[pkg.operatorSlug] ?? "#666";
@@ -197,8 +213,13 @@ export default function PaketKarsilastirma() {
                 </ul>
               )}
 
-              <div className="text-xs text-gray-300 mb-3">
+              <div className="text-xs text-gray-400 mb-3">
                 {checkedLabel(pkg)}
+                {paths.has(pkg.id) && (
+                  <Link href={paths.get(pkg.id)!} className="ml-2 text-[#0097a7] font-medium hover:underline">
+                    Detay<span className="sr-only"> — {fullName(pkg.operator, pkg.name)}</span>
+                  </Link>
+                )}
               </div>
 
               <a

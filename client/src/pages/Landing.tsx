@@ -11,6 +11,7 @@ import PartnerCard from "@/components/PartnerCard";
 import AdSlot from "@/components/AdSlot";
 import Sss from "@/components/Sss";
 import NotFound from "./NotFound";
+import { pathIndex } from "@shared/pages";
 
 const tl = (n: number) => `${Number(n).toLocaleString("tr-TR")} ₺`;
 const fullName = (op: string, nm: string) =>
@@ -46,6 +47,9 @@ export default function Landing() {
   // Veri geldi ve liste boş → sunucu da 404 veriyor
   if (!q.isLoading && !q.isError && rows.length === 0) return <NotFound />;
 
+  // Detay yolları tablonun TAM listesinden (sunucuyla aynı slug)
+  const paths = pathIndex(landing.kind, (isNet ? pkgQ.data?.data : mobQ.data?.data) ?? []);
+
   const parent = isNet
     ? { label: "Ev İnterneti", href: "/paket-karsilastir" }
     : { label: "Mobil Tarifeler", href: "/mobil-tarifeler" };
@@ -75,7 +79,7 @@ export default function Landing() {
         <p className="text-sm text-red-600 py-10">Liste yüklenemedi. Lütfen sayfayı yenileyin.</p>
       ) : (
         <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {rows.map((r) => (isNet ? <PkgCard key={r.id} p={r} /> : <MobileCard key={r.id} t={r} />))}
+          {rows.map((r) => (isNet ? <PkgCard key={r.id} p={r} detay={paths.get(r.id)} /> : <MobileCard key={r.id} t={r} detay={paths.get(r.id)} />))}
         </ol>
       )}
 
@@ -121,15 +125,20 @@ function Basvur({ affiliateUrl, officialUrl }: { affiliateUrl?: string | null; o
 }
 
 /** Son kontrol tarihi — sunucu çıktısıyla aynı kural */
-function Kontrol({ r }: { r: any }) {
+function Kontrol({ r, detay }: { r: any; detay?: string }) {
   return (
     <p className="text-xs text-gray-400 mb-3">
       {checkedLabel(r)}
+      {detay && (
+        <Link href={detay} className="ml-2 text-[#0097a7] font-medium hover:underline">
+          Detay<span className="sr-only"> — {fullName(r.operator, r.name)}</span>
+        </Link>
+      )}
     </p>
   );
 }
 
-function PkgCard({ p }: { p: any }) {
+function PkgCard({ p, detay }: { p: any; detay?: string }) {
   const features = parseFeatures(p.features);
   const fark = p.priceNoCommitment && p.priceNoCommitment > p.priceMonthly ? p.priceNoCommitment - p.priceMonthly : 0;
   return (
@@ -157,13 +166,13 @@ function PkgCard({ p }: { p: any }) {
           {features.map((f) => <li key={f}>✓ {f}</li>)}
         </ul>
       )}
-      <Kontrol r={p} />
+      <Kontrol r={p} detay={detay} />
       <Basvur affiliateUrl={p.affiliateUrl} officialUrl={p.officialUrl} />
     </li>
   );
 }
 
-function MobileCard({ t }: { t: any }) {
+function MobileCard({ t, detay }: { t: any; detay?: string }) {
   return (
     <li className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow">
       <div className="flex items-center justify-between mb-2">
@@ -184,7 +193,7 @@ function MobileCard({ t }: { t: any }) {
         </span>
         <span>{t.minuteLimit ? `${t.minuteLimit} dakika` : "Sınırsız dakika"}</span>
       </p>
-      <Kontrol r={t} />
+      <Kontrol r={t} detay={detay} />
       <Basvur affiliateUrl={t.affiliateUrl} officialUrl={t.officialUrl} />
     </li>
   );

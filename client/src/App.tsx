@@ -18,6 +18,12 @@ const Hakkimizda = lazy(() => import("./pages/Hakkimizda"));
 const Iletisim = lazy(() => import("./pages/Iletisim"));
 const Yasal = lazy(() => import("./pages/Yasal"));
 const Landing = lazy(() => import("./pages/Landing"));
+// Veriden üretilen sayfalar — shared/pages.ts (SSR: server/seo/pages)
+const PaketDetay = lazy(() => import("./pages/PaketDetay"));
+const TarifeDetay = lazy(() => import("./pages/TarifeDetay"));
+const EvInternetiFiyatlari = lazy(() => import("./pages/EvInternetiFiyatlari"));
+const FiyatGecmisi = lazy(() => import("./pages/FiyatGecmisi"));
+const Karsilastir = lazy(() => import("./pages/Karsilastir"));
 const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -41,6 +47,12 @@ export default function App() {
             {/* Operatöre / türe göre açılış sayfaları — shared/landings.ts */}
             <Route path="/internet/:slug" component={Landing} />
             <Route path="/mobil-tarifeler/:slug" component={Landing} />
+            {/* Paket / tarife detay — iki bölümlü yol, açılış sayfalarıyla çakışmaz */}
+            <Route path="/internet/:op/:slug" component={PaketDetay} />
+            <Route path="/mobil-tarifeler/:op/:slug" component={TarifeDetay} />
+            <Route path="/ev-interneti-fiyatlari" component={EvInternetiFiyatlari} />
+            <Route path="/fiyat-gecmisi/:op" component={FiyatGecmisi} />
+            <Route path="/karsilastir/:pair" component={Karsilastir} />
             <Route path="/hiz-testi" component={HizTesti} />
             <Route path="/blog" component={BlogListesi} />
             <Route path="/blog/:slug" component={BlogYazisi} />

@@ -15,6 +15,10 @@ import speedTestRouter from "./routes/speedtest";
 import seoRouter from "./routes/seo";
 import setupRouter from "./routes/setup";
 import adsRouter from "./routes/ads";
+import historyRouter from "./routes/history";
+// Veriden üretilen sayfa tipleri (paket/tarife detay, fiyat özeti, fiyat geçmişi,
+// karşılaştırma) — içe aktarım rotaları ve sitemap kaynağını kaydeder.
+import "./seo/pages";
 import { renderRoute } from "./seo/render";
 import { config } from "./config";
 import { startScheduler } from "./scheduler";
@@ -137,6 +141,7 @@ app.use("/api/setup", setupRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/visitors", visitorsRouter);
 app.use("/api/speedtest", speedTestRouter);
+app.use("/api/history", historyRouter);
 
 /**
  * Sunucu ve bağlantı durumu — tarayıcıdan açılıp okunabilecek teşhis.
@@ -256,7 +261,8 @@ if (serveSite) {
    */
   app.get("*", async (req, res) => {
     try {
-      const { html, status } = await renderRoute(req.path, template);
+      const { html, status, redirect } = await renderRoute(req.path, template);
+      if (redirect) return res.redirect(status, redirect);
       res.status(status);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, must-revalidate");

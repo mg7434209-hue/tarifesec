@@ -21,6 +21,7 @@ import { ABOUT_INTRO, ABOUT_SECTIONS } from "../../shared/about";
 import { speedText, speedTextLong } from "../../shared/format";
 import { SITE_INFO } from "../../shared/site";
 import { LANDINGS, landingSummary, type Landing, type LandingKind } from "../../shared/landings";
+import { PRICES_PATH, monthLabel } from "../../shared/pages";
 
 const faqBlock = (items: Faq[]) =>
   !items.length
@@ -80,7 +81,19 @@ export const landingLinks = (kind: LandingKind, live: Set<string>, exclude?: str
 };
 
 
-const pkgRow = (p: Pkg) => {
+/**
+ * id → detay sayfası yolu (shared/pages.ts pathIndex; tablonun TAM listesinden
+ * hesaplanır). Verilirse satıra "Detay" bağlantısı eklenir — istemcideki
+ * kartlar da aynı bağlantıyı taşır.
+ */
+export type DetailPaths = Map<number, string>;
+
+const detailLink = (id: number, name: string, paths?: DetailPaths) => {
+  const href = paths?.get(id);
+  return href ? ` · <a href="${esc(href)}">Detay<span> — ${esc(name)}</span></a>` : "";
+};
+
+const pkgRow = (p: Pkg, paths?: DetailPaths) => {
   const feats = (() => {
     try {
       const arr = JSON.parse(p.features ?? "[]");
@@ -102,18 +115,18 @@ const pkgRow = (p: Pkg) => {
       p.modemIncluded ? " · modem dahil" : ""
     }</p>
     ${feats.length ? `<ul>${feats.map((f: string) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
-    <p><small>${esc(checkedLabel(p))}</small></p>
+    <p><small>${esc(checkedLabel(p))}</small>${detailLink(p.id, fullName(p.operator, p.name), paths)}</p>
   </li>`;
 };
 
-const mobileRow = (t: Mobile) => `<li>
+const mobileRow = (t: Mobile, paths?: DetailPaths) => `<li>
     <h3>${esc(fullName(t.operator, t.name))}</h3>
     <p><strong>${tl(t.priceMonthly)}/ay</strong> · ${
       t.gbLimit ? `${esc(t.gbLimit)} GB internet` : "Sınırsız internet"
     } · ${t.minuteLimit ? `${esc(t.minuteLimit)} dakika` : "sınırsız dakika"} · ${
       t.isContract ? "faturalı" : "faturasız"
     } hat</p>
-    <p><small>${esc(checkedLabel(t))}</small></p>
+    <p><small>${esc(checkedLabel(t))}</small>${detailLink(t.id, fullName(t.operator, t.name), paths)}</p>
   </li>`;
 
 /** Ana sayfa */
@@ -151,7 +164,7 @@ ${tl(m.minPrice)} ile ${tl(m.maxPrice)} arasında. En uygun tarife:
   <li><a href="/blog">Rehber yazıları</a> — taahhüt, altyapı ve paket seçimi üzerine bağımsız içerikler.</li>
 </ul>
 
-${s ? `<h2>Öne çıkan paketler</h2><ul>${pkgs.slice(0, 6).map(pkgRow).join("")}</ul>` : ""}
+${s ? `<h2>Öne çıkan paketler</h2><ul>${pkgs.slice(0, 6).map((p) => pkgRow(p)).join("")}</ul>` : ""}
 ${landingLinks("internet", live)}
 ${landingLinks("mobil", live)}
 ${houseAdBlock("anasayfa", "/")}
@@ -159,7 +172,7 @@ ${faqBlock(FAQ["/"] ?? [])}`;
 }
 
 /** Ev interneti karşılaştırma */
-export function packagesContent(pkgs: Pkg[], live: Set<string>): string {
+export function packagesContent(pkgs: Pkg[], live: Set<string>, paths?: DetailPaths): string {
   const s = summarize(pkgs);
   const byOperator = new Map<string, Pkg[]>();
   for (const p of pkgs) {
@@ -179,11 +192,16 @@ ${tl(s.minPrice)} – ${tl(s.maxPrice)}, en yüksek hız ${s.maxSpeed} Mbps.</p>
 }
 
 ${freshnessLine(pkgs)}
+${
+  pkgs.length
+    ? `<p>Operatöre ve hız kademesine göre özet tablo: <a href="${PRICES_PATH}">ev interneti fiyatları — ${esc(monthLabel())}</a>.</p>`
+    : ""
+}
 
 ${[...byOperator.entries()]
   .map(
     ([op, list]) =>
-      `<section><h2>${esc(op)} internet paketleri</h2><ul>${list.map(pkgRow).join("")}</ul></section>`
+      `<section><h2>${esc(op)} internet paketleri</h2><ul>${list.map((p) => pkgRow(p, paths)).join("")}</ul></section>`
   )
   .join("")}
 
@@ -206,7 +224,7 @@ ${faqBlock(FAQ["/paket-karsilastir"] ?? [])}`;
 }
 
 /** Mobil tarifeler */
-export function mobileContent(rows: Mobile[], live: Set<string>): string {
+export function mobileContent(rows: Mobile[], live: Set<string>, paths?: DetailPaths): string {
   const m = summarizeMobile(rows);
   const byOperator = new Map<string, Mobile[]>();
   for (const t of rows) {
@@ -227,7 +245,7 @@ ${tl(m.maxPrice)} aralığında. Operatörler: ${m.operators.map((o) => esc(o)).
 ${[...byOperator.entries()]
   .map(
     ([op, list]) =>
-      `<section><h2>${esc(op)} mobil tarifeleri</h2><ul>${list.map(mobileRow).join("")}</ul></section>`
+      `<section><h2>${esc(op)} mobil tarifeleri</h2><ul>${list.map((t) => mobileRow(t, paths)).join("")}</ul></section>`
   )
   .join("")}
 
@@ -237,7 +255,7 @@ ${faqBlock(FAQ["/mobil-tarifeler"] ?? [])}`;
 }
 
 /** Arama niyetine özel açılış sayfası (shared/landings.ts) */
-export function landingContent(l: Landing, rows: (Pkg | Mobile)[], live: Set<string>): string {
+export function landingContent(l: Landing, rows: (Pkg | Mobile)[], live: Set<string>, paths?: DetailPaths): string {
   const isNet = l.kind === "internet";
   const summary = landingSummary(l, rows as any);
   const back = isNet
@@ -248,7 +266,7 @@ export function landingContent(l: Landing, rows: (Pkg | Mobile)[], live: Set<str
 ${l.intro.map((para) => `<p>${esc(para)}</p>`).join("\n")}
 ${summary ? `<p><strong>${esc(summary)}</strong></p>` : ""}
 ${freshnessLine(rows)}
-<ol>${rows.map((r) => (isNet ? pkgRow(r as Pkg) : mobileRow(r as Mobile))).join("")}</ol>
+<ol>${rows.map((r) => (isNet ? pkgRow(r as Pkg, paths) : mobileRow(r as Mobile, paths))).join("")}</ol>
 ${back}
 ${landingLinks(l.kind, live, l.path)}
 ${houseAdBlock("landing", l.path)}

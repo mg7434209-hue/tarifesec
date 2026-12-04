@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMobile } from "@/lib/api";
 import { Phone, Star, ExternalLink } from "lucide-react";
@@ -10,6 +11,8 @@ import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
 import { PARTNER_REL } from "@shared/partners";
 import { checkedLabel } from "@shared/freshness";
+import { fullName, pathIndex } from "@shared/pages";
+import { useAllMobile } from "@/lib/landing";
 
 const OPERATORS = [
   { value: "", label: "Tüm Operatörler" },
@@ -52,6 +55,8 @@ export default function MobilTarifeler() {
   });
 
   const tariffs = data?.data ?? [];
+  // Detay yolları süzülmüş listeden DEĞİL tam listeden hesaplanır (sunucuyla aynı slug)
+  const paths = pathIndex("mobil", useAllMobile().data?.data ?? []);
 
   useRouteSeo("/mobil-tarifeler");
 
@@ -130,8 +135,13 @@ export default function MobilTarifeler() {
                   {features.map((f: string) => <li key={f}>✓ {f}</li>)}
                 </ul>
               )}
-              <p className="text-xs text-gray-300 mb-3">
+              <p className="text-xs text-gray-400 mb-3">
                 {checkedLabel(t)}
+                {paths.has(t.id) && (
+                  <Link href={paths.get(t.id)!} className="ml-2 text-[#0097a7] font-medium hover:underline">
+                    Detay<span className="sr-only"> — {fullName(t.operator, t.name)}</span>
+                  </Link>
+                )}
               </p>
               <a
                 href={t.affiliateUrl ?? t.officialUrl ?? "#"}

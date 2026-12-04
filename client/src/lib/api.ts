@@ -1,3 +1,5 @@
+import type { PriceEvent } from "@shared/pages";
+
 const BASE = "/api";
 
 /** Sayaç API'si yoksa istemcinin göstereceği asgari değer. */
@@ -83,5 +85,41 @@ export async function saveSpeedResult(r: {
     });
   } catch {
     /* sonuç kaydı kritik değil, sessiz geç */
+  }
+}
+
+// ── Fiyat geçmişi (salt-okunur; server/routes/history.ts) ────────────────────
+
+/** Tek paketin/tarifenin fiyat olayları — eskiden yeniye. Hata/404 → boş liste. */
+export async function fetchItemHistory(table: "packages" | "mobile", id: number): Promise<PriceEvent[]> {
+  try {
+    const res = await fetch(`${BASE}/history/${table}/${id}`);
+    if (!res.ok) return [];
+    return (await res.json()).data ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Operatörün yayındaki satırlarına ait fiyat olayları — yeniden eskiye.
+ * 404 (kayıt yok) → null; `live` false ise fiyat geçmişi sayfası yayında değildir.
+ */
+export async function fetchOperatorHistory(slug: string): Promise<{ data: PriceEvent[]; live: boolean } | null> {
+  const res = await fetch(`${BASE}/history/operator/${encodeURIComponent(slug)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("Fiyat geçmişi yüklenemedi");
+  const json = await res.json();
+  return { data: json.data ?? [], live: Boolean(json.live) };
+}
+
+/** Fiyat geçmişi sayfası yayında olan operatörler (iç bağlantılar için). Hata → boş. */
+export async function fetchLiveHistory(): Promise<{ slug: string; name: string }[]> {
+  try {
+    const res = await fetch(`${BASE}/history/live`);
+    if (!res.ok) return [];
+    return (await res.json()).data ?? [];
+  } catch {
+    return [];
   }
 }

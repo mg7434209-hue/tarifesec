@@ -5,7 +5,8 @@ import VisitCounter from "./VisitCounter";
 import { withUtm } from "@shared/partners";
 import { LEGAL_DOCS } from "@shared/legal";
 import { LANDINGS } from "@shared/landings";
-import { useLiveLandings } from "@/lib/landing";
+import { useLiveLandings, useAllPackages } from "@/lib/landing";
+import { PRICES_PATH } from "@shared/pages";
 import { SISTER_SITES, SISTER_REL } from "@shared/site";
 import { CerezTercihleriButonu } from "@/components/CerezBilgisi";
 
@@ -22,6 +23,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const live = useLiveLandings();
   const popular = LANDINGS.filter((l) => live.has(l.path));
+  // Fiyat özeti sayfası yalnız paket verisi varken yayındadır (aksi 404) — bağlantı da öyle
+  const hasPackages = (useAllPackages().data?.data ?? []).length > 0;
 
   // Rota değişince mobil menüyü kapat ve sayfanın başına dön
   useEffect(() => {
@@ -148,6 +151,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <>
                 <h3 className="font-semibold mt-6 mb-3 text-sm uppercase tracking-wide text-blue-300">Popüler listeler</h3>
                 <ul className="space-y-2 text-sm text-blue-100">
+                  {hasPackages && (
+                    <li>
+                      <Link href={PRICES_PATH} className="hover:text-white transition-colors">Ev İnterneti Fiyatları</Link>
+                    </li>
+                  )}
                   {popular.map((l) => (
                     <li key={l.path}>
                       <Link href={l.path} className="hover:text-white transition-colors">{l.label}</Link>
