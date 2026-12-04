@@ -33,7 +33,7 @@ export const PARTNERS: Partner[] = [
     name: "internetbasvuru.com",
     url: "https://www.internetbasvuru.com",
     description:
-      "Seçtiğiniz paket için başvurunuzu tek formla tamamlayın; altyapı sorgusu ve kurulum randevusu sizin adınıza takip edilsin.",
+      "Manavgat ve çevresinde ev interneti başvurusu: altyapı sorgusu ve kurulum için internetbasvuru.com.",
     cta: "Başvuruya git",
     color: "#0097a7",
     contexts: ["internet", "donusum"],
