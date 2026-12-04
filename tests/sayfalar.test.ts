@@ -190,7 +190,9 @@ test("tüm sayfa tipleri: 200, tek h1, benzersiz başlık, canonical, JSON-LD, t
   }
 
   // İç bağlantılar yalnız yayındaki sayfalara gider
-  const STATIC = new Set(["/", "/paket-karsilastir", "/mobil-tarifeler", "/hiz-testi", "/blog"]);
+  // Gövde sonundaki site gezinmesi (shared/copy.ts siteLinks): ana bölümler, kurumsal/yasal sayfalar, yayındaki araç
+  const { siteLinks } = await import("../shared/copy");
+  const STATIC = new Set(siteLinks({ hasPackages: false, live: new Set() }).map((l) => l.href));
   for (const href of links) {
     if (STATIC.has(href) || /^\/(internet|mobil-tarifeler)\/[a-z0-9-]+$/.test(href)) continue;
     assert.ok(paths.includes(href), `yayında olmayan sayfaya iç bağlantı: ${href}`);

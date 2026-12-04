@@ -5,6 +5,7 @@ import { eq, and, asc, desc } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
 import { applyCampaignRules } from "../../shared/campaign";
 import { recordPrice } from "../priceHistory";
+import { invalidateData } from "../seo/data";
 
 const router = Router();
 
@@ -27,7 +28,8 @@ router.get("/", async (req, res) => {
       .select()
       .from(mobileTariffs)
       .where(and(...conditions))
-      .orderBy(desc(mobileTariffs.isFeatured), orderBy);
+      // Salt fiyat sırası (eşitlikte id); isFeatured öne alınmaz — SSR ile AYNI sıra
+      .orderBy(orderBy, asc(mobileTariffs.id));
 
     // Okuma anında kampanya kuralları — bkz. shared/campaign.ts
     const data = applyCampaignRules(result);
@@ -71,6 +73,8 @@ router.put("/:id", requireAdmin, async (req, res) => {
         source: "admin",
       });
     }
+    // SSR önbelleği (liste + fiyat geçmişi) hemen yenilensin — istemciyle aynı fiyat
+    invalidateData();
     // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
     void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/mobil-tarifeler"])).catch(() => {});
     res.json(result[0]);

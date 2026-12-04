@@ -17,7 +17,6 @@ import HouseAd from "@/components/HouseAd";
 const CONTEXT_PAGE: Record<PartnerContext, string> = {
   internet: "paket-liste",
   genel: "anasayfa",
-  donusum: "paket-liste",
 };
 
 function pageTypeOf(path: string): string | null {

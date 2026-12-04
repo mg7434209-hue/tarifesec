@@ -24,8 +24,7 @@ export type Partner = {
 
 export type PartnerContext =
   | "internet"      // ev interneti / mobil sayfaları
-  | "genel"         // her yerde
-  | "donusum";      // form gönderimi sonrası (teşekkür ekranı)
+  | "genel";        // her yerde
 
 export const PARTNERS: Partner[] = [
   {
@@ -36,7 +35,7 @@ export const PARTNERS: Partner[] = [
       "Manavgat ve çevresinde ev interneti başvurusu: altyapı sorgusu ve kurulum için internetbasvuru.com.",
     cta: "Başvuruya git",
     color: "#0097a7",
-    contexts: ["internet", "donusum"],
+    contexts: ["internet"],
   },
   {
     id: "gespaenerji",

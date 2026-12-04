@@ -15,6 +15,13 @@ import { CAYMA_SAYFA as S, CAYMA_YAYINDA, KAYNAK, caymaBedeli } from "@shared/to
  * Hesaplama tarayıcıda yapılır; girilen rakamlar sunucuya GÖNDERİLMEZ.
  */
 export default function CaymaBedeli() {
+  // Bayrak kapalıyken aracın başlığı/açıklaması HİÇ yazılmaz (useSeo çağrılmaz):
+  // sayfa, sunucunun 404'üyle aynı NotFound'u ve onun kendi başlığını gösterir.
+  if (!CAYMA_YAYINDA) return <NotFound />;
+  return <CaymaBedeliArac />;
+}
+
+function CaymaBedeliArac() {
   const [sure, setSure] = useState("");
   const [kullanilan, setKullanilan] = useState("");
   const [kampanyali, setKampanyali] = useState("");
@@ -38,8 +45,6 @@ export default function CaymaBedeli() {
     : null;
 
   useAracOlayi(S.tool, CAYMA_YAYINDA && !!sonuc?.ok);
-
-  if (!CAYMA_YAYINDA) return <NotFound />;
 
   const r = sonuc?.ok ? sonuc.deger : null;
 

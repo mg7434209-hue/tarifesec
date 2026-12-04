@@ -1,7 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { ExternalLink, Wifi, Phone, ChevronRight } from "lucide-react";
 import { landingByPath, filterPackages, filterMobile, landingSummary } from "@shared/landings";
-import { PARTNER_REL } from "@shared/partners";
 import { checkedLabel } from "@shared/freshness";
 import { speedText } from "@shared/format";
 import { useSeo, parseFeatures } from "@/lib/hooks";
@@ -11,12 +10,10 @@ import PartnerCard from "@/components/PartnerCard";
 import AdSlot from "@/components/AdSlot";
 import Sss from "@/components/Sss";
 import NotFound from "./NotFound";
-import { pathIndex } from "@shared/pages";
+import { OFFICIAL_REL, fullName, officialLink, pathIndex, tl } from "@shared/pages";
+import { NOT_FOUND, officialLabel } from "@shared/copy";
 import { TAAHHUT_LANDING_LINK, TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "@shared/tools/taahhut";
 
-const tl = (n: number) => `${Number(n).toLocaleString("tr-TR")} ₺`;
-const fullName = (op: string, nm: string) =>
-  nm.toLocaleLowerCase("tr").startsWith(op.toLocaleLowerCase("tr")) ? nm : `${op} ${nm}`;
 
 /**
  * Arama niyetine özel açılış sayfası (shared/landings.ts).
@@ -34,7 +31,7 @@ export default function Landing() {
   const q = isNet ? pkgQ : mobQ;
 
   useSeo({
-    title: landing?.title ?? "Sayfa bulunamadı — tarifesec.net.tr",
+    title: landing?.title ?? NOT_FOUND.title,
     description: landing?.description,
     canonicalPath: landing?.path,
   });
@@ -114,22 +111,21 @@ export default function Landing() {
   );
 }
 
-/** Operatör bağlantısı: iş ortaklığı (affiliate) varsa rel="sponsored" */
-function Basvur({ affiliateUrl, officialUrl }: { affiliateUrl?: string | null; officialUrl?: string | null }) {
-  const href = affiliateUrl ?? officialUrl;
+/**
+ * Operatörün RESMİ sayfası (officialUrl) — iş ortaklığı bağlantısı değildir.
+ * SSR (content.ts officialA) ile AYNI adres, AYNI rel ve AYNI metin.
+ */
+function ResmiSayfa({ row }: { row: { officialUrl?: string | null; operator: string } }) {
+  const href = officialLink(row);
   if (!href) return null;
   return (
     <a
       href={href}
       target="_blank"
-      rel={affiliateUrl ? PARTNER_REL : "noopener noreferrer"}
-      className={`mt-auto flex items-center justify-center gap-1.5 text-sm font-semibold py-2.5 rounded-lg transition-colors ${
-        affiliateUrl
-          ? "bg-[#0097a7] hover:bg-[#00838f] text-white"
-          : "border border-gray-300 text-gray-700 hover:bg-gray-50"
-      }`}
+      rel={OFFICIAL_REL}
+      className="mt-auto flex items-center justify-center gap-1.5 text-sm font-semibold py-2.5 rounded-lg transition-colors border border-gray-300 text-gray-700 hover:bg-gray-50"
     >
-      Başvur <ExternalLink className="w-3.5 h-3.5" />
+      {officialLabel(row.operator)} <ExternalLink className="w-3.5 h-3.5" />
     </a>
   );
 }
@@ -177,7 +173,7 @@ function PkgCard({ p, detay }: { p: any; detay?: string }) {
         </ul>
       )}
       <Kontrol r={p} detay={detay} />
-      <Basvur affiliateUrl={p.affiliateUrl} officialUrl={p.officialUrl} />
+      <ResmiSayfa row={p} />
     </li>
   );
 }
@@ -204,7 +200,7 @@ function MobileCard({ t, detay }: { t: any; detay?: string }) {
         <span>{t.minuteLimit ? `${t.minuteLimit} dakika` : "Sınırsız dakika"}</span>
       </p>
       <Kontrol r={t} detay={detay} />
-      <Basvur affiliateUrl={t.affiliateUrl} officialUrl={t.officialUrl} />
+      <ResmiSayfa row={t} />
     </li>
   );
 }

@@ -12,6 +12,7 @@ import HouseAd from "@/components/HouseAd";
 import AdSlot from "@/components/AdSlot";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
+import { HIZ } from "@shared/copy";
 import { rate, pingRate, type Phase } from "@/lib/speedtest";
 
 const TONE: Record<string, string> = {
@@ -78,10 +79,8 @@ export default function HizTesti() {
         <div className="w-14 h-14 bg-[#e0f7fa] rounded-2xl flex items-center justify-center mx-auto mb-4">
           <Zap className="w-7 h-7 text-[#0097a7]" />
         </div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">İnternet Hız Testi</h1>
-        <p className="text-gray-500">
-          Paralel bağlantılarla gerçek hattınızı ölçer — kurulum ve üyelik gerekmez.
-        </p>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">{HIZ.h1}</h1>
+        <p className="text-gray-500">{HIZ.intro}</p>
       </div>
 
       <div className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 shadow-sm">
@@ -212,21 +211,23 @@ export default function HizTesti() {
         </>
       )}
 
+      {/* Açıklama bölümleri — SSR (content.ts speedTestContent) ile AYNI metin: shared/copy.ts HIZ */}
       <div className="mt-8 text-sm text-gray-500 space-y-2">
-        <h2 className="font-semibold text-gray-900">Ölçüm nasıl yapılıyor?</h2>
+        <h2 className="font-semibold text-gray-900">{HIZ.nasilBaslik}</h2>
+        {HIZ.nasil.map((p) => <p key={p}>{p}</p>)}
+
+        <h2 className="font-semibold text-gray-900 pt-3">{HIZ.olcerBaslik}</h2>
+        <ul className="list-disc pl-5 space-y-1">
+          {HIZ.olcer.map((o) => (
+            <li key={o.ad}><strong className="text-gray-700">{o.ad}</strong> {o.metin}</li>
+          ))}
+        </ul>
+
+        <h2 className="font-semibold text-gray-900 pt-3">{HIZ.dusukBaslik}</h2>
         <p>
-          Test, kendi sunucumuza <strong>4 paralel bağlantı</strong> açar. Tek bağlantıyla
-          yapılan ölçümler yüksek hızlı hatlarda gerçeğin altında çıkar; paralel akış
-          hattın tamamını doldurur.
-        </p>
-        <p>
-          İlk 0,8 saniye <strong>hesaba katılmaz</strong> (bağlantı kurulumu ve TCP yavaş
-          başlangıcı). Sonuç, kararlı ölçüm pencerelerinin <strong>medyanıdır</strong> —
-          anlık zirve değil, sürekli elde edebildiğiniz hız.
-        </p>
-        <p className="text-xs text-gray-400">
-          En doğru sonuç için kabloyla bağlanın, diğer indirmeleri durdurun ve VPN'i kapatın.
-          Wi-Fi üzerinden yapılan ölçümler mesafe ve duvar sayısına göre düşük çıkabilir.
+          {HIZ.dusuk.once}
+          <Link href={HIZ.dusuk.href} className="text-[#0097a7] font-medium underline">{HIZ.dusuk.metin}</Link>
+          {HIZ.dusuk.sonra}
         </p>
       </div>
 

@@ -122,7 +122,7 @@ test("işaretleme dış ve protokolsüz bağlantıyı reddeder", () => {
 // ── Anonimlik, reklam etiketleme, blog indeksleme, kapalı uçlar ─────────────
 
 import express from "express";
-import { sitemapEntries, registerSitemapSource } from "../server/seo/sitemap";
+import { sitemapEntries, registerSitemapSource, sitemapSourcesForTests } from "../server/seo/sitemap";
 import { registerRoute } from "../server/seo/render";
 import { houseAdBlock, blogContent } from "../server/seo/content";
 import * as ld from "../server/seo/jsonld";
@@ -325,4 +325,162 @@ test("POST /api/leads kapalı (410) — telefon/başvuru kaydı alınmaz", async
   } finally {
     server.close();
   }
+});
+
+// ── Doğrulama bulguları (B1–B12) ────────────────────────────────────────────
+
+test("B5: rehber başlığı sonekle 75'i aşmaz (tüm seed yazıları); sonek kısalır ya da düşer", async () => {
+  const { titleWithSite } = await import("../shared/copy");
+  assert.equal(titleWithSite("Kısa başlık"), "Kısa başlık | tarifesec.net.tr");
+  const a = "x".repeat(60);
+  assert.equal(titleWithSite(a), `${a} | tarifesec`, "uzun başlıkta sonek kısalır");
+  const b = "x".repeat(70);
+  assert.equal(titleWithSite(b), b, "o da sığmazsa sonek yazılmaz");
+  for (const p of SEED_POSTS) {
+    const t = titleWithSite(p.title);
+    assert.ok(t.length <= 75, `${p.slug}: başlık ${t.length} karakter: ${t}`);
+    assert.ok(t.startsWith(p.title), `${p.slug}: yazı başlığı kesilmemeli`);
+  }
+});
+
+test("B3: veritabanı hatası 'kayıt yok'tan ayrılır — son iyi veri, yoksa DataUnavailable → 503", async () => {
+  const { cachedList, DataUnavailable, getPostBySlug, invalidateData } = await import("../server/seo/data");
+  const prev = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = "postgres://test@127.0.0.1:1/yok";
+  try {
+    // 1) Hiç iyi veri yokken hata → boş liste DEĞİL, DataUnavailable
+    let fail = true;
+    let calls = 0;
+    const list = cachedList<number>("test", async () => {
+      calls++;
+      if (fail) throw new Error("ECONNREFUSED");
+      return [1, 2, 3];
+    }, 60_000);
+    await assert.rejects(list(), (e) => e instanceof DataUnavailable);
+
+    // 2) Başarılı okuma saklanır; önbellek süresi içinde yeniden sorgulanmaz
+    fail = false;
+    assert.deepEqual(await list(), [1, 2, 3]);
+    const before = calls;
+    await list();
+    assert.equal(calls, before);
+
+    // 3) invalidateData sonrası yeniden sorgulanır; hata olursa SON İYİ veri döner
+    fail = true;
+    invalidateData();
+    assert.deepEqual(await list(), [1, 2, 3], "hata durumunda son bilinen iyi veri");
+    assert.equal(calls, before + 1, "invalidateData sonrası veritabanına gidilmeli");
+
+    // 4) Tek yazı: sorgu hatası (ve liste önbelleği yok) → null (404) DEĞİL, DataUnavailable
+    await assert.rejects(
+      getPostBySlug("herhangi", async () => {
+        throw new Error("ECONNREFUSED");
+      }),
+      (e) => e instanceof DataUnavailable
+    );
+    // Gerçekten olmayan yazı (sorgu başarılı, satır yok) → null → 404
+    assert.equal(await getPostBySlug("yok", async () => undefined), null);
+
+    // 5) Rota DataUnavailable fırlatırsa: 503 + Retry-After, noindex YOK
+    registerRoute<true>({
+      name: "test-db-yok",
+      match: (p) => (p === "/test-db-yok" ? true : null),
+      render: () => {
+        throw new DataUnavailable("test");
+      },
+    });
+    const out = await renderRoute("/test-db-yok", TEMPLATE);
+    assert.equal(out.status, 503);
+    assert.equal(out.retryAfter, 120);
+    assert.ok(!/noindex/.test(out.html), "503 sayfası noindex taşımamalı");
+    assert.equal((out.html.match(/<h1[\s>]/g) ?? []).length, 1);
+
+    // 6) Sitemap kaynağı okunamıyorsa eksik sitemap üretilmez (rota 503'e çevirir)
+    const boom = () => {
+      throw new DataUnavailable("test");
+    };
+    registerSitemapSource(boom);
+    await assert.rejects(sitemapEntries(), (e) => e instanceof DataUnavailable);
+    sitemapSourcesForTests().splice(sitemapSourcesForTests().indexOf(boom), 1);
+  } finally {
+    if (prev === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = prev;
+  }
+});
+
+test("B1/B2/B7/B8: liste SSR'ı salt fiyat sırasında, resmi bağlantı nofollow, metin shared/copy'den", async () => {
+  const { packagesContent, mobileContent, homeContent, speedTestContent } = await import("../server/seo/content");
+  const copy = await import("../shared/copy");
+  const T = new Date("2026-11-01T10:00:00Z");
+  const pkg = (o: Record<string, unknown>) =>
+    ({ type: "fiber", downloadSpeed: 100, uploadSpeed: null, priceNoCommitment: null, commitmentMonths: 12, dataLimit: null,
+      modemIncluded: false, features: null, isFeatured: false, lastScrapedAt: null, lastVerifiedAt: null, campaignEndsAt: null,
+      affiliateUrl: null, officialUrl: null, createdAt: T, updatedAt: T, ...o }) as any;
+  const pkgs = [
+    // Pahalı ve "öne çıkan" — listede öne ALINMAMALI
+    pkg({ id: 1, operator: "Superonline", operatorSlug: "superonline", name: "Fiber 500", priceMonthly: 1350, isFeatured: true,
+      affiliateUrl: "https://ortak.example/x", officialUrl: "https://www.superonline.net/p" }),
+    pkg({ id: 2, operator: "TurkNet", operatorSlug: "turknet", name: "Giga", priceMonthly: 889 }),
+    pkg({ id: 3, operator: "Superonline", operatorSlug: "superonline", type: "kablosuz", name: "Superbox", priceMonthly: 990 }),
+  ];
+  const html = packagesContent(pkgs, new Set());
+  const order = [...html.matchAll(/<li>\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
+  assert.deepEqual(order, ["TurkNet Giga", "Superonline Superbox", "Superonline Fiber 500"], "salt fiyata göre artan");
+  assert.match(html, /1\.350 ₺\/ay/, "fiyat biçimi 1.350 ₺");
+  assert.match(html, /<a href="https:\/\/www\.superonline\.net\/p" rel="nofollow noopener" target="_blank">Superonline resmi sayfası<\/a>/);
+  assert.ok(!html.includes("ortak.example"), "affiliateUrl basılmaz");
+  assert.ok(!/sponsored[^>]*>[^<]*resmi sayfası/.test(html));
+  assert.ok(!/Öne [Çç]ıkan/.test(html));
+  assert.ok(html.includes(`<h1>${copy.PACKAGES_H1}</h1>`));
+  assert.ok(html.includes(copy.packagesIntro(pkgs)) && html.includes(copy.packagesSummaryText(pkgs)));
+  // Türler veriden: ADSL verisi yokken "ADSL" denmez
+  assert.equal(copy.packagesIntro(pkgs).startsWith("Fiber ve kablosuz ev interneti paketlerini"), true);
+  assert.ok(!/ADSL/.test(html));
+
+  const mob = (o: Record<string, unknown>) =>
+    ({ gbLimit: 20, minuteLimit: null, isContract: true, features: null, isFeatured: false, lastScrapedAt: null, lastVerifiedAt: null,
+      campaignEndsAt: null, affiliateUrl: null, officialUrl: null, createdAt: T, updatedAt: T, ...o }) as any;
+  const rows = [
+    mob({ id: 1, operator: "Turkcell", operatorSlug: "turkcell", name: "Platin", priceMonthly: 600, isFeatured: true }),
+    mob({ id: 2, operator: "Vodafone", operatorSlug: "vodafone", name: "Red", priceMonthly: 450 }),
+  ];
+  const mhtml = mobileContent(rows, new Set());
+  assert.deepEqual([...mhtml.matchAll(/<li>\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]), ["Vodafone Red", "Turkcell Platin"]);
+  assert.ok(mhtml.includes(copy.mobileIntro(rows)) && mhtml.includes(copy.mobileSummaryText(rows)));
+  assert.match(copy.mobileIntro(rows), /^Faturalı mobil tarifeleri/, "faturasız veri yokken 'faturasız' denmez");
+  assert.deepEqual(copy.contractKinds(rows), ["faturalı"]);
+
+  const home = homeContent(pkgs, rows, new Set());
+  assert.ok(home.includes(`<h1>${copy.HOME_H1.replace(/'/g, "&#39;")}</h1>`));
+  assert.ok(home.includes(copy.homeMobileText(rows)));
+  assert.ok(!/ADSL|faturasız/.test(home));
+
+  const hiz = speedTestContent();
+  assert.ok(hiz.includes(`<h1>${copy.HIZ.h1}</h1>`) && hiz.includes(copy.HIZ.nasil[0]));
+
+  // Sabit açıklamalarda operatör adı / veride olmayan tür sayılmaz
+  for (const r of ROUTES.filter((x) => ["/", "/paket-karsilastir", "/mobil-tarifeler"].includes(x.path))) {
+    assert.ok(!/Superonline|Turkcell|Vodafone|TurkNet|Türk Telekom|ADSL|faturasız/.test(r.description), `${r.path}: ${r.description}`);
+  }
+});
+
+test("B6/B9: 404 metni shared/copy'den; her sayfanın sonunda site gezinmesi (yasal sayfalar dahil)", async () => {
+  const { NOT_FOUND } = await import("../shared/copy");
+  const nf = await renderRoute("/yok-boyle-bir-sayfa", TEMPLATE);
+  assert.match(nf.html, new RegExp(`<title>${NOT_FOUND.title.replace(/[|.]/g, "\\$&")}</title>`));
+  assert.ok(nf.html.includes(`<h1>${NOT_FOUND.h1}</h1>`));
+
+  for (const path of ["/", "/hiz-testi", "/blog", "/kvkk", "/yok-boyle-bir-sayfa"]) {
+    const { html } = await renderRoute(path, TEMPLATE);
+    const nav = html.match(/<nav aria-label="Site">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+    for (const href of ["/", "/paket-karsilastir", "/mobil-tarifeler", "/hiz-testi", "/blog", "/hakkimizda", "/iletisim", "/gizlilik", "/cerez-politikasi", "/kvkk"]) {
+      assert.ok(nav.includes(`href="${href}"`), `${path}: gezinmede ${href} yok`);
+    }
+    if (TAAHHUT_YAYINDA) assert.ok(nav.includes(`href="${TAAHHUT_SAYFA.path}"`));
+    assert.ok(!nav.includes(CAYMA_YAYINDA ? "\u0000" : CAYMA_SAYFA.path), "kapalı araca bağlantı yok");
+    // Veri yokken (DB'siz test) veriye bağlı sayfalara bağlantı verilmez
+    assert.ok(!nav.includes('href="/ev-interneti-fiyatlari"'));
+  }
+  const admin = await renderRoute("/admin", TEMPLATE);
+  assert.ok(!admin.html.includes('aria-label="Site"'));
 });

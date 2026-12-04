@@ -25,7 +25,7 @@
  * Listeye yalnız 200 dönen, indekslenebilir sayfalar yazılmalıdır.
  */
 import { SITE, ROUTES } from "./meta";
-import { getPosts, getPackages, getMobile, liveLandings, lastChanged } from "./data";
+import { getPosts, getPackages, getMobile, liveLandings, lastChanged, DataUnavailable } from "./data";
 import { LANDINGS } from "../../shared/landings";
 import { SITE_INFO } from "../../shared/site";
 
@@ -45,6 +45,9 @@ const sources: SitemapSource[] = [];
 export function registerSitemapSource(fn: SitemapSource): void {
   if (!sources.includes(fn)) sources.push(fn);
 }
+
+/** Yalnız testler: kayıtlı kaynak dizisi (deneme kaynağını geri çıkarmak için) */
+export const sitemapSourcesForTests = (): SitemapSource[] => sources;
 
 const day = (d: Date | string | null | undefined): string | undefined => {
   if (!d) return undefined;
@@ -111,6 +114,8 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
         });
       }
     } catch (err) {
+      // Veritabanı okunamıyorsa EKSİK sitemap yayınlanmaz (rota 503 döner)
+      if (err instanceof DataUnavailable) throw err;
       console.warn("[sitemap] kaynak atlandı:", (err as Error).message);
     }
   }

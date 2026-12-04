@@ -4,12 +4,13 @@
  * Paket/tarife listeleri server/seo/data.ts'ten (isActive + kampanya kuralları
  * uygulanmış, önbellekli), fiyat geçmişi server/priceHistory.ts'ten gelir.
  * Geçmiş sorguları burada 5 dakika önbelleklenir (botlar DB'yi yormasın);
- * hata önbelleğe alınmaz, boş liste döner.
+ * hata önbelleğe alınmaz; son iyi değer varsa o döner, yoksa DataUnavailable
+ * fırlatılır (boş liste 'kayıt yok' demektir).
  *
  * `sources` nesnesi testlerde sahte veriyle değiştirilebilir (DB gerekmez);
  * değiştirdikten sonra __resetPageCaches() çağrılır.
  */
-import { getPackages, getMobile, type Pkg, type Mobile } from "../data";
+import { getPackages, getMobile, onInvalidate, dbConfigured, DataUnavailable, type Pkg, type Mobile } from "../data";
 import { historyFor, historyForOperator, type PriceTable } from "../../priceHistory";
 import type { PriceHistoryRow } from "../../../drizzle/schema";
 import { isRealChange, operatorSummaries, type PriceEvent } from "../../../shared/pages";
@@ -30,6 +31,13 @@ export function __resetPageCaches(): void {
   cache.clear();
 }
 
+// Yönetim panelinden fiyat değişince (data.ts invalidateData) geçmiş de yeniden
+// okunur. Değer silinmez, yalnız süresi doldurulur: o an veritabanı hatası
+// olursa son iyi değer kullanılabilsin.
+onInvalidate(() => {
+  for (const hit of cache.values()) hit.expires = 0;
+});
+
 async function cached(key: string, fn: () => Promise<PriceHistoryRow[]>): Promise<PriceHistoryRow[]> {
   const hit = cache.get(key);
   if (hit && Date.now() < hit.expires) return hit.value;
@@ -40,7 +48,10 @@ async function cached(key: string, fn: () => Promise<PriceHistoryRow[]>): Promis
     return value;
   } catch (err) {
     console.warn(`[sayfalar] fiyat geçmişi okunamadı (${key}):`, (err as Error).message.split("\n")[0]);
-    return hit?.value ?? [];
+    if (hit) return hit.value; // son bilinen iyi veri
+    if (!dbConfigured()) return [];
+    // "Kayıt yok" değil "okunamadı": sayfa 404 yerine 503 döner (render.ts)
+    throw new DataUnavailable(`fiyat geçmişi (${key})`, err);
   }
 }
 

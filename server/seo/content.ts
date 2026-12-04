@@ -11,7 +11,6 @@
 import { esc, tl, fullName } from "./util";
 import { FAQ, type Faq } from "./faq";
 import type { Pkg, Mobile, Post } from "./data";
-import { summarize, summarizeMobile } from "./data";
 import { pickHouseAd, PARTNER_REL } from "../../shared/partners";
 import { legalBySlug } from "../../shared/legal";
 import { checkedLabel, checkedAt, STALE_AFTER_DAYS } from "../../shared/freshness";
@@ -21,7 +20,11 @@ import { ABOUT_INTRO, ABOUT_SECTIONS } from "../../shared/about";
 import { speedText, speedTextLong } from "../../shared/format";
 import { SITE_INFO } from "../../shared/site";
 import { LANDINGS, landingSummary, type Landing, type LandingKind } from "../../shared/landings";
-import { PRICES_PATH, monthLabel, homeFeatured, pathIndex } from "../../shared/pages";
+import { PRICES_PATH, monthLabel, homeFeatured, pathIndex, officialLink, OFFICIAL_REL } from "../../shared/pages";
+import {
+  HIZ, HOME, HOME_H1, MOBILE_H1, PACKAGES_H1, homeMobileText, homePackagesText, mobileIntro, mobileSummaryText,
+  officialLabel, packagesIntro, packagesSummaryText,
+} from "../../shared/copy";
 import { TAAHHUT_LANDING_LINK, TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "../../shared/tools/taahhut";
 
 const faqBlock = (items: Faq[]) =>
@@ -94,7 +97,19 @@ const detailLink = (id: number, name: string, paths?: DetailPaths) => {
   return href ? ` · <a href="${esc(href)}">Detay<span> — ${esc(name)}</span></a>` : "";
 };
 
-const pkgRow = (p: Pkg, paths?: DetailPaths) => {
+/**
+ * Operatörün RESMİ sayfası (officialUrl). İş ortaklığı bağlantısı değildir:
+ * rel="nofollow noopener" — istemci kartlarındaki düğme AYNI adres, AYNI rel
+ * ve AYNI metinle çizilir (affiliateUrl kullanılmaz).
+ */
+const officialA = (row: { officialUrl?: string | null; operator: string }) => {
+  const url = officialLink(row);
+  return url
+    ? ` · <a href="${esc(url)}" rel="${OFFICIAL_REL}" target="_blank">${esc(officialLabel(row.operator))}</a>`
+    : "";
+};
+
+const pkgRow = (p: Pkg, paths?: DetailPaths, official = false) => {
   const feats = (() => {
     try {
       const arr = JSON.parse(p.features ?? "[]");
@@ -116,7 +131,7 @@ const pkgRow = (p: Pkg, paths?: DetailPaths) => {
       p.modemIncluded ? " · modem dahil" : ""
     }</p>
     ${feats.length ? `<ul>${feats.map((f: string) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
-    <p><small>${esc(checkedLabel(p))}</small>${detailLink(p.id, fullName(p.operator, p.name), paths)}</p>
+    <p><small>${esc(checkedLabel(p))}</small>${detailLink(p.id, fullName(p.operator, p.name), paths)}${official ? officialA(p) : ""}</p>
   </li>`;
 };
 
@@ -127,45 +142,28 @@ const mobileRow = (t: Mobile, paths?: DetailPaths) => `<li>
     } · ${t.minuteLimit ? `${esc(t.minuteLimit)} dakika` : "sınırsız dakika"} · ${
       t.isContract ? "faturalı" : "faturasız"
     } hat</p>
-    <p><small>${esc(checkedLabel(t))}</small>${detailLink(t.id, fullName(t.operator, t.name), paths)}</p>
+    <p><small>${esc(checkedLabel(t))}</small>${detailLink(t.id, fullName(t.operator, t.name), paths)}${officialA(t)}</p>
   </li>`;
 
-/** Ana sayfa */
+/** Ana sayfa — H1, giriş ve özet cümleleri shared/copy.ts'ten (Home.tsx ile AYNI) */
 export function homeContent(pkgs: Pkg[], mobile: Mobile[], live: Set<string>): string {
-  const s = summarize(pkgs);
-  const m = summarizeMobile(mobile);
+  const pkgText = homePackagesText(pkgs);
+  const mobText = homeMobileText(mobile);
 
-  return `<h1>Türkiye'nin Tüm İnternet ve Mobil Tarifelerini Tek Yerde Karşılaştırın</h1>
-<p>tarifesec.net.tr, Superonline, Türk Telekom, Vodafone, Turkcell ve TurkNet
-ev interneti paketlerini ve mobil hat tarifelerini bağımsız olarak karşılaştıran
-ücretsiz bir platformdur. Sıralama ücret karşılığı değiştirilmez; bazı başvuru bağlantıları iş ortaklığı (bayi) bağlantısıdır ve fiyatı ya da sıralamayı etkilemez.</p>
-
-${
-  s
-    ? `<p>Şu anda <strong>${s.count} ev interneti paketi</strong> listeleniyor.
-Fiyatlar aylık <strong>${tl(s.minPrice)}</strong> ile <strong>${tl(s.maxPrice)}</strong> arasında,
-en yüksek hız <strong>${s.maxSpeed} Mbps</strong>. En uygun paket:
-<strong>${esc(fullName(s.cheapest.operator, s.cheapest.name))}</strong> —
-${tl(s.cheapest.priceMonthly)}/ay, ${esc(speedText(s.cheapest.downloadSpeed))}.</p>`
-    : ""
-}
-${
-  m
-    ? `<p><strong>${m.count} mobil tarife</strong> karşılaştırılıyor; aylık
-${tl(m.minPrice)} ile ${tl(m.maxPrice)} arasında. En uygun tarife:
-<strong>${esc(fullName(m.cheapest.operator, m.cheapest.name))}</strong> — ${tl(m.cheapest.priceMonthly)}/ay.</p>`
-    : ""
-}
+  return `<h1>${esc(HOME_H1)}</h1>
+<p>${esc(HOME.intro)}</p>
+${pkgText ? `<p>${esc(pkgText)}</p>` : ""}
+${mobText ? `<p>${esc(mobText)}</p>` : ""}
 
 <h2>Ne yapabilirsiniz?</h2>
 <ul>
-  <li><a href="/paket-karsilastir">Ev interneti paket karşılaştırma</a> — fiber, kablosuz ve ADSL paketlerini hız ve fiyata göre filtreleyin.</li>
-  <li><a href="/mobil-tarifeler">Mobil tarife karşılaştırma</a> — faturalı ve faturasız hatları GB ve dakikaya göre inceleyin.</li>
+  <li><a href="/paket-karsilastir">Ev interneti paket karşılaştırma</a> — paketleri hız ve fiyata göre filtreleyin.</li>
+  <li><a href="/mobil-tarifeler">Mobil tarife karşılaştırma</a> — mobil hat tarifelerini GB ve dakikaya göre inceleyin.</li>
   <li><a href="/hiz-testi">Ücretsiz internet hız testi</a> — indirme, yükleme ve ping değerlerinizi ölçün.</li>
   <li><a href="/blog">Rehber yazıları</a> — taahhüt, altyapı ve paket seçimi üzerine bağımsız içerikler.</li>
 </ul>
 
-${s ? `<h2>Öne çıkan paketler</h2><ul>${homeFeatured(pkgs).map((p) => pkgRow(p, pathIndex("internet", pkgs))).join("")}</ul>` : ""}
+${pkgs.length ? `<h2>${esc(HOME.featuredTitle)}</h2><ul>${homeFeatured(pkgs).map((p) => pkgRow(p, pathIndex("internet", pkgs))).join("")}</ul>` : ""}
 ${landingLinks("internet", live)}
 ${landingLinks("mobil", live)}
 ${houseAdBlock("anasayfa", "/")}
@@ -174,23 +172,14 @@ ${faqBlock(FAQ["/"] ?? [])}`;
 
 /** Ev interneti karşılaştırma */
 export function packagesContent(pkgs: Pkg[], live: Set<string>, paths?: DetailPaths): string {
-  const s = summarize(pkgs);
-  const byOperator = new Map<string, Pkg[]>();
-  for (const p of pkgs) {
-    if (!byOperator.has(p.operator)) byOperator.set(p.operator, []);
-    byOperator.get(p.operator)!.push(p);
-  }
+  const summary = packagesSummaryText(pkgs);
+  // İstemcideki varsayılan sırayla AYNI: salt fiyata göre artan (eşitlikte id).
+  // "Öne çıkan" (isFeatured) satırlar öne ALINMAZ — sıralama ücretle değişmez.
+  const sorted = [...pkgs].sort((a, b) => a.priceMonthly - b.priceMonthly || a.id - b.id);
 
-  return `<h1>Ev İnterneti Paket Karşılaştırma</h1>
-<p>Fiber, kablosuz ve ADSL ev interneti paketlerini aylık ücret, indirme hızı ve
-taahhüt süresine göre karşılaştırın. Tüm fiyatlar aylık ve KDV dahildir.</p>
-${
-  s
-    ? `<p>Listede <strong>${s.count} paket</strong> ve <strong>${s.operators.length} operatör</strong>
-bulunuyor: ${s.operators.map((o) => esc(o)).join(", ")}. Fiyat aralığı
-${tl(s.minPrice)} – ${tl(s.maxPrice)}, en yüksek hız ${s.maxSpeed} Mbps.</p>`
-    : "<p>Paket listesi yükleniyor.</p>"
-}
+  return `<h1>${esc(PACKAGES_H1)}</h1>
+<p>${esc(packagesIntro(pkgs))}</p>
+${summary ? `<p>${esc(summary)}</p>` : "<p>Paket listesi yükleniyor.</p>"}
 
 ${freshnessLine(pkgs)}
 ${
@@ -199,12 +188,7 @@ ${
     : ""
 }
 
-${[...byOperator.entries()]
-  .map(
-    ([op, list]) =>
-      `<section><h2>${esc(op)} internet paketleri</h2><ul>${list.map((p) => pkgRow(p, paths)).join("")}</ul></section>`
-  )
-  .join("")}
+${sorted.length ? `<ol>${sorted.map((p) => pkgRow(p, paths, true)).join("")}</ol>` : ""}
 
 <section>
   <h2>Paket seçerken nelere dikkat etmeli?</h2>
@@ -226,29 +210,15 @@ ${faqBlock(FAQ["/paket-karsilastir"] ?? [])}`;
 
 /** Mobil tarifeler */
 export function mobileContent(rows: Mobile[], live: Set<string>, paths?: DetailPaths): string {
-  const m = summarizeMobile(rows);
-  const byOperator = new Map<string, Mobile[]>();
-  for (const t of rows) {
-    if (!byOperator.has(t.operator)) byOperator.set(t.operator, []);
-    byOperator.get(t.operator)!.push(t);
-  }
+  const summary = mobileSummaryText(rows);
+  // İstemcideki varsayılan sırayla AYNI: salt fiyata göre artan (eşitlikte id)
+  const sorted = [...rows].sort((a, b) => a.priceMonthly - b.priceMonthly || a.id - b.id);
 
-  return `<h1>Mobil Hat Tarifeleri Karşılaştırma</h1>
-<p>Faturalı ve faturasız mobil tarifeleri
-aylık ücret, internet (GB) ve dakika bakımından karşılaştırın.</p>
-${
-  m
-    ? `<p>Listede <strong>${m.count} tarife</strong> var; aylık ${tl(m.minPrice)} –
-${tl(m.maxPrice)} aralığında. Operatörler: ${m.operators.map((o) => esc(o)).join(", ")}.</p>`
-    : "<p>Tarife listesi yükleniyor.</p>"
-}
+  return `<h1>${esc(MOBILE_H1)}</h1>
+<p>${esc(mobileIntro(rows))}</p>
+${summary ? `<p>${esc(summary)}</p>` : "<p>Tarife listesi yükleniyor.</p>"}
 
-${[...byOperator.entries()]
-  .map(
-    ([op, list]) =>
-      `<section><h2>${esc(op)} mobil tarifeleri</h2><ul>${list.map((t) => mobileRow(t, paths)).join("")}</ul></section>`
-  )
-  .join("")}
+${sorted.length ? `<ol>${sorted.map((t) => mobileRow(t, paths)).join("")}</ol>` : ""}
 
 ${landingLinks("mobil", live)}
 ${houseAdBlock("mobil-liste", "/mobil-tarifeler")}
@@ -267,7 +237,7 @@ export function landingContent(l: Landing, rows: (Pkg | Mobile)[], live: Set<str
 ${l.intro.map((para) => `<p>${esc(para)}</p>`).join("\n")}
 ${summary ? `<p><strong>${esc(summary)}</strong></p>` : ""}
 ${freshnessLine(rows)}
-<ol>${rows.map((r) => (isNet ? pkgRow(r as Pkg, paths) : mobileRow(r as Mobile, paths))).join("")}</ol>
+<ol>${rows.map((r) => (isNet ? pkgRow(r as Pkg, paths, true) : mobileRow(r as Mobile, paths))).join("")}</ol>
 ${back}
 ${
   TAAHHUT_YAYINDA && l.path === TAAHHUT_LANDING_LINK.landingPath
@@ -279,25 +249,21 @@ ${houseAdBlock("landing", l.path)}
 ${faqBlock(l.faq)}`;
 }
 
-/** Hız testi */
+/** Hız testi — metin shared/copy.ts HIZ (HizTesti.tsx ile AYNI) */
 export function speedTestContent(): string {
-  return `<h1>Ücretsiz İnternet Hız Testi</h1>
-<p>İnternet bağlantınızın indirme (download) hızını, yükleme (upload) hızını ve
-gecikme (ping) değerini tarayıcı üzerinden ölçün. Kurulum veya üyelik gerekmez;
-ölçüm kendi sunucumuz üzerinden yapılır.</p>
+  return `<h1>${esc(HIZ.h1)}</h1>
+<p>${esc(HIZ.intro)}</p>
 
-<h2>Test hangi değerleri ölçer?</h2>
+<h2>${esc(HIZ.nasilBaslik)}</h2>
+${HIZ.nasil.map((p) => `<p>${esc(p)}</p>`).join("\n")}
+
+<h2>${esc(HIZ.olcerBaslik)}</h2>
 <ul>
-  <li><strong>İndirme hızı (Mbps):</strong> İnternetten cihazınıza veri aktarım hızı. Video izleme ve dosya indirmeyi belirler.</li>
-  <li><strong>Yükleme hızı (Mbps):</strong> Cihazınızdan internete aktarım hızı. Görüntülü görüşme ve bulut yedeklemede önemlidir.</li>
-  <li><strong>Ping (ms):</strong> Sinyalin gidip dönme süresi. Online oyun ve canlı görüşmede düşük olması gerekir.</li>
+${HIZ.olcer.map((o) => `  <li><strong>${esc(o.ad)}</strong> ${esc(o.metin)}</li>`).join("\n")}
 </ul>
 
-<h2>Sonucunuz beklediğinizden düşükse</h2>
-<p>Wi-Fi yerine kabloyla bağlanın, arka plandaki indirmeleri durdurun ve testi
-farklı saatlerde tekrarlayın. Ölçüm sürekli olarak paketinizin belirgin altında
-kalıyorsa operatörünüze arıza kaydı açın. Daha hızlı bir pakete geçmeyi
-düşünüyorsanız <a href="/paket-karsilastir">ev interneti paketlerini karşılaştırabilirsiniz</a>.</p>
+<h2>${esc(HIZ.dusukBaslik)}</h2>
+<p>${esc(HIZ.dusuk.once)}<a href="${esc(HIZ.dusuk.href)}">${esc(HIZ.dusuk.metin)}</a>${esc(HIZ.dusuk.sonra)}</p>
 
 ${faqBlock(FAQ["/hiz-testi"] ?? [])}`;
 }

@@ -14,7 +14,8 @@ import { PARTNERS, withUtm } from "../../shared/partners";
 import { SISTER_SITES } from "../../shared/site";
 import { speedTextLong } from "../../shared/format";
 import { CHECK_FREQUENCY_TEXT } from "../../shared/freshness";
-import { PRICES_PATH, comparePairs, comparePath, historyPath, monthLabel, operatorSummaries, pathIndex } from "../../shared/pages";
+import { PRICES_PATH, comparePairs, comparePath, historyPath, monthLabel, operatorSummaries, pathIndex, typeLabel } from "../../shared/pages";
+import { contractKinds, joinTr, packageTypes } from "../../shared/copy";
 import { liveHistoryOperators } from "./pages/sources";
 import { TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "../../shared/tools/taahhut";
 import { CAYMA_SAYFA, CAYMA_YAYINDA } from "../../shared/tools/cayma";
@@ -68,6 +69,9 @@ export async function llmsTxt(): Promise<string> {
     .join("\n");
   const m = summarizeMobile(mob);
   const dataPages = await dataPagesSection(pkgs);
+  // Yalnız veride BULUNAN türler sayılır (sabit "ADSL" / "faturasız" iddiası yok)
+  const netKinds = joinTr(packageTypes(pkgs).map((t) => typeLabel(t).toLocaleLowerCase("tr")));
+  const mobKinds = joinTr(contractKinds(mob));
 
   return `# ${SITE_NAME}
 
@@ -84,9 +88,9 @@ ${s ? `- Ev interneti: ${s.count} paket, ${s.operators.length} operatör (${s.op
 ${m ? `- Mobil tarife: ${m.count} tarife, operatörler ${m.operators.join(", ")}, aylık ${m.minPrice}–${m.maxPrice} ₺` : "- Mobil tarife: veri yok"}
 
 ## Sayfalar
-- [Ana sayfa](${SITE}/): platform özeti ve öne çıkan paketler
-- [Ev interneti karşılaştırma](${SITE}/paket-karsilastir): fiber, kablosuz ve ADSL paketleri; hız/fiyat/taahhüt filtreleri
-- [Mobil tarifeler](${SITE}/mobil-tarifeler): faturalı ve faturasız hat tarifeleri
+- [Ana sayfa](${SITE}/): platform özeti ve en uygun fiyatlı paketler
+- [Ev interneti karşılaştırma](${SITE}/paket-karsilastir): ${netKinds ? `${netKinds} paketler` : "ev interneti paketleri"}; fiyata göre sıralı liste, hız ve tür filtreleri
+- [Mobil tarifeler](${SITE}/mobil-tarifeler): ${mobKinds ? `${mobKinds} hat tarifeleri` : "mobil hat tarifeleri"}
 - [İnternet hız testi](${SITE}/hiz-testi): tarayıcı üzerinden indirme, yükleme ve ping ölçümü
 - [Rehber](${SITE}/blog): tarife seçimi ve altyapı üzerine yazılar
 ${toolLines().map((l) => l + "\n").join("")}${landingLines ? `\n## Operatöre ve türe göre listeler\n${landingLines}\n` : ""}${dataPages}

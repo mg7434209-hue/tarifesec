@@ -16,7 +16,7 @@ export const FAQ: Record<string, Faq[]> = {
   "/": [
     {
       q: "tarifesec.net.tr nedir?",
-      a: "tarifesec.net.tr, Türkiye'deki ev interneti ve mobil hat tarifelerini tek sayfada karşılaştıran bağımsız bir platformdur. Superonline, Türk Telekom, Vodafone, Turkcell ve TurkNet paketlerini fiyat, hız ve taahhüt süresine göre yan yana görebilirsiniz.",
+      a: "tarifesec.net.tr, Türkiye'deki ev interneti ve mobil hat tarifelerini tek sayfada karşılaştıran bağımsız bir platformdur. Operatörlerin paketlerini fiyat, hız ve taahhüt süresine göre yan yana görebilirsiniz.",
     },
     {
       q: "Karşılaştırma ücretli mi?",

@@ -84,6 +84,12 @@ export function useAracOlayi(tool: string, hesaplandi: boolean) {
 }
 
 export default function TaahhutBitince() {
+  // Bayrak kapalıyken aracın başlığı hiç yazılmaz (bkz. CaymaBedeli.tsx)
+  if (!TAAHHUT_YAYINDA) return <NotFound />;
+  return <TaahhutBitinceArac />;
+}
+
+function TaahhutBitinceArac() {
   const [kampanyali, setKampanyali] = useState("");
   const [taahhutsuz, setTaahhutsuz] = useState("");
   const [kalan, setKalan] = useState("");
@@ -104,8 +110,6 @@ export default function TaahhutBitince() {
     : null;
 
   useAracOlayi(S.tool, !!sonuc?.ok);
-
-  if (!TAAHHUT_YAYINDA) return <NotFound />;
 
   const r = sonuc?.ok ? sonuc.deger : null;
 

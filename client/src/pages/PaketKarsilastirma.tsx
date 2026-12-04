@@ -2,33 +2,21 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPackages } from "@/lib/api";
-import { Wifi, Star, ExternalLink, SlidersHorizontal, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react";
+import { Wifi, ExternalLink, SlidersHorizontal, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
 import { useRouteSeo, parseFeatures } from "@/lib/hooks";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
-import { PARTNER_REL } from "@shared/partners";
 import { checkedLabel, checkedAt, STALE_AFTER_DAYS } from "@shared/freshness";
 import AdSlot from "@/components/AdSlot";
 import { speedText } from "@shared/format";
-import { PRICES_PATH, fullName, monthLabel, pathIndex } from "@shared/pages";
+import { OFFICIAL_REL, PRICES_PATH, fullName, monthLabel, officialLink, pathIndex, tl, typeLabel } from "@shared/pages";
+import { PACKAGES_H1, officialLabel, operatorsOf, packageTypes, packagesIntro, packagesSummaryText } from "@shared/copy";
 import { useAllPackages } from "@/lib/landing";
 
-const OPERATORS = [
-  { value: "", label: "Tüm Operatörler" },
-  { value: "superonline", label: "Superonline" },
-  { value: "turk-telekom", label: "Türk Telekom" },
-  { value: "vodafone", label: "Vodafone" },
-  { value: "turknet", label: "TurkNet" },
-];
-
-const TYPES = [
-  { value: "", label: "Tüm Türler" },
-  { value: "fiber", label: "Fiber" },
-  { value: "kablosuz", label: "Kablosuz" },
-  { value: "adsl", label: "ADSL/VDSL" },
-];
+// Operatör ve tür seçenekleri SABİT değildir: yalnız veride bulunanlar listelenir
+// (verisi olmayan seçenek boş sonuç verirdi) — bkz. bileşen içinde OPERATORS / TYPES.
 
 const SPEEDS = [
   { value: "", label: "Tüm Hızlar" },
@@ -83,6 +71,10 @@ export default function PaketKarsilastirma() {
   // Detay yolları süzülmüş listeden DEĞİL tam listeden hesaplanır (sunucuyla aynı slug)
   const all = useAllPackages().data?.data ?? [];
   const paths = pathIndex("internet", all);
+  const OPERATORS = [{ value: "", label: "Tüm Operatörler" }, ...operatorsOf(all).map((o) => ({ value: o.slug, label: o.name }))];
+  const TYPES = [{ value: "", label: "Tüm Türler" }, ...packageTypes(all).map((t) => ({ value: t, label: typeLabel(t) }))];
+  // Giriş ve özet SSR ile AYNI saf fonksiyonlardan (shared/copy.ts), TAM listeden
+  const ozet = packagesSummaryText(all);
 
   /**
    * Verinin tazeliği kullanıcıya da gösterilir.
@@ -109,8 +101,9 @@ export default function PaketKarsilastirma() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Ev İnterneti Paket Karşılaştırma</h1>
-      <p className="text-sm text-gray-500 mb-6">Tüm operatörlerin ev interneti paketlerini filtreleyin</p>
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">{PACKAGES_H1}</h1>
+      <p className="text-sm text-gray-500 mb-1">{packagesIntro(all)}</p>
+      <p className="text-sm text-gray-500 mb-6 min-h-5">{ozet}</p>
 
       <div className="bg-white border border-gray-200 rounded-xl p-4 mb-6 grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
@@ -165,19 +158,12 @@ export default function PaketKarsilastirma() {
             ? pkg.priceChangeDirection === "up"
               ? "border-red-300 ring-1 ring-red-200"
               : "border-green-300 ring-1 ring-green-200"
-            : pkg.isFeatured
-            ? "border-[#0097a7] ring-1 ring-[#0097a7]"
             : "border-gray-200";
 
           return (
             <div key={pkg.id} className={`bg-white border rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow ${borderClass}`}>
               <div className="flex items-start justify-between mb-2">
                 <div className="flex flex-col gap-1">
-                  {pkg.isFeatured && !pkg.priceChanged && (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0097a7] bg-[#e0f7fa] rounded-full px-2 py-0.5 self-start">
-                      <Star className="w-3 h-3" /> Öne Çıkan
-                    </span>
-                  )}
                   <PriceBadge pkg={pkg} />
                 </div>
                 <span className="text-xs bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">{pkg.type}</span>
@@ -188,11 +174,11 @@ export default function PaketKarsilastirma() {
 
               <div className="flex items-baseline gap-2 mb-1">
                 <span className={`text-2xl font-bold ${pkg.priceChangeDirection === "up" ? "text-red-600" : pkg.priceChangeDirection === "down" ? "text-green-600" : "text-gray-900"}`}>
-                  {pkg.priceMonthly}₺
+                  {tl(pkg.priceMonthly)}
                 </span>
                 <span className="text-xs text-gray-400">/ay</span>
                 {pkg.previousPrice && (
-                  <span className="text-sm text-gray-400 line-through">{pkg.previousPrice}₺</span>
+                  <span className="text-sm text-gray-400 line-through">{tl(pkg.previousPrice)}</span>
                 )}
               </div>
 
@@ -222,19 +208,17 @@ export default function PaketKarsilastirma() {
                 )}
               </div>
 
-              <a
-                href={pkg.affiliateUrl ?? pkg.officialUrl ?? "#"}
-                target="_blank"
-                // İş ortaklığı bağlantısı Google kuralı gereği "sponsored" işaretlenir
-                rel={pkg.affiliateUrl ? PARTNER_REL : "noopener noreferrer"}
-                className={`mt-auto flex items-center justify-center gap-1.5 text-sm font-semibold py-2.5 rounded-lg transition-colors ${
-                  pkg.affiliateUrl
-                    ? "bg-[#0097a7] hover:bg-[#00838f] text-white"
-                    : "border border-gray-300 text-gray-700 hover:bg-gray-50"
-                }`}
-              >
-                Başvur <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              {/* Operatörün RESMİ sayfası — iş ortaklığı bağlantısı değildir; SSR ile aynı adres, rel ve metin */}
+              {officialLink(pkg) && (
+                <a
+                  href={officialLink(pkg)!}
+                  target="_blank"
+                  rel={OFFICIAL_REL}
+                  className="mt-auto flex items-center justify-center gap-1.5 text-sm font-semibold py-2.5 rounded-lg transition-colors border border-gray-300 text-gray-700 hover:bg-gray-50"
+                >
+                  {officialLabel(pkg.operator)} <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           );
         })}

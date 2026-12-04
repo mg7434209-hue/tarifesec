@@ -17,6 +17,16 @@ const text = (res: any, body: string, type = "text/plain; charset=utf-8") => {
   res.send(body);
 };
 
+/** Geçici veri hatası: 503 + Retry-After (önbelleğe alınmaz) */
+export const RETRY_AFTER_SECONDS = 120;
+const unavailable = (res: any) => {
+  res.status(503);
+  res.setHeader("Retry-After", String(RETRY_AFTER_SECONDS));
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.send("Geçici olarak kullanılamıyor. Lütfen birkaç dakika sonra yeniden deneyin.\n");
+};
+
 /**
  * robots.txt — yapay zekâ tarayıcıları AÇIKÇA karşılanır.
  *
@@ -82,7 +92,15 @@ Sitemap: ${SITE}/sitemap.xml
  * bilinmeyen sayfada <lastmod> hiç yazılmaz (bkz. seo/sitemap.ts).
  */
 router.get("/sitemap.xml", async (_req, res) => {
-  const urls = await sitemapEntries();
+  let urls: Awaited<ReturnType<typeof sitemapEntries>>;
+  try {
+    urls = await sitemapEntries();
+  } catch (err) {
+    // Veritabanı okunamıyor: yazıları/paketleri eksik bir sitemap yayınlamak,
+    // o adreslerin dizinden düşmesine yol açar. Geçici hata olarak bildirilir.
+    console.warn("[sitemap] üretilemedi:", (err as Error).message);
+    return unavailable(res);
+  }
 
   text(
     res,
@@ -110,7 +128,15 @@ router.get("/:key.txt", (req, res, next) => {
   text(res, key);
 });
 
-router.get("/llms.txt", async (_req, res) => text(res, await llmsTxt()));
-router.get("/llms-full.txt", async (_req, res) => text(res, await llmsFullTxt()));
+const llms = (fn: () => Promise<string>) => async (_req: any, res: any) => {
+  try {
+    text(res, await fn());
+  } catch (err) {
+    console.warn("[llms] üretilemedi:", (err as Error).message);
+    unavailable(res);
+  }
+};
+router.get("/llms.txt", llms(llmsTxt));
+router.get("/llms-full.txt", llms(llmsFullTxt));
 
 export default router;

@@ -1,13 +1,18 @@
 import { Link } from "wouter";
 import { useEffect } from "react";
+import { NOT_FOUND } from "@shared/copy";
 
+/**
+ * 404 — başlık, H1, metin ve bağlantılar sunucunun bastığı 404 gövdesiyle
+ * AYNIDIR (shared/copy.ts NOT_FOUND; server/seo/render.ts).
+ */
 export default function NotFound() {
   // Doğrudan istekte sunucu zaten gerçek 404 + noindex döner
   // (server/seo/render.ts). Buradaki noindex, SPA İÇİ gezinmeyle (durum kodu
   // olmadan) bu bileşene düşülen durum içindir: önceki sayfanın "index"
   // etiketi kalmasın.
   useEffect(() => {
-    document.title = "Sayfa bulunamadı — tarifesec.net.tr";
+    document.title = NOT_FOUND.title;
 
     // Var olan robots etiketini geçici olarak değiştir; ikinci (çelişen)
     // etiket eklemek yerine eskisini geri koyuyoruz.
@@ -22,11 +27,15 @@ export default function NotFound() {
 
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4">
-      <h1 className="text-6xl font-bold text-gray-200 mb-4">404</h1>
-      <p className="text-gray-600 mb-6">Bu sayfa bulunamadı.</p>
-      <Link href="/" className="bg-[#0097a7] text-white px-5 py-2.5 rounded-lg font-medium hover:bg-[#00838f] transition-colors">
-        Ana Sayfaya Dön
-      </Link>
+      <h1 className="text-3xl font-bold text-gray-900 mb-3">{NOT_FOUND.h1}</h1>
+      <p className="text-gray-600 mb-6">{NOT_FOUND.text}</p>
+      <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+        {NOT_FOUND.links.map((l) => (
+          <li key={l.href}>
+            <Link href={l.href} className="text-[#0097a7] font-medium hover:underline">{l.label}</Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

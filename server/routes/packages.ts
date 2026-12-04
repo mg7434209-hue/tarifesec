@@ -3,8 +3,9 @@ import { db } from "../../drizzle/db";
 import { packages } from "../../drizzle/schema";
 import { eq, and, gte, asc, desc } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
-import { applyCampaignRules, pruneFeaturesJson } from "../../shared/campaign";
+import { applyCampaignRules } from "../../shared/campaign";
 import { recordPrice } from "../priceHistory";
+import { invalidateData } from "../seo/data";
 
 const router = Router();
 
@@ -29,7 +30,10 @@ router.get("/", async (req, res) => {
       .select()
       .from(packages)
       .where(and(...conditions))
-      .orderBy(desc(packages.isFeatured), orderBy);
+      // Sıra SALT seçilen ölçüte göredir (varsayılan fiyat artan), eşitlikte id.
+      // isFeatured satırlar öne ALINMAZ: "sıralama ücret karşılığı değişmez".
+      // SSR (server/seo/data.ts) AYNI sırayı kullanır.
+      .orderBy(orderBy, asc(packages.id));
 
     // Okuma anında: açık kampanya bitişi (campaign_ends_at) geçmiş satır
     // gizlenir, süresi geçmiş kampanya cümleleri features'tan çıkarılır.
@@ -46,12 +50,17 @@ router.get("/", async (req, res) => {
 // GET /api/packages/:id
 router.get("/:id", async (req, res) => {
   try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: "Bulunamadı" });
     const result = await db
       .select()
       .from(packages)
-      .where(eq(packages.id, Number(req.params.id)));
-    if (!result.length) return res.status(404).json({ error: "Bulunamadı" });
-    res.json({ ...result[0], features: pruneFeaturesJson(result[0].features) });
+      .where(and(eq(packages.id, id), eq(packages.isActive, true)));
+    // Liste ucuyla AYNI kural: pasif ya da açık kampanya bitişi (campaign_ends_at)
+    // geçmiş satır yayında değildir → 404. Süresi geçmiş kampanya cümleleri ayıklanır.
+    const [row] = applyCampaignRules(result);
+    if (!row) return res.status(404).json({ error: "Bulunamadı" });
+    res.json(row);
   } catch (err) {
     res.status(500).json({ error: "Hata" });
   }
@@ -84,6 +93,8 @@ router.post("/", requireAdmin, async (req, res) => {
         source: "admin",
       });
     }
+    // SSR önbelleği (liste + fiyat geçmişi) hemen yenilensin — istemciyle aynı fiyat
+    invalidateData();
     // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
     void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/paket-karsilastir", "/ev-interneti-fiyatlari"])).catch(() => {});
     res.status(201).json(result[0]);
@@ -125,6 +136,8 @@ router.put("/:id", requireAdmin, async (req, res) => {
         source: "admin",
       });
     }
+    // SSR önbelleği (liste + fiyat geçmişi) hemen yenilensin — istemciyle aynı fiyat
+    invalidateData();
     // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
     void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/paket-karsilastir", "/ev-interneti-fiyatlari"])).catch(() => {});
     res.json(result[0]);

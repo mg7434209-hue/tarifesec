@@ -12,6 +12,7 @@ import { checkedAt, STALE_AFTER_DAYS } from "../../shared/freshness";
 import { SOURCES } from "../../scraper/sources";
 import { healthReport, dataSummary } from "../health";
 import { recordPrice } from "../priceHistory";
+import { invalidateData } from "../seo/data";
 
 const router = Router();
 
@@ -88,6 +89,8 @@ router.put("/package/:id", async (req, res) => {
         previousPrice: clean.previousPrice, source: "admin",
       });
     }
+    // SSR önbelleği (liste + fiyat geçmişi) hemen yenilensin — istemciyle aynı fiyat
+    invalidateData();
     // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
     void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/paket-karsilastir", "/ev-interneti-fiyatlari"])).catch(() => {});
     res.json(result[0]);
@@ -125,6 +128,8 @@ router.put("/mobile/:id", async (req, res) => {
         previousPrice: clean.previousPrice, source: "admin",
       });
     }
+    // SSR önbelleği (liste + fiyat geçmişi) hemen yenilensin — istemciyle aynı fiyat
+    invalidateData();
     // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
     void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/mobil-tarifeler"])).catch(() => {});
     res.json(result[0]);

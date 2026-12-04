@@ -6,6 +6,7 @@ import { parsePost, readingMinutes, type Inline } from "@shared/blog-format";
 import { relatedFor } from "@shared/blog-related";
 import { fetchBlogPosts } from "@/lib/api";
 import { useSeo, useRouteSeo } from "@/lib/hooks";
+import { titleWithSite } from "@shared/copy";
 
 type Post = {
   id: number;
@@ -95,7 +96,8 @@ export function BlogYazisi() {
   });
 
   useSeo({
-    title: post ? `${post.title} | tarifesec.net.tr` : "Yazı | tarifesec.net.tr",
+    // Uzun başlıkta sonek kısalır/düşer (≤ 75) — SSR (render.ts) AYNI işlevi çağırır
+    title: post ? titleWithSite(post.title) : "Yazı | tarifesec.net.tr",
     description: post?.excerpt ?? undefined,
     canonicalPath: slug ? `/blog/${slug}` : undefined,
   });

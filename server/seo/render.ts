@@ -39,15 +39,26 @@ import { SITE, SITE_NAME, OG_IMAGE, byPath, type RouteMeta } from "./meta";
 import * as ld from "./jsonld";
 import { FAQ, faqJsonLd } from "./faq";
 import * as content from "./content";
-import { getPackages, getMobile, getPosts, getPostBySlug, landingRows, liveLandings, lastChanged } from "./data";
+import { getPackages, getMobile, getPosts, getPostBySlug, landingRows, liveLandings, lastChanged, DataUnavailable } from "./data";
 import { landingByPath, type Landing } from "../../shared/landings";
 import { plainText } from "../../shared/blog-format";
 import { config } from "../config";
 import { SITE_INFO, SISTER_SITES, SISTER_REL } from "../../shared/site";
 import { withUtm } from "../../shared/partners";
 import { pathIndex } from "../../shared/pages";
+import { NOT_FOUND, siteLinks, titleWithSite } from "../../shared/copy";
 
-export type Rendered = { html: string; status: number; /** Doluysa gövde basılmaz, bu adrese yönlendirilir */ redirect?: string };
+export type Rendered = {
+  html: string;
+  status: number;
+  /** Doluysa gövde basılmaz, bu adrese yönlendirilir */
+  redirect?: string;
+  /** 503 için Retry-After (saniye) */
+  retryAfter?: number;
+};
+
+/** Veritabanı okunamadığında (DataUnavailable) istemciye söylenen bekleme süresi */
+export const RETRY_AFTER_SECONDS = 120;
 
 /** Kayıtlı rotanın render() girdisi */
 export type RouteContext = {
@@ -159,7 +170,7 @@ function head(opts: {
  * Şablonun <head> ve <body> içeriğini değiştirir.
  * Vite'ın ürettiği <script>/<link> etiketleri korunur.
  */
-function inject(template: string, headHtml: string, bodyHtml: string): string {
+function inject(template: string, headHtml: string, bodyHtml: string, navHtml = ""): string {
   // Şablondaki statik SEO etiketlerini temizle — rota bazlı olanlar gelecek
   let out = template
     .replace(/<title>[\s\S]*?<\/title>/i, "")
@@ -182,7 +193,7 @@ function inject(template: string, headHtml: string, bodyHtml: string): string {
         x.name
       )}</a> — ${esc(x.tagline)}`
   ).join(" · ")}</p></nav>`;
-  bodyHtml = sister + bodyHtml;
+  bodyHtml = sister + bodyHtml + navHtml;
 
   // Taranabilir içerik #root içine basılır; React mount olunca değiştirir.
   out = out.replace(
@@ -191,6 +202,26 @@ function inject(template: string, headHtml: string, bodyHtml: string): string {
   );
 
   return out;
+}
+
+/**
+ * Gövdenin sonundaki site gezinmesi — istemci footer'ındaki (Layout.tsx) SİTE
+ * İÇİ bağlantılarla AYNI liste (shared/copy.ts siteLinks). JS çalıştırmayan
+ * botlar kurumsal/yasal sayfalara ve ana bölümlere buradan ulaşır.
+ * Yalnız canlı sayfalara bağlantı verilir; veri okunamıyorsa veriye bağlı
+ * bağlantılar atlanır (sabit sayfalar kalır).
+ */
+async function siteNav(): Promise<string> {
+  let hasPackages = false;
+  let live = new Set<string>();
+  try {
+    [hasPackages, live] = await Promise.all([getPackages().then((p) => p.length > 0), liveLandings()]);
+  } catch {
+    /* veri yok → yalnız sabit bağlantılar */
+  }
+  return `<nav aria-label="Site"><ul>${siteLinks({ hasPackages, live })
+    .map((l) => `<li><a href="${esc(l.href)}">${esc(l.label)}</a></li>`)
+    .join("")}</ul></nav>`;
 }
 
 // ── Yerleşik rotalar ────────────────────────────────────────────────────────
@@ -369,7 +400,8 @@ registerRoute<{ slug: string }>({
 
     return {
       meta: {
-        title: `${post.title} | ${SITE_NAME}`,
+        // Uzun başlıkta sonek kısalır/düşer (≤ 75) — istemci (Blog.tsx) AYNI işlevi çağırır
+        title: titleWithSite(post.title),
         description,
         canonical,
         ogType: "article",
@@ -402,6 +434,33 @@ registerRoute<{ slug: string }>({
 export async function renderRoute(pathname: string, template: string): Promise<Rendered> {
   const ctx: RouteContext = { pathname, site: SITE };
 
+  try {
+    return await renderMatched(pathname, template, ctx);
+  } catch (err) {
+    if (!(err instanceof DataUnavailable)) throw err;
+    // Veritabanı okunamadı ve son iyi veri yok: "sayfa yok" (404 + noindex)
+    // DEĞİL, geçici hata. Arama motoru sayfayı dizinden düşürmez, sonra yeniden dener.
+    console.warn(`[seo] ${pathname}: ${err.message} → 503`);
+    return {
+      status: 503,
+      retryAfter: RETRY_AFTER_SECONDS,
+      html: inject(
+        template,
+        head({
+          title: `Geçici olarak kullanılamıyor | ${SITE_NAME}`,
+          description: "Sayfa şu anda görüntülenemiyor. Lütfen birkaç dakika sonra yeniden deneyin.",
+          canonical: `${SITE}${pathname}`,
+          jsonLd: [],
+        }),
+        `<h1>Geçici olarak kullanılamıyor</h1>
+       <p>Sayfa şu anda görüntülenemiyor. Lütfen birkaç dakika sonra yeniden deneyin.</p>`,
+        await siteNav()
+      ),
+    };
+  }
+}
+
+async function renderMatched(pathname: string, template: string, ctx: RouteContext): Promise<Rendered> {
   for (const def of registry) {
     const params = def.match(pathname);
     if (params === null || params === undefined) continue;
@@ -429,7 +488,9 @@ export async function renderRoute(pathname: string, template: string): Promise<R
           published: m.published ?? undefined,
           modified: m.modified ?? undefined,
         }),
-        out.html
+        out.html,
+        // Yönetim paneli (noindex, nofollow) gövdesizdir — gezinme de basılmaz
+        m.nofollow ? "" : await siteNav()
       ),
     };
   }
@@ -440,20 +501,17 @@ export async function renderRoute(pathname: string, template: string): Promise<R
     html: inject(
       template,
       head({
-        title: `Sayfa bulunamadı | ${SITE_NAME}`,
-        description: "Aradığınız sayfa bulunamadı.",
+        title: NOT_FOUND.title,
+        description: NOT_FOUND.description,
         canonical: `${SITE}${pathname}`,
         noindex: true,
         jsonLd: [],
       }),
-      `<h1>Sayfa bulunamadı</h1>
-       <p>Aradığınız sayfa taşınmış veya silinmiş olabilir.</p>
-       <ul>
-         <li><a href="/">Ana sayfa</a></li>
-         <li><a href="/paket-karsilastir">Ev interneti paketleri</a></li>
-         <li><a href="/mobil-tarifeler">Mobil tarifeler</a></li>
-         <li><a href="/hiz-testi">Hız testi</a></li>
-       </ul>`
+      // İstemcideki NotFound.tsx AYNI metni ve bağlantıları çizer (shared/copy.ts)
+      `<h1>${esc(NOT_FOUND.h1)}</h1>
+       <p>${esc(NOT_FOUND.text)}</p>
+       <ul>${NOT_FOUND.links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.label)}</a></li>`).join("")}</ul>`,
+      await siteNav()
     ),
   };
 }

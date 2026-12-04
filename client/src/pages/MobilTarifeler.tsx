@@ -2,24 +2,20 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMobile } from "@/lib/api";
-import { Phone, Star, ExternalLink } from "lucide-react";
+import { Phone, ExternalLink } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
 import AdSlot from "@/components/AdSlot";
 import { useRouteSeo, parseFeatures } from "@/lib/hooks";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
-import { PARTNER_REL } from "@shared/partners";
 import { checkedLabel } from "@shared/freshness";
-import { fullName, pathIndex } from "@shared/pages";
+import { OFFICIAL_REL, fullName, officialLink, pathIndex, tl } from "@shared/pages";
+import { MOBILE_H1, contractKinds, mobileIntro, mobileSummaryText, officialLabel, operatorsOf } from "@shared/copy";
 import { useAllMobile } from "@/lib/landing";
 
-const OPERATORS = [
-  { value: "", label: "Tüm Operatörler" },
-  { value: "turkcell", label: "Turkcell" },
-  { value: "vodafone", label: "Vodafone" },
-  { value: "turk-telekom", label: "Türk Telekom" },
-];
+// Operatör seçenekleri veriden türetilir (bileşen içinde); "Hat Türü" süzgeci
+// yalnız veride hem faturalı hem faturasız tarife varsa gösterilir.
 
 const CONTRACT_OPTS = [
   { value: "", label: "Tümü" },
@@ -56,20 +52,26 @@ export default function MobilTarifeler() {
 
   const tariffs = data?.data ?? [];
   // Detay yolları süzülmüş listeden DEĞİL tam listeden hesaplanır (sunucuyla aynı slug)
-  const paths = pathIndex("mobil", useAllMobile().data?.data ?? []);
+  const all: any[] = useAllMobile().data?.data ?? [];
+  const paths = pathIndex("mobil", all);
+  const OPERATORS = [{ value: "", label: "Tüm Operatörler" }, ...operatorsOf(all).map((o) => ({ value: o.slug, label: o.name }))];
+  const ikiTur = contractKinds(all).length > 1;
+  // Giriş ve özet SSR ile AYNI saf fonksiyonlardan (shared/copy.ts), TAM listeden
+  const ozet = mobileSummaryText(all);
 
   useRouteSeo("/mobil-tarifeler");
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Mobil Hat Tarifeleri Karşılaştırma</h1>
-      <p className="text-sm text-gray-500 mb-6">Operatörlerin güncel faturalı hat fiyatları</p>
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">{MOBILE_H1}</h1>
+      <p className="text-sm text-gray-500 mb-1">{mobileIntro(all)}</p>
+      <p className="text-sm text-gray-500 mb-6 min-h-5">{ozet}</p>
 
       {/* Filters */}
       <div className="bg-white border border-gray-200 rounded-xl p-4 mb-6 flex flex-wrap gap-3">
         {[
           { label: "Operatör", value: operator, onChange: setOperator, options: OPERATORS },
-          { label: "Hat Türü", value: isContract, onChange: setIsContract, options: CONTRACT_OPTS },
+          ...(ikiTur ? [{ label: "Hat Türü", value: isContract, onChange: setIsContract, options: CONTRACT_OPTS }] : []),
           { label: "Sıralama", value: sort, onChange: setSort, options: [
             { value: "price_asc", label: "Ucuzdan Pahalıya" },
             { value: "price_desc", label: "Pahalıdan Ucuza" },
@@ -100,13 +102,8 @@ export default function MobilTarifeler() {
           return (
             <div
               key={t.id}
-              className={`bg-white border rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow ${t.isFeatured ? "border-[#0097a7] ring-1 ring-[#0097a7]" : "border-gray-200"}`}
+              className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow"
             >
-              {t.isFeatured && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0097a7] bg-[#e0f7fa] rounded-full px-2 py-0.5 mb-3 self-start">
-                  <Star className="w-3 h-3" /> Popüler
-                </span>
-              )}
               <div className="flex items-center justify-between mb-3">
                 <span
                   className="text-xs font-bold uppercase tracking-wide px-2 py-0.5 rounded"
@@ -120,7 +117,7 @@ export default function MobilTarifeler() {
               </div>
               <h3 className="font-semibold text-gray-900 mb-1">{t.name}</h3>
               <div className="flex items-baseline gap-1 mb-3">
-                <span className="text-2xl font-bold text-gray-900">{t.priceMonthly}₺</span>
+                <span className="text-2xl font-bold text-gray-900">{tl(t.priceMonthly)}</span>
                 <span className="text-xs text-gray-400">/ay</span>
               </div>
               <div className="flex items-center gap-3 text-sm text-gray-600 mb-3">
@@ -143,14 +140,17 @@ export default function MobilTarifeler() {
                   </Link>
                 )}
               </p>
-              <a
-                href={t.affiliateUrl ?? t.officialUrl ?? "#"}
-                target="_blank"
-                rel={t.affiliateUrl ? PARTNER_REL : "noopener noreferrer"}
-                className="mt-auto flex items-center justify-center gap-1.5 border border-gray-300 text-gray-700 text-sm font-medium py-2.5 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Başvur <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              {/* Operatörün RESMİ sayfası — SSR ile aynı adres, rel ve metin */}
+              {officialLink(t) && (
+                <a
+                  href={officialLink(t)!}
+                  target="_blank"
+                  rel={OFFICIAL_REL}
+                  className="mt-auto flex items-center justify-center gap-1.5 border border-gray-300 text-gray-700 text-sm font-medium py-2.5 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  {officialLabel(t.operator)} <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           );
         })}

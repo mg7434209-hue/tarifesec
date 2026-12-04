@@ -9,31 +9,34 @@ import { useRouteSeo } from "@/lib/hooks";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
-import { useAllPackages } from "@/lib/landing";
+import { useAllPackages, useAllMobile } from "@/lib/landing";
+import { HOME, homeMobileText, homePackagesText, operatorsOf } from "@shared/copy";
 import { fullName, homeFeatured, pathIndex, tl } from "@shared/pages";
 import { speedTextLong } from "@shared/format";
 import { checkedLabel } from "@shared/freshness";
 
-const OPERATORS = [
-  { name: "Superonline", color: "#0097a7" },
-  { name: "Turkcell", color: "#FFD700", text: "#000" },
-  { name: "Vodafone", color: "#E60000" },
-  { name: "Türk Telekom", color: "#002D72" },
-  { name: "TurkNet", color: "#FF6B00" },
-];
+// Operatör şeridi veriden türetilir (yalnız listede paketi/tarifesi olanlar);
+// bu tablo yalnız renk verir.
+const OP_STYLE: Record<string, { color: string; text?: string }> = {
+  superonline: { color: "#0097a7" },
+  turkcell: { color: "#FFD700", text: "#000" },
+  vodafone: { color: "#E60000" },
+  "turk-telekom": { color: "#002D72" },
+  turknet: { color: "#FF6B00" },
+};
 
 const FEATURES = [
   {
     icon: BarChart3,
     title: "Paket Karşılaştırma",
-    desc: "Fiber, kablosuz ve ADSL paketlerini filtrele, yan yana karşılaştır.",
+    desc: "Ev interneti paketlerini hıza ve fiyata göre filtrele, yan yana karşılaştır.",
     href: "/paket-karsilastir",
     cta: "Paketi Bul",
   },
   {
     icon: Smartphone,
     title: "Mobil Tarifeler",
-    desc: "Turkcell, Vodafone ve Türk Telekom güncel faturalı hat fiyatlarını karşılaştır.",
+    desc: "Mobil hat tarifelerini GB, dakika ve aylık ücrete göre karşılaştır.",
     href: "/mobil-tarifeler",
     cta: "Tarifeyi Seç",
   },
@@ -49,11 +52,16 @@ const FEATURES = [
 export default function Home() {
   useRouteSeo("/");
 
-  // Öne çıkan paketler — sunucudaki homeContent ile AYNI seçim ve AYNI detay
+  // En uygun fiyatlı paketler — sunucudaki homeContent ile AYNI seçim ve AYNI detay
   // bağlantıları (yollar tablonun TAM listesinden hesaplanır)
   const allPkgs: any[] = useAllPackages().data?.data ?? [];
   const featured = homeFeatured(allPkgs);
   const detailPaths = pathIndex("internet", allPkgs);
+  const allMobile: any[] = useAllMobile().data?.data ?? [];
+  // Operatörler ve özet cümleleri veriden (SSR homeContent ile AYNI fonksiyonlar)
+  const OPERATORS = operatorsOf([...allPkgs, ...allMobile]);
+  const pkgText = homePackagesText(allPkgs);
+  const mobText = homeMobileText(allMobile);
 
   return (
     <div>
@@ -66,13 +74,11 @@ export default function Home() {
             Bağımsız Karşılaştırma Platformu
           </span>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-5 leading-tight">
-            Türkiye'nin Tüm Tarifelerini<br />
-            <span className="text-[#4dd0e1]">Tek Yerde Karşılaştır</span>
+            {HOME.h1a}{" "}<br />
+            <span className="text-[#4dd0e1]">{HOME.h1b}</span>
           </h1>
           <p className="text-base sm:text-lg text-blue-100 mb-6 sm:mb-8 max-w-2xl mx-auto lg:mx-0">
-            Superonline, Turkcell, Vodafone ve Türk Telekom internet ile mobil
-            paketlerini tarafsız olarak karşılaştırın. Önce bağlantınızın gerçek
-            hızını ölçün, sonra size uygun paketi seçin.
+            {HOME.intro}
           </p>
           <div className="flex flex-wrap justify-center lg:justify-start gap-3">
             <Link
@@ -89,7 +95,9 @@ export default function Home() {
             </Link>
           </div>
           <div className="hidden sm:flex flex-wrap justify-center lg:justify-start gap-5 mt-8 text-sm text-blue-100">
-            <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-green-400" />5 Operatör</span>
+            {OPERATORS.length > 0 && (
+              <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-green-400" />{OPERATORS.length} Operatör</span>
+            )}
             <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-green-400" />Tarafsız Karşılaştırma</span>
             <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-green-400" />Ücretsiz Araçlar</span>
           </div>
@@ -108,10 +116,10 @@ export default function Home() {
       <section className="bg-white border-b border-gray-100 py-5 px-4">
         <div className="max-w-4xl mx-auto flex flex-wrap justify-center items-center gap-6 md:gap-10">
           {OPERATORS.map((op) => (
-            <div key={op.name} className="flex flex-col items-center gap-1">
+            <div key={op.slug} className="flex flex-col items-center gap-1">
               <div
                 className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold"
-                style={{ backgroundColor: op.color, color: op.text ?? "#fff" }}
+                style={{ backgroundColor: OP_STYLE[op.slug]?.color ?? "#666", color: OP_STYLE[op.slug]?.text ?? "#fff" }}
               >
                 {op.name[0]}
               </div>
@@ -143,10 +151,18 @@ export default function Home() {
         ))}
       </section>
 
-      {/* Öne çıkan paketler — SSR'daki listeyle aynı; veri yokken hiç çizilmez */}
+      {/* Veriden hesaplanan özet — SSR'daki cümlelerle aynı; veri yokken hiç çizilmez */}
+      {(pkgText || mobText) && (
+        <section className="max-w-5xl mx-auto px-4 pb-10 -mt-6 space-y-2 text-sm text-gray-600">
+          {pkgText && <p>{pkgText}</p>}
+          {mobText && <p>{mobText}</p>}
+        </section>
+      )}
+
+      {/* En uygun fiyatlı paketler — SSR'daki listeyle aynı; veri yokken hiç çizilmez */}
       {featured.length > 0 && (
         <section className="max-w-5xl mx-auto px-4 pb-10">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Öne çıkan paketler</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">{HOME.featuredTitle}</h2>
           <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {featured.map((p) => (
               <li key={p.id} className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col">

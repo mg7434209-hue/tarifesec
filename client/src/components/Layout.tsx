@@ -7,17 +7,14 @@ import { LEGAL_DOCS } from "@shared/legal";
 import { LANDINGS } from "@shared/landings";
 import { useLiveLandings, useAllPackages } from "@/lib/landing";
 import { PRICES_PATH } from "@shared/pages";
+import { SITE_NAV } from "@shared/copy";
 import { TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "@shared/tools/taahhut";
 import { SISTER_SITES, SISTER_REL } from "@shared/site";
 import { CerezTercihleriButonu } from "@/components/CerezBilgisi";
 
-const NAV = [
-  { label: "Ana Sayfa", href: "/" },
-  { label: "Ev İnterneti", href: "/paket-karsilastir" },
-  { label: "Mobil Tarifeler", href: "/mobil-tarifeler" },
-  { label: "Hız Testi", href: "/hiz-testi" },
-  { label: "Rehber", href: "/blog" },
-];
+// Footer'daki site içi bağlantılar SSR gövdesinin sonundaki <nav aria-label="Site">
+// ile AYNI listedir (shared/copy.ts SITE_NAV / siteLinks) — bağlantı eklerken orayı da güncelleyin.
+const NAV = SITE_NAV;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);

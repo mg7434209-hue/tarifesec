@@ -239,6 +239,9 @@ if (serveSite) {
   // Şablon bir kez okunur
   const template = fs.readFileSync(indexFile, "utf8");
 
+  // /index.html doğrudan istenirse ham (boş) SPA kabuğu 200 ile dönmesin: tek adres "/"
+  app.get("/index.html", (req, res) => res.redirect(301, "/" + req.originalUrl.slice(req.path.length)));
+
   // Hash'li varlıklar (dist/client/assets) bir yıl; adı sabit dosyalar
   // (og görseli, logo, favicon) bir gün — değişince eski kopya takılı kalmasın.
   app.use(
@@ -263,11 +266,17 @@ if (serveSite) {
    */
   app.get("*", async (req, res) => {
     try {
-      const { html, status, redirect } = await renderRoute(req.path, template);
+      const { html, status, redirect, retryAfter } = await renderRoute(req.path, template);
       if (redirect) return res.redirect(status, redirect);
       res.status(status);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, must-revalidate");
+      if (status === 503) {
+        // Veritabanı geçici olarak okunamıyor: önbelleğe alınmaz, sonra yeniden denenir
+        if (retryAfter) res.setHeader("Retry-After", String(retryAfter));
+        res.setHeader("Cache-Control", "no-store");
+      } else {
+        res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, must-revalidate");
+      }
       res.send(html);
     } catch (err) {
       console.error("[seo] render hatası:", (err as Error).message);
