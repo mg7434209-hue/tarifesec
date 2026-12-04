@@ -8,6 +8,7 @@ import { useSeo, parseFeatures } from "@/lib/hooks";
 import { useAllPackages, useAllMobile } from "@/lib/landing";
 import LandingLinks from "@/components/LandingLinks";
 import PartnerCard from "@/components/PartnerCard";
+import AdSlot from "@/components/AdSlot";
 import Sss from "@/components/Sss";
 import NotFound from "./NotFound";
 
@@ -90,6 +91,7 @@ export default function Landing() {
 
       <div className="mt-10">
         <PartnerCard context="internet" placement="sonucAlti" />
+        <AdSlot slot="liste" className="mt-6" />
       </div>
 
       <Sss items={landing.faq} />

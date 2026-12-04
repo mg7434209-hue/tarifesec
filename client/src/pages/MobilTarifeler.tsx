@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchMobile } from "@/lib/api";
 import { Phone, Star, ExternalLink } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
+import AdSlot from "@/components/AdSlot";
 import { useRouteSeo, parseFeatures } from "@/lib/hooks";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
@@ -149,6 +150,7 @@ export default function MobilTarifeler() {
 
       <div className="mt-10">
         <PartnerCard context="internet" placement="sonucAlti" />
+        <AdSlot slot="liste" className="mt-6" />
       </div>
 
 

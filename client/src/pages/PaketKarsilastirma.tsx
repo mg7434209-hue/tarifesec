@@ -8,7 +8,8 @@ import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
 import { PARTNER_REL } from "@shared/partners";
-import { checkedLabel } from "@shared/freshness";
+import { checkedLabel, checkedAt, STALE_AFTER_DAYS } from "@shared/freshness";
+import AdSlot from "@/components/AdSlot";
 import { speedText } from "@shared/format";
 
 const OPERATORS = [
@@ -84,9 +85,9 @@ export default function PaketKarsilastirma() {
    */
   const tazelik = (() => {
     const stamps = pkgs
-      .map((p: any) => p.lastScrapedAt)
+      .map((p: any) => checkedAt(p))
       .filter(Boolean)
-      .map((d: string) => new Date(d).getTime());
+      .map((d: any) => new Date(d).getTime());
     if (!stamps.length) return null;
 
     const son = new Date(Math.max(...stamps));
@@ -94,7 +95,7 @@ export default function PaketKarsilastirma() {
     return {
       metin: son.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }),
       gun,
-      eski: gun >= 2,
+      eski: gun > STALE_AFTER_DAYS,
     };
   })();
 
@@ -222,6 +223,7 @@ export default function PaketKarsilastirma() {
 
       <div className="mt-10">
         <PartnerCard context="internet" placement="sonucAlti" />
+        <AdSlot slot="liste" className="mt-6" />
       </div>
 
 

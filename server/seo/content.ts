@@ -14,7 +14,7 @@ import type { Pkg, Mobile, Post } from "./data";
 import { summarize, summarizeMobile } from "./data";
 import { pickHouseAd, PARTNER_REL } from "../../shared/partners";
 import { legalBySlug } from "../../shared/legal";
-import { checkedLabel } from "../../shared/freshness";
+import { checkedLabel, checkedAt, STALE_AFTER_DAYS } from "../../shared/freshness";
 import { parsePost, readingMinutes, type Inline } from "../../shared/blog-format";
 import { relatedFor } from "../../shared/blog-related";
 import { ABOUT_INTRO, ABOUT_SECTIONS } from "../../shared/about";
@@ -36,8 +36,9 @@ const faqBlock = (items: Faq[]) =>
  * yapar; sunucu ile tarayıcı farklı reklam gösterirse bu cloaking olur.
  * Bağlantı görünür "Reklam" etiketi, rel="sponsored" ve UTM taşır.
  */
-export const houseAdBlock = (pageType: string, slot = "icerik-alti") => {
-  const ad = pickHouseAd(pageType, slot);
+export const houseAdBlock = (pageType: string, path: string, slot = "icerik-alti") => {
+  // İpucu = adres yolu; istemcideki PartnerCard da aynı ipucunu verir (aynı reklam çıksın)
+  const ad = pickHouseAd(pageType, slot, { text: path });
   if (!ad) return "";
   return `<aside aria-label="Reklam" data-house-ad="${esc(ad.id)}"><p><small>Reklam</small> · <a href="${esc(
     ad.href
@@ -45,8 +46,9 @@ export const houseAdBlock = (pageType: string, slot = "icerik-alti") => {
 };
 
 /** Verinin ne kadar taze olduğunu herkese göster — güven ve şeffaflık. */
-export const freshnessLine = (rows: { lastScrapedAt: Date | null }[]) => {
-  const stamps = rows.map((r) => r.lastScrapedAt).filter(Boolean) as Date[];
+export const freshnessLine = (rows: Parameters<typeof checkedAt>[0][]) => {
+  // Tarama VE elle doğrulama tarihine bakar (shared/freshness.ts → checkedAt)
+  const stamps = rows.map((r) => checkedAt(r)).filter(Boolean) as Date[];
   if (!stamps.length) return "";
 
   const newest = new Date(Math.max(...stamps.map((d) => new Date(d).getTime())));
@@ -56,7 +58,7 @@ export const freshnessLine = (rows: { lastScrapedAt: Date | null }[]) => {
   });
 
   // Veri eskiyse bunu gizlemiyoruz — kullanıcı yanlış fiyatla başvurmasın
-  return gun >= 2
+  return gun > STALE_AFTER_DAYS
     ? `<p><small>Fiyatlar son olarak ${tarih} tarihinde (${gun} gün önce) kontrol edildi. ` +
       `Başvuru öncesi güncel fiyatı operatörün resmi sayfasından doğrulayın.</small></p>`
     : `<p><small>Fiyatlar son olarak ${tarih} tarihinde kontrol edildi. ` +
@@ -152,7 +154,7 @@ ${tl(m.minPrice)} ile ${tl(m.maxPrice)} arasında. En uygun tarife:
 ${s ? `<h2>Öne çıkan paketler</h2><ul>${pkgs.slice(0, 6).map(pkgRow).join("")}</ul>` : ""}
 ${landingLinks("internet", live)}
 ${landingLinks("mobil", live)}
-${houseAdBlock("anasayfa")}
+${houseAdBlock("anasayfa", "/")}
 ${faqBlock(FAQ["/"] ?? [])}`;
 }
 
@@ -199,7 +201,7 @@ ${[...byOperator.entries()]
 </section>
 
 ${landingLinks("internet", live)}
-${houseAdBlock("paket-liste")}
+${houseAdBlock("paket-liste", "/paket-karsilastir")}
 ${faqBlock(FAQ["/paket-karsilastir"] ?? [])}`;
 }
 
@@ -230,7 +232,7 @@ ${[...byOperator.entries()]
   .join("")}
 
 ${landingLinks("mobil", live)}
-${houseAdBlock("mobil-liste")}
+${houseAdBlock("mobil-liste", "/mobil-tarifeler")}
 ${faqBlock(FAQ["/mobil-tarifeler"] ?? [])}`;
 }
 
@@ -249,7 +251,7 @@ ${freshnessLine(rows)}
 <ol>${rows.map((r) => (isNet ? pkgRow(r as Pkg) : mobileRow(r as Mobile))).join("")}</ol>
 ${back}
 ${landingLinks(l.kind, live, l.path)}
-${houseAdBlock("landing")}
+${houseAdBlock("landing", l.path)}
 ${faqBlock(l.faq)}`;
 }
 

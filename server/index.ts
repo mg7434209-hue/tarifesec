@@ -14,6 +14,7 @@ import visitorsRouter from "./routes/visitors";
 import speedTestRouter from "./routes/speedtest";
 import seoRouter from "./routes/seo";
 import setupRouter from "./routes/setup";
+import adsRouter from "./routes/ads";
 import { renderRoute } from "./seo/render";
 import { config } from "./config";
 import { startScheduler } from "./scheduler";
@@ -119,6 +120,7 @@ if (isDev) {
 
 // ─── SEO / AEO uçları (statikten ÖNCE: canlı veriden üretilir) ───────────────
 app.use(seoRouter);
+app.use(adsRouter); // /ads.txt (ADS_TXT env)
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 // Sayfaların çektiği JSON uçları robots.txt'te taranabilir (render için),
@@ -180,6 +182,12 @@ app.get("/api/health", async (_req, res) => {
       out.ziyaretciSayaci = { kalici: false, sorun: (e as Error).message };
     }
     out.kurulum = bootstrapStatus;
+    try {
+      const { dataSummary } = await import("./health");
+      out.veri = await dataSummary();
+    } catch {
+      /* özet teşhisi bozmasın */
+    }
     const { speedTestUsage } = await import("./routes/speedtest");
     out.hizTesti = speedTestUsage();
     try {

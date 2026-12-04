@@ -7,6 +7,7 @@ import { LEGAL_DOCS } from "@shared/legal";
 import { LANDINGS } from "@shared/landings";
 import { useLiveLandings } from "@/lib/landing";
 import { SISTER_SITES, SISTER_REL } from "@shared/site";
+import { CerezTercihleriButonu } from "@/components/CerezBilgisi";
 
 const NAV = [
   { label: "Ana Sayfa", href: "/" },
@@ -202,6 +203,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             © {new Date().getFullYear()} tarifesec.net.tr — Fiyatlar bilgi amaçlıdır, güncel
             fiyatlar için operatör sitesini ziyaret edin.
           </p>
+          {/* Yalnız ölçüm/reklam env'i tanımlıyken görünür */}
+          <CerezTercihleriButonu className="text-xs text-blue-300 hover:underline" />
         </div>
       </footer>
     </div>

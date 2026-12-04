@@ -4,6 +4,7 @@ import { lazy, Suspense } from "react";
 const HizTestiKart = lazy(() => import("@/components/HizTestiKart"));
 import { Zap, Smartphone, BarChart3, ArrowRight, CheckCircle, Shield } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
+import AdSlot from "@/components/AdSlot";
 import { useRouteSeo } from "@/lib/hooks";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
@@ -144,6 +145,7 @@ export default function Home() {
           İlginizi çekebilir
         </h2>
         <PartnerCard context="genel" placement="icerikArasi" />
+        <AdSlot slot="icerik" className="mt-6" />
       </section>
 
       {/* Bağımsızlık bandı */}
