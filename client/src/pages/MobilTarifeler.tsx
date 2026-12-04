@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import { fetchMobile } from "@/lib/api";
 import { Phone, ExternalLink } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
 import AdSlot from "@/components/AdSlot";
@@ -11,8 +9,9 @@ import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
 import { checkedLabel } from "@shared/freshness";
 import { OFFICIAL_REL, fullName, officialLink, pathIndex, tl } from "@shared/pages";
-import { MOBILE_H1, contractKinds, mobileIntro, mobileSummaryText, officialLabel, operatorsOf } from "@shared/copy";
+import { MOBILE_H1, contractKinds, mobileIntro, mobileSummaryText, officialLabel, operatorsOf, sortMobile } from "@shared/copy";
 import { useAllMobile } from "@/lib/landing";
+import VeriHatasi from "@/components/VeriHatasi";
 
 // Operatör seçenekleri veriden türetilir (bileşen içinde); "Hat Türü" süzgeci
 // yalnız veride hem faturalı hem faturasız tarife varsa gösterilir.
@@ -40,22 +39,26 @@ export default function MobilTarifeler() {
   const [isContract, setIsContract] = useState("");
   const [sort, setSort] = useState("price_asc");
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["mobile", operator, isContract, sort],
-    queryFn: () =>
-      fetchMobile({
-        operator: operator || undefined,
-        isContract: isContract === "" ? undefined : isContract === "true",
-        sort,
-      }),
-  });
-
-  const tariffs = data?.data ?? [];
+  // TEK istek: tam liste (SSR'ın bastığı listeyle aynı). Süzme ve sıralama
+  // istemcide yapılır; API hatasında sayfa "0 tarife"ye DÜŞMEZ (aşağıda bildirim).
+  const q = useAllMobile();
+  const { isLoading, isError } = q;
+  const all: any[] = q.data?.data ?? [];
   // Detay yolları süzülmüş listeden DEĞİL tam listeden hesaplanır (sunucuyla aynı slug)
-  const all: any[] = useAllMobile().data?.data ?? [];
   const paths = pathIndex("mobil", all);
-  const OPERATORS = [{ value: "", label: "Tüm Operatörler" }, ...operatorsOf(all).map((o) => ({ value: o.slug, label: o.name }))];
-  const ikiTur = contractKinds(all).length > 1;
+  // Seçenekler birbirine göre daralır: boş sonuç veren kombinasyon seçilemez
+  const byOperator = operator ? all.filter((t) => t.operatorSlug === operator) : all;
+  const ikiTur = contractKinds(byOperator).length > 1;
+  const byKind = ikiTur && isContract !== "" ? all.filter((t) => Boolean(t.isContract) === (isContract === "true")) : all;
+  const OPERATORS = [{ value: "", label: "Tüm Operatörler" }, ...operatorsOf(byKind).map((o) => ({ value: o.slug, label: o.name }))];
+  const tariffs = sortMobile(
+    all.filter(
+      (t) =>
+        (!operator || t.operatorSlug === operator) &&
+        (!ikiTur || isContract === "" || Boolean(t.isContract) === (isContract === "true"))
+    ),
+    sort
+  );
   // Giriş ve özet SSR ile AYNI saf fonksiyonlardan (shared/copy.ts), TAM listeden
   const ozet = mobileSummaryText(all);
 
@@ -90,9 +93,13 @@ export default function MobilTarifeler() {
         ))}
       </div>
 
-      <p className="text-sm text-gray-500 mb-4">
-        {isLoading ? "Yükleniyor..." : `${tariffs.length} tarife bulundu`}
-      </p>
+      {isError ? (
+        <VeriHatasi className="mb-4" />
+      ) : (
+        <p className="text-sm text-gray-500 mb-4">
+          {isLoading ? "Yükleniyor..." : `${tariffs.length} tarife bulundu`}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {tariffs.map((t: any) => {
@@ -115,7 +122,7 @@ export default function MobilTarifeler() {
                   {t.isContract ? "Faturalı" : "Faturasız"}
                 </span>
               </div>
-              <h3 className="font-semibold text-gray-900 mb-1">{t.name}</h3>
+              <h2 className="font-semibold text-gray-900 mb-1">{t.name}</h2>
               <div className="flex items-baseline gap-1 mb-3">
                 <span className="text-2xl font-bold text-gray-900">{tl(t.priceMonthly)}</span>
                 <span className="text-xs text-gray-400">/ay</span>

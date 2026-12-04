@@ -7,7 +7,7 @@ import { LEGAL_DOCS } from "@shared/legal";
 import { LANDINGS } from "@shared/landings";
 import { useLiveLandings, useAllPackages } from "@/lib/landing";
 import { PRICES_PATH } from "@shared/pages";
-import { SITE_NAV } from "@shared/copy";
+import { HOME, SITE_NAV } from "@shared/copy";
 import { TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "@shared/tools/taahhut";
 import { SISTER_SITES, SISTER_REL } from "@shared/site";
 import { CerezTercihleriButonu } from "@/components/CerezBilgisi";
@@ -133,7 +133,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               tarifesec.net.tr
             </div>
             <p className="text-sm text-blue-200">
-              Türkiye'nin tüm internet ve mobil tarifelerini bağımsız olarak karşılaştırın.
+              {HOME.footerTagline}
             </p>
           </div>
           <div>
@@ -198,8 +198,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </ul>
             <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Hakkımızda</h3>
             <p className="text-sm text-blue-100 mb-2">
-              tarifesec.net.tr, Türkiye'deki tüm internet ve mobil operatörlerin paketlerini
-              tarafsız biçimde karşılaştıran bağımsız bir platformdur.
+              {HOME.footerAbout}
             </p>
             <p className="text-sm text-blue-100">
               Sıralamalar ücret karşılığı değiştirilmez. Sitedeki yönlendirme

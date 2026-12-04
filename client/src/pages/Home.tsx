@@ -5,6 +5,7 @@ const HizTestiKart = lazy(() => import("@/components/HizTestiKart"));
 import { Zap, Smartphone, BarChart3, ArrowRight, CheckCircle, Shield } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
 import AdSlot from "@/components/AdSlot";
+import VeriHatasi from "@/components/VeriHatasi";
 import { useRouteSeo } from "@/lib/hooks";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
@@ -54,10 +55,12 @@ export default function Home() {
 
   // En uygun fiyatlı paketler — sunucudaki homeContent ile AYNI seçim ve AYNI detay
   // bağlantıları (yollar tablonun TAM listesinden hesaplanır)
-  const allPkgs: any[] = useAllPackages().data?.data ?? [];
+  const pkgQ = useAllPackages();
+  const mobQ = useAllMobile();
+  const allPkgs: any[] = pkgQ.data?.data ?? [];
   const featured = homeFeatured(allPkgs);
   const detailPaths = pathIndex("internet", allPkgs);
-  const allMobile: any[] = useAllMobile().data?.data ?? [];
+  const allMobile: any[] = mobQ.data?.data ?? [];
   // Operatörler ve özet cümleleri veriden (SSR homeContent ile AYNI fonksiyonlar)
   const OPERATORS = operatorsOf([...allPkgs, ...allMobile]);
   const pkgText = homePackagesText(allPkgs);
@@ -151,6 +154,13 @@ export default function Home() {
         ))}
       </section>
 
+      {/* API hatası: özet ve liste çizilemedi — sessizce boş bırakma, bildir */}
+      {(pkgQ.isError || mobQ.isError) && (
+        <section className="max-w-5xl mx-auto px-4 pb-10 -mt-6">
+          <VeriHatasi />
+        </section>
+      )}
+
       {/* Veriden hesaplanan özet — SSR'daki cümlelerle aynı; veri yokken hiç çizilmez */}
       {(pkgText || mobText) && (
         <section className="max-w-5xl mx-auto px-4 pb-10 -mt-6 space-y-2 text-sm text-gray-600">
@@ -208,12 +218,7 @@ export default function Home() {
           </div>
           <div>
             <h2 className="text-lg font-semibold text-gray-900 mb-1">Neden tarifesec.net.tr?</h2>
-            <p className="text-sm text-gray-500">
-              Sıralama ücret karşılığı değiştirilmez; bazı başvuru bağlantıları iş
-              ortaklığı (bayi) bağlantısıdır ve fiyatı ya da sıralamayı etkilemez.
-              Karşılaştırmalar operatörlerin resmi sitelerindeki fiyatlara dayanır. Amacımız
-              tek bir yerde en doğru bilgiyle doğru kararı vermenize yardımcı olmaktır.
-            </p>
+            <p className="text-sm text-gray-500">{HOME.why}</p>
           </div>
         </div>
       </section>

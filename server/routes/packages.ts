@@ -1,49 +1,37 @@
 import { Router } from "express";
 import { db } from "../../drizzle/db";
 import { packages } from "../../drizzle/schema";
-import { eq, and, gte, asc, desc } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
-import { applyCampaignRules } from "../../shared/campaign";
 import { recordPrice } from "../priceHistory";
-import { invalidateData } from "../seo/data";
+import { invalidateData, getPackages } from "../seo/data";
+import { publicRow, sendDataError } from "./publicData";
+import { sortPackages } from "../../shared/copy";
 
 const router = Router();
 
 // GET /api/packages?operator=superonline&type=fiber&minSpeed=100&sort=price_asc
+// Veri SSR ile AYNI önbellekten gelir (server/seo/data.ts getPackages): yalnız
+// aktif satırlar, kampanya kuralları uygulanmış (shared/campaign.ts), fiyat
+// artan + id sırasında. Veritabanı kesintisinde son iyi veri döner; o da yoksa
+// 503 + Retry-After. affiliateUrl herkese açık yanıtta yer almaz.
 router.get("/", async (req, res) => {
   try {
     const { operator, type, minSpeed, sort } = req.query;
+    const min = Number(minSpeed);
 
-    const conditions = [eq(packages.isActive, true)];
-    if (operator) conditions.push(eq(packages.operatorSlug, operator as string));
-    if (type) conditions.push(eq(packages.type, type as string));
-    if (minSpeed) conditions.push(gte(packages.downloadSpeed, Number(minSpeed)));
+    let rows = await getPackages();
+    if (operator) rows = rows.filter((p) => p.operatorSlug === operator);
+    if (type) rows = rows.filter((p) => p.type === type);
+    if (minSpeed && Number.isFinite(min)) rows = rows.filter((p) => p.downloadSpeed >= min);
 
-    const orderBy =
-      sort === "price_desc"
-        ? desc(packages.priceMonthly)
-        : sort === "speed_desc"
-        ? desc(packages.downloadSpeed)
-        : asc(packages.priceMonthly); // default: ucuzdan pahalıya
-
-    const result = await db
-      .select()
-      .from(packages)
-      .where(and(...conditions))
-      // Sıra SALT seçilen ölçüte göredir (varsayılan fiyat artan), eşitlikte id.
-      // isFeatured satırlar öne ALINMAZ: "sıralama ücret karşılığı değişmez".
-      // SSR (server/seo/data.ts) AYNI sırayı kullanır.
-      .orderBy(orderBy, asc(packages.id));
-
-    // Okuma anında: açık kampanya bitişi (campaign_ends_at) geçmiş satır
-    // gizlenir, süresi geçmiş kampanya cümleleri features'tan çıkarılır.
-    // Veritabanına yazılmaz (shared/campaign.ts).
-    const data = applyCampaignRules(result);
+    // Sıra SALT seçilen ölçüte göredir (varsayılan fiyat artan), eşitlikte id.
+    // isFeatured satırlar öne ALINMAZ: "sıralama ücret karşılığı değişmez".
+    const data = sortPackages(rows, typeof sort === "string" ? sort : "").map(publicRow);
 
     res.json({ data, total: data.length });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Paketler yüklenemedi" });
+    sendDataError(res, err, "Paketler yüklenemedi");
   }
 });
 
@@ -52,17 +40,13 @@ router.get("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: "Bulunamadı" });
-    const result = await db
-      .select()
-      .from(packages)
-      .where(and(eq(packages.id, id), eq(packages.isActive, true)));
-    // Liste ucuyla AYNI kural: pasif ya da açık kampanya bitişi (campaign_ends_at)
-    // geçmiş satır yayında değildir → 404. Süresi geçmiş kampanya cümleleri ayıklanır.
-    const [row] = applyCampaignRules(result);
+    // Liste ucuyla AYNI kaynak ve kural: pasif ya da açık kampanya bitişi
+    // geçmiş satır yayında değildir → 404.
+    const row = (await getPackages()).find((p) => p.id === id);
     if (!row) return res.status(404).json({ error: "Bulunamadı" });
-    res.json(row);
+    res.json(publicRow(row));
   } catch (err) {
-    res.status(500).json({ error: "Hata" });
+    sendDataError(res, err, "Hata");
   }
 });
 

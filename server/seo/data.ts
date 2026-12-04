@@ -10,6 +10,9 @@ import { applyCampaignRules } from "../../shared/campaign";
 
 const TTL = 5 * 60 * 1000;
 
+/** Veritabanı okunamadığında (DataUnavailable) istemciye söylenen bekleme süresi — SSR ve API ortak */
+export const RETRY_AFTER_SECONDS = 120;
+
 export type Pkg = typeof packages.$inferSelect;
 export type Mobile = typeof mobileTariffs.$inferSelect;
 export type Post = typeof blogPosts.$inferSelect;
@@ -63,6 +66,11 @@ export function invalidateData(): void {
 export type CachedList<T> = (() => Promise<T[]>) & {
   /** Son başarılı değer (süresi dolmuş olabilir) ya da null */
   peek(): T[] | null;
+  /**
+   * Son iyi değeri elle yazar (süresi DOLMUŞ olarak: sıradaki okuma yine
+   * veritabanını dener). Testler için; null önbelleği boşaltır.
+   */
+  prime(rows: T[] | null): void;
 };
 
 /**
@@ -104,7 +112,13 @@ export function cachedList<T>(label: string, fn: () => Promise<T[]>, ttlMs: numb
   onInvalidate(() => {
     expires = 0;
   });
-  return Object.assign(get, { peek: () => value });
+  return Object.assign(get, {
+    peek: () => value,
+    prime: (rows: T[] | null) => {
+      value = rows;
+      expires = 0;
+    },
+  });
 }
 
 // Kampanya kuralları okuma anında uygulanır (shared/campaign.ts): açık bitişi

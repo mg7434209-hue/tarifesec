@@ -7,6 +7,7 @@
  * AYNI olmalıdır — süreç değişirse burası da değişir.
  */
 import { CHECK_FREQUENCY_TEXT } from "./freshness";
+import { LINKS_NOTE } from "./copy";
 
 export const ABOUT_INTRO =
   "Türkiye'deki ev interneti ve mobil hat tarifelerini tek sayfada karşılaştırmanızı sağlayan bağımsız bir platformdur. Amacımız, onlarca operatör sayfası arasında gezinmek zorunda kalmadan size uygun paketi görebilmenizdir.";
@@ -15,7 +16,8 @@ export const ABOUT_SECTIONS: { key: "scale" | "refresh" | "check" | "mail" | "sh
   {
     key: "scale",
     title: "Bağımsızlık",
-    text: "Sıralamalar ücret karşılığı değiştirilmez; paketler yalnızca fiyat ve teknik özelliklerine göre listelenir. Bazı başvuru bağlantıları iş ortaklığı (bayi) bağlantısıdır; fiyatı ve sıralamayı etkilemez. Sitede iş ortaklarımıza ait sponsorlu bağlantılar bulunur; bunlar açıkça 'reklam' olarak işaretlenir ve karşılaştırma sonuçlarını etkilemez.",
+    // Bağlantı cümlesi TEK kaynaktan: shared/copy.ts LINKS_NOTE
+    text: `Sıralamalar ücret karşılığı değiştirilmez; paketler yalnızca fiyat ve teknik özelliklerine göre listelenir. ${LINKS_NOTE}`,
   },
   {
     key: "refresh",

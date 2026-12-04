@@ -9,6 +9,7 @@
  * kendi başına anlamlı olacak şekilde yazılmıştır.
  */
 import { CHECK_FREQUENCY_TEXT } from "./freshness";
+import { LINKS_NOTE } from "./copy";
 
 export type Faq = { q: string; a: string };
 
@@ -29,7 +30,8 @@ export const FAQ: Record<string, Faq[]> = {
     },
     {
       q: "Hangi operatörlerle çalışıyorsunuz?",
-      a: "Paketler yalnızca fiyat ve teknik özelliklerine göre listelenir; sıralama ücret karşılığı değiştirilmez. Bazı başvuru bağlantıları iş ortaklığı (bayi) bağlantısıdır; bu bağlantılar fiyatı ve sıralamayı etkilemez.",
+      // Bağlantı cümlesi TEK kaynaktan: shared/copy.ts LINKS_NOTE
+      a: `Paketler yalnızca fiyat ve teknik özelliklerine göre listelenir; sıralama ücret karşılığı değiştirilmez. ${LINKS_NOTE}`,
     },
   ],
 
@@ -61,10 +63,6 @@ export const FAQ: Record<string, Faq[]> = {
   ],
 
   "/mobil-tarifeler": [
-    {
-      q: "Faturalı mı faturasız hat mı daha avantajlı?",
-      a: "Faturalı hatlarda GB başına maliyet daha düşüktür ve kampanyalar daha geniştir; ancak taahhüt ve kredi kontrolü gerekir. Faturasız (ön ödemeli) hatlarda taahhüt yoktur, harcama kontrolü kolaydır, fakat aynı GB için genellikle daha fazla ödersiniz.",
-    },
     {
       q: "Numara taşıma ne kadar sürer?",
       a: "Numara taşıma birkaç iş günü içinde tamamlanır; uygulamada çoğunlukla 1 iş günü yeterlidir. İşlem sırasında hattınız kısa süreli kapanabilir. Taşıma için kimlik ve mevcut hattınızın borcunun bulunmaması gerekir.",

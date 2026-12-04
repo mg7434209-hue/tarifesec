@@ -1,43 +1,32 @@
 import { Router } from "express";
 import { db } from "../../drizzle/db";
 import { mobileTariffs } from "../../drizzle/schema";
-import { eq, and, asc, desc } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
-import { applyCampaignRules } from "../../shared/campaign";
 import { recordPrice } from "../priceHistory";
-import { invalidateData } from "../seo/data";
+import { invalidateData, getMobile } from "../seo/data";
+import { publicRow, sendDataError } from "./publicData";
+import { sortMobile } from "../../shared/copy";
 
 const router = Router();
 
 // GET /api/mobile?operator=turkcell&isContract=true&sort=price_asc
+// Veri SSR ile AYNI önbellekten gelir (server/seo/data.ts getMobile) — bkz.
+// routes/packages.ts. Kesintide son iyi veri; o da yoksa 503 + Retry-After.
 router.get("/", async (req, res) => {
   try {
     const { operator, isContract, sort } = req.query;
 
-    const conditions = [eq(mobileTariffs.isActive, true)];
-    if (operator) conditions.push(eq(mobileTariffs.operatorSlug, operator as string));
-    if (isContract !== undefined)
-      conditions.push(eq(mobileTariffs.isContract, isContract === "true"));
+    let rows = await getMobile();
+    if (operator) rows = rows.filter((t) => t.operatorSlug === operator);
+    if (isContract !== undefined) rows = rows.filter((t) => Boolean(t.isContract) === (isContract === "true"));
 
-    const orderBy =
-      sort === "price_desc"
-        ? desc(mobileTariffs.priceMonthly)
-        : asc(mobileTariffs.priceMonthly);
-
-    const result = await db
-      .select()
-      .from(mobileTariffs)
-      .where(and(...conditions))
-      // Salt fiyat sırası (eşitlikte id); isFeatured öne alınmaz — SSR ile AYNI sıra
-      .orderBy(orderBy, asc(mobileTariffs.id));
-
-    // Okuma anında kampanya kuralları — bkz. shared/campaign.ts
-    const data = applyCampaignRules(result);
+    // Salt fiyat sırası (eşitlikte id); isFeatured öne alınmaz — SSR ile AYNI sıra
+    const data = sortMobile(rows, typeof sort === "string" ? sort : "").map(publicRow);
 
     res.json({ data, total: data.length });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Tarifeler yüklenemedi" });
+    sendDataError(res, err, "Tarifeler yüklenemedi");
   }
 });
 

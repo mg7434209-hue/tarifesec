@@ -4,9 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, FileText, Clock, ChevronRight } from "lucide-react";
 import { parsePost, readingMinutes, type Inline } from "@shared/blog-format";
 import { relatedFor } from "@shared/blog-related";
-import { fetchBlogPosts } from "@/lib/api";
-import { useSeo, useRouteSeo } from "@/lib/hooks";
-import { titleWithSite } from "@shared/copy";
+import { fetchBlogPosts, fetchBlogPost, isNotFound } from "@/lib/api";
+import { useSeo, useRouteSeo, mevcutBaslik } from "@/lib/hooks";
+import { BLOG, longDate, titleWithSite } from "@shared/copy";
+import VeriHatasi from "@/components/VeriHatasi";
+import NotFound from "./NotFound";
 
 type Post = {
   id: number;
@@ -20,18 +22,19 @@ type Post = {
   updatedAt: string;
 };
 
-const trDate = (d: string) =>
-  new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+// Tarih biçimi SSR ile AYNI işlevden (shared/copy.ts longDate): "4 Aralık 2026"
+const trDate = longDate;
 
 export function BlogListesi() {
-  const { data, isLoading } = useQuery<Post[]>({ queryKey: ["blog"], queryFn: fetchBlogPosts });
+  const { data, isLoading, isError } = useQuery<Post[]>({ queryKey: ["blog"], queryFn: fetchBlogPosts });
   const posts = data ?? [];
 
   useRouteSeo("/blog");
 
   // Yazı yokken sayfa indekslenmez — sunucu da aynı kararı verir
   // (server/seo/render.ts); SPA içi gezinmede etiket burada eşitlenir.
-  const empty = !isLoading && posts.length === 0;
+  // API hatası "yazı yok" DEĞİLDİR: noindex yazılmaz, boş durum gösterilmez.
+  const empty = !isLoading && !isError && posts.length === 0;
   useEffect(() => {
     if (!empty) return;
     const meta = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
@@ -45,17 +48,17 @@ export function BlogListesi() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">İnternet ve Mobil Tarife Rehberi</h1>
-      <p className="text-sm text-gray-500 mb-8">
-        Tarife seçimi, fiber altyapı ve operatörler hakkında bağımsız rehberler
-      </p>
+      {/* H1 ve giriş SSR ile AYNI sabitten (shared/copy.ts BLOG) */}
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">{BLOG.h1}</h1>
+      <p className="text-sm text-gray-500 mb-8">{BLOG.intro}</p>
 
       {isLoading && <p className="text-sm text-gray-400">Yükleniyor…</p>}
+      {isError && <VeriHatasi />}
 
-      {!isLoading && posts.length === 0 && (
+      {empty && (
         <div className="text-center py-16 text-gray-400 border border-dashed border-gray-200 rounded-2xl">
           <FileText className="w-10 h-10 mx-auto mb-3 opacity-40" />
-          <p>Henüz yayınlanmış yazı yok.</p>
+          <p>{BLOG.empty}</p>
         </div>
       )}
 
@@ -85,33 +88,33 @@ export function BlogYazisi() {
   const [, params] = useRoute("/blog/:slug");
   const slug = params?.slug;
 
-  const { data: post, isLoading, isError } = useQuery<Post>({
+  const { data: post, isLoading, isError, error } = useQuery<Post>({
     queryKey: ["blog", slug],
-    queryFn: async () => {
-      const res = await fetch(`/api/blog/${slug}`);
-      if (!res.ok) throw new Error("Yazı bulunamadı");
-      return res.json();
-    },
+    queryFn: () => fetchBlogPost(slug as string),
     enabled: Boolean(slug),
   });
 
   useSeo({
     // Uzun başlıkta sonek kısalır/düşer (≤ 75) — SSR (render.ts) AYNI işlevi çağırır
-    title: post ? titleWithSite(post.title) : "Yazı | tarifesec.net.tr",
+    // Veri yokken (yükleniyor / API hatası) sunucunun bastığı başlık KORUNUR.
+    title: post ? titleWithSite(post.title) : mevcutBaslik(),
     description: post?.excerpt ?? undefined,
     canonicalPath: slug ? `/blog/${slug}` : undefined,
   });
 
   if (isLoading) return <p className="max-w-3xl mx-auto px-4 py-16 text-gray-400">Yükleniyor…</p>;
 
-  if (isError || !post) {
+  // Yalnız GERÇEK 404 "bulunamadı"dır (sunucu da 404 basar). Ağ hatası / 5xx:
+  // kısa bildirim; başlık ve robots etiketi değişmez.
+  if (isError && !isNotFound(error)) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <p className="text-gray-600 mb-4">Bu yazı bulunamadı.</p>
+      <div className="max-w-3xl mx-auto px-4 py-16">
+        <VeriHatasi className="mb-4" />
         <Link href="/blog" className="text-[#0097a7] font-medium">← Tüm yazılar</Link>
       </div>
     );
   }
+  if (isError || !post) return <NotFound />;
 
   const blocks = parsePost(post.content);
   const toc = blocks.filter((b) => b.type === "h2") as { text: string; id: string }[];

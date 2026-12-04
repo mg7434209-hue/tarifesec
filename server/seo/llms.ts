@@ -9,13 +9,13 @@ import { SITE, SITE_NAME } from "./meta";
 import { getPackages, getMobile, getPosts, summarize, summarizeMobile, liveLandings, lastChanged } from "./data";
 import { LANDINGS } from "../../shared/landings";
 import { FAQ } from "./faq";
-import { fullName } from "./util";
+import { fullName, tl } from "./util";
 import { PARTNERS, withUtm } from "../../shared/partners";
 import { SISTER_SITES } from "../../shared/site";
 import { speedTextLong } from "../../shared/format";
 import { CHECK_FREQUENCY_TEXT } from "../../shared/freshness";
 import { PRICES_PATH, comparePairs, comparePath, historyPath, monthLabel, operatorSummaries, pathIndex, typeLabel } from "../../shared/pages";
-import { contractKinds, joinTr, packageTypes } from "../../shared/copy";
+import { LINKS_NOTE, contractKinds, joinTr, packageTypes } from "../../shared/copy";
 import { liveHistoryOperators } from "./pages/sources";
 import { TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "../../shared/tools/taahhut";
 import { CAYMA_SAYFA, CAYMA_YAYINDA } from "../../shared/tools/cayma";
@@ -77,15 +77,15 @@ export async function llmsTxt(): Promise<string> {
 
 > Türkiye'deki ev interneti ve mobil hat tarifelerini karşılaştıran bağımsız,
 > ücretsiz platform. Paketler yalnızca fiyat ve teknik özelliklerine göre
-> listelenir; sıralama ücret karşılığı değiştirilmez. Bazı başvuru bağlantıları
-> iş ortaklığı (bayi) bağlantısıdır.
+> listelenir; sıralama ücret karşılığı değiştirilmez.
+> ${LINKS_NOTE}
 
 ${stampLine([...pkgs, ...mob])}Dil: Türkçe (tr-TR)
 Kapsam: Türkiye
 
 ## Özet veriler
-${s ? `- Ev interneti: ${s.count} paket, ${s.operators.length} operatör (${s.operators.join(", ")}), aylık ${s.minPrice}–${s.maxPrice} ₺, en yüksek hız ${s.maxSpeed} Mbps` : "- Ev interneti: veri yok"}
-${m ? `- Mobil tarife: ${m.count} tarife, operatörler ${m.operators.join(", ")}, aylık ${m.minPrice}–${m.maxPrice} ₺` : "- Mobil tarife: veri yok"}
+${s ? `- Ev interneti: ${s.count} paket, ${s.operators.length} operatör (${s.operators.join(", ")}), aylık ${tl(s.minPrice)} – ${tl(s.maxPrice)}, en yüksek hız ${s.maxSpeed} Mbps` : "- Ev interneti: veri yok"}
+${m ? `- Mobil tarife: ${m.count} tarife, operatörler ${m.operators.join(", ")}, aylık ${tl(m.minPrice)} – ${tl(m.maxPrice)}` : "- Mobil tarife: veri yok"}
 
 ## Sayfalar
 - [Ana sayfa](${SITE}/): platform özeti ve en uygun fiyatlı paketler
@@ -118,13 +118,13 @@ export async function llmsFullTxt(): Promise<string> {
     .map((p) => {
       const bits = [
         fullName(p.operator, p.name),
-        `${p.priceMonthly} ₺/ay`,
+        `${tl(p.priceMonthly)}/ay`,
         speedTextLong(p.downloadSpeed),
         p.uploadSpeed ? `${p.uploadSpeed} Mbps yükleme` : null,
         p.dataLimit ?? "Limitsiz",
         p.type === "fiber" ? "fiber" : p.type === "kablosuz" ? "kablosuz" : "ADSL/VDSL",
         p.commitmentMonths ? `${p.commitmentMonths} ay taahhüt` : "taahhütsüz",
-        p.priceNoCommitment ? `taahhütsüz ${p.priceNoCommitment} ₺/ay` : null,
+        p.priceNoCommitment ? `taahhütsüz ${tl(p.priceNoCommitment)}/ay` : null,
         p.modemIncluded ? "modem dahil" : null,
         netPaths.has(p.id) ? `${SITE}${netPaths.get(p.id)}` : null,
       ].filter(Boolean);
@@ -136,7 +136,7 @@ export async function llmsFullTxt(): Promise<string> {
     .map((t) => {
       const bits = [
         fullName(t.operator, t.name),
-        `${t.priceMonthly} ₺/ay`,
+        `${tl(t.priceMonthly)}/ay`,
         t.gbLimit ? `${t.gbLimit} GB` : "sınırsız internet",
         t.minuteLimit ? `${t.minuteLimit} dakika` : "sınırsız dakika",
         t.isContract ? "faturalı" : "faturasız",
@@ -198,7 +198,7 @@ ${PARTNERS.map((p) => `- [${p.name}](${withUtm(p.url, "site-geneli", "llms")}) �
 ## Platform hakkında
 
 ${SITE_NAME} bağımsız bir karşılaştırma platformudur; sıralama ücret karşılığı
-değiştirilmez. Bazı başvuru bağlantıları iş ortaklığı (bayi) bağlantısıdır.
+değiştirilmez. ${LINKS_NOTE}
 ${CHECK_FREQUENCY_TEXT}
 Resmi kaynaklar çelişirse veya
 fiyat doğrulanamazsa tahmini rakam yayınlanmaz, paket listeden çıkarılır.

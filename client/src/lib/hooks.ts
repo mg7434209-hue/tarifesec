@@ -105,6 +105,12 @@ export function useSeo({ title, description, canonicalPath }: SeoOptions) {
   }, [title, description, canonicalPath]);
 }
 
+/**
+ * Veri gelene kadar (ya da API hata verdiğinde) sunucunun bastığı başlık
+ * korunur — "Yazı | …" gibi geçici/yanlış başlık yazılmaz.
+ */
+export const mevcutBaslik = () => (typeof document !== "undefined" ? document.title : "tarifesec.net.tr");
+
 /** Paylaşılan rota meta verisinden useSeo çağrısı. */
 export function useRouteSeo(path: string) {
   const meta = byPath(path);

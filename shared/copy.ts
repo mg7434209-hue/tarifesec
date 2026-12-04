@@ -17,6 +17,17 @@ import { TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "./tools/taahhut";
 
 export const SITE_NAME = "tarifesec.net.tr";
 
+/**
+ * Bağlantı açıklaması — TEK cümle (ana sayfa, SSS, hakkımızda, llms.txt).
+ * Sitede iş ortaklığı/bayi bağlantısı YOKTUR: operatör bağlantısı operatörün
+ * resmi sayfasıdır (officialUrl), kendi sitelerimize giden bağlantılar "Reklam"dır.
+ */
+export const LINKS_NOTE =
+  "Operatör bağlantıları operatörün resmi sayfasına gider. Kendi sitelerimize giden bağlantılar 'Reklam' olarak işaretlidir ve sıralamayı etkilemez.";
+
+/** API isteği başarısız olduğunda (ağ / 5xx) gösterilen bildirim — "bulunamadı" DEĞİL */
+export const DATA_ERROR_TEXT = "Veriler şu an yüklenemiyor, lütfen biraz sonra yeniden deneyin.";
+
 // ── Başlık soneki ────────────────────────────────────────────────────────────
 
 const TITLE_MAX = 75;
@@ -97,12 +108,20 @@ export function summarizeMobile<T extends MobLike>(rows: T[]) {
 
 export const HOME = {
   /** H1 iki parça: istemci ikinci parçayı vurgulu yazar; metin aynıdır */
-  h1a: "Türkiye'nin Tüm İnternet ve Mobil Tarifelerini",
+  h1a: "İnternet ve Mobil Tarifelerini",
   h1b: "Tek Yerde Karşılaştırın",
   intro:
     "tarifesec.net.tr, ev interneti paketlerini ve mobil hat tarifelerini bağımsız olarak karşılaştıran ücretsiz bir platformdur. " +
-    "Sıralama ücret karşılığı değiştirilmez; bazı başvuru bağlantıları iş ortaklığı (bayi) bağlantısıdır ve fiyatı ya da sıralamayı etkilemez.",
+    `Sıralama ücret karşılığı değiştirilmez. ${LINKS_NOTE}`,
   featuredTitle: "En uygun fiyatlı paketler",
+  /** "Neden tarifesec.net.tr?" bandı (yalnız istemci; SSR'da karşılığı giriş cümlesidir) */
+  why:
+    `Sıralama ücret karşılığı değiştirilmez. ${LINKS_NOTE} ` +
+    "Karşılaştırmalar operatörlerin resmi sitelerindeki fiyatlara dayanır.",
+  /** Footer'daki kısa tanıtım (Layout.tsx) — "tüm operatörler/tarifeler" iddiası yok */
+  footerTagline: "Ev interneti paketlerini ve mobil hat tarifelerini bağımsız olarak karşılaştırın.",
+  footerAbout:
+    "tarifesec.net.tr, listelediği operatörlerin ev interneti paketlerini ve mobil hat tarifelerini tarafsız biçimde karşılaştıran bağımsız bir platformdur.",
 } as const;
 
 export const HOME_H1 = `${HOME.h1a} ${HOME.h1b}`;
@@ -146,6 +165,59 @@ export function packagesSummaryText(pkgs: PkgLike[]): string {
     `Fiyat aralığı ${tl(s.minPrice)} – ${tl(s.maxPrice)}${s.maxSpeed > 0 ? `, en yüksek hız ${s.maxSpeed} Mbps` : ""}.`
   );
 }
+
+/** Liste sırası — API (routes/packages.ts) ve istemci süzgeci AYNI işlevi kullanır; eşitlikte id */
+export function sortPackages<T extends { id: number; priceMonthly: number; downloadSpeed: number }>(rows: T[], sort: string): T[] {
+  const by =
+    sort === "price_desc"
+      ? (a: T, b: T) => b.priceMonthly - a.priceMonthly
+      : sort === "speed_desc"
+      ? (a: T, b: T) => b.downloadSpeed - a.downloadSpeed
+      : (a: T, b: T) => a.priceMonthly - b.priceMonthly;
+  return [...rows].sort((a, b) => by(a, b) || a.id - b.id);
+}
+
+export function sortMobile<T extends { id: number; priceMonthly: number }>(rows: T[], sort: string): T[] {
+  const dir = sort === "price_desc" ? -1 : 1;
+  return [...rows].sort((a, b) => dir * (a.priceMonthly - b.priceMonthly) || a.id - b.id);
+}
+
+/** Hız süzgecinin aday eşikleri (Mbps). Hangilerinin GÖSTERİLECEĞİ veriden çıkar: speedOptions */
+const SPEED_STEPS = [25, 50, 100, 250, 500, 1000];
+
+/**
+ * Hız süzgeci seçenekleri — VERİDEN. `rows` = diğer süzgeçler (operatör, tür)
+ * uygulanmış liste. Bir eşik yalnız en az 1 sonuç veriyorsa VE bir önceki
+ * seçenekten ("Tüm Hızlar" dahil) FARKLI bir sonuç kümesi veriyorsa listelenir;
+ * böylece boş sonuç veren ya da aynı listeyi tekrarlayan seçenek kalmaz.
+ * Hızı bilinmeyen (0 — kapsamaya bağlı) paketler hiçbir eşiğe girmez.
+ * Boş dizi = bu bağlamda hız süzgeci anlamsızdır (gösterilmez).
+ */
+export function speedOptions(rows: { downloadSpeed: number }[]): number[] {
+  const out: number[] = [];
+  let prev = rows.length;
+  for (const step of SPEED_STEPS) {
+    const n = rows.filter((r) => r.downloadSpeed >= step).length;
+    if (n > 0 && n < prev) {
+      out.push(step);
+      prev = n;
+    }
+  }
+  return out;
+}
+
+// ── Rehber (blog) ────────────────────────────────────────────────────────────
+
+/** /blog başlığı ve girişi — SSR (content.ts blogContent) = istemci (Blog.tsx) */
+export const BLOG = {
+  h1: "İnternet ve Mobil Tarife Rehberi",
+  intro: "Fiber altyapı, taahhüt şartları, numara taşıma ve doğru paket seçimi üzerine bağımsız rehber yazıları.",
+  empty: "Henüz yayınlanmış yazı yok.",
+} as const;
+
+/** Rehber tarihleri "4 Aralık 2026" — SSR ve istemci aynı biçim, Europe/Istanbul */
+export const longDate = (d: Date | string) =>
+  new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" });
 
 // ── Mobil liste ──────────────────────────────────────────────────────────────
 

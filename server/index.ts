@@ -279,9 +279,20 @@ if (serveSite) {
       }
       res.send(html);
     } catch (err) {
+      // Beklenmeyen render hatası: ham (gövdesiz) SPA kabuğu 200 ile DÖNMEZ —
+      // arama motoru boş sayfayı geçerli içerik sanmasın. 500 + kısa hata sayfası
+      // (önbelleğe alınmaz; noindex yok: geçici hata, sayfa dizinden düşmesin).
       console.error("[seo] render hatası:", (err as Error).message);
+      res.status(500);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.send(template); // en kötü ihtimalle ham SPA kabuğu
+      res.setHeader("Cache-Control", "no-store");
+      res.send(
+        "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\">" +
+          "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
+          "<title>Sunucu hatası | tarifesec.net.tr</title></head><body>" +
+          "<h1>Sunucu hatası</h1><p>Beklenmeyen bir hata oluştu. Lütfen birazdan tekrar deneyin.</p>" +
+          "<p><a href=\"/\">Ana sayfa</a></p></body></html>"
+      );
     }
   });
 } else if (!isDev) {
@@ -340,6 +351,13 @@ app.listen(PORT, async () => {
 
   // Şema güncellemesi + ilk veri yüklemesi (elle komut gerektirmez)
   await bootstrap();
+  // Açılış sırasında gelen istekler veri yükleme/güncelleme adımlarından ÖNCEKİ
+  // hâli önbelleğe almış olabilir (SSR ve /api/packages aynı önbelleği okur).
+  try {
+    (await import("./seo/data")).invalidateData();
+  } catch {
+    /* önbellek temizliği açılışı bozmasın */
+  }
 
   if (!process.env.ADMIN_SECRET) {
     const { needsSetup } = await import("./adminAuth");

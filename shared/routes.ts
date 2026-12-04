@@ -8,6 +8,7 @@
  * Yeni rota eklerken: App.tsx + burası. Sitemap ve SSR otomatik kapsar.
  */
 import { YIL } from "./year";
+import { BLOG } from "./copy";
 
 export type RouteMeta = {
   path: string;
@@ -105,8 +106,8 @@ export const ROUTES: RouteMeta[] = [
     path: "/blog",
     label: "Rehber",
     title: "İnternet ve Mobil Tarife Rehberi | tarifesec.net.tr",
-    description:
-      "Fiber altyapı, taahhüt şartları, numara taşıma ve doğru paket seçimi üzerine bağımsız rehber yazıları.",
+    // Sayfadaki giriş cümlesiyle AYNI sabit (SSR blogContent + Blog.tsx)
+    description: BLOG.intro,
     changefreq: "weekly",
     priority: "0.7",
   },

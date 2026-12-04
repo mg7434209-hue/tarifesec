@@ -142,13 +142,13 @@ export const LANDINGS: Landing[] = [
     path: "/internet/fiber",
     kind: "internet",
     label: "Fiber İnternet Paketleri",
-    title: `Fiber İnternet Paketleri ${YIL} — Tüm Operatörlerin Fiyatları`,
+    title: `Fiber İnternet Paketleri ${YIL} — Operatörlere Göre Fiyatlar`,
     description:
       "Operatörlerin fiber internet paketleri tek listede, fiyata göre sıralı: aylık ücret, indirme ve yükleme hızı, taahhüt süresi.",
     h1: `Fiber İnternet Paketleri (${YIL})`,
     intro: [
       "Fiber internet, veriyi eve kadar optik kablo ile taşır. Bakır hatlara göre mesafeye bağlı hız kaybı çok düşüktür, gecikme (ping) genellikle 20 ms'in altında kalır ve yüksek hızlarda kararlı çalışır.",
-      "Fiber paket alabilmek için adresinize fiber çekilmiş olması gerekir. Aşağıdaki liste tüm operatörlerin fiber paketlerini aylık ücrete göre sıralar.",
+      "Fiber paket alabilmek için adresinize fiber çekilmiş olması gerekir. Aşağıdaki liste, sitede listelenen operatörlerin fiber paketlerini aylık ücrete göre sıralar.",
     ],
     filter: { type: "fiber" },
     faq: [
@@ -231,7 +231,7 @@ export const LANDINGS: Landing[] = [
       "Aylık ücrete göre sıralanmış en ucuz ev interneti paketleri: hız, taahhüt ve modem koşullarıyla birlikte. Fiyatlar düzenli olarak güncellenir.",
     h1: `En Ucuz Ev İnterneti Paketleri (${YIL})`,
     intro: [
-      "Bu liste tüm operatörlerin ev interneti paketlerini aylık ücrete göre sıralar ve en uygun fiyatlı paketleri gösterir. Sıralama ücret karşılığı değiştirilmez.",
+      "Bu liste, sitede listelenen operatörlerin ev interneti paketlerini aylık ücrete göre sıralar ve en uygun fiyatlı paketleri gösterir. Sıralama ücret karşılığı değiştirilmez.",
       "En düşük aylık ücret her zaman en düşük toplam maliyet anlamına gelmez: taahhüt süresi, kurulum bedeli ve modem koşullarını da hesaba katın. Adresinizde fiber yoksa listedeki fiber paketler kurulamaz.",
     ],
     filter: { limit: 10 },
@@ -254,7 +254,7 @@ export const LANDINGS: Landing[] = [
     h1: `Faturalı Hat Tarifeleri (${YIL})`,
     intro: [
       "Faturalı hatta kullanım bedeli ay sonunda faturalanır. Aynı internet miktarı için GB başına maliyet genellikle faturasız hatlardan düşüktür; buna karşılık tarifeler çoğunlukla taahhütle sunulur.",
-      "Aşağıdaki liste tüm operatörlerin faturalı tarifelerini aylık ücrete göre sıralar.",
+      "Aşağıdaki liste, sitede listelenen operatörlerin faturalı tarifelerini aylık ücrete göre sıralar.",
     ],
     filter: { isContract: true },
     faq: [
@@ -290,7 +290,7 @@ export const LANDINGS: Landing[] = [
     label: "Turkcell Tarifeleri",
     title: `Turkcell Tarifeleri ${YIL} — Faturalı Paket Fiyatları`,
     description:
-      "Turkcell mobil hat tarifelerinin güncel aylık fiyatları, GB ve dakika bilgisi. diğer operatörlerin tarifeleriyle karşılaştırın.",
+      "Turkcell mobil hat tarifelerinin güncel aylık fiyatları, GB ve dakika bilgisi. Diğer operatörlerin tarifeleriyle karşılaştırın.",
     h1: `Turkcell Tarifeleri ve Fiyatları (${YIL})`,
     intro: [
       "Turkcell, abone sayısı bakımından Türkiye'nin en büyük mobil operatörüdür. Aşağıda Turkcell tarifeleri aylık ücrete göre sıralanmıştır.",
@@ -310,7 +310,7 @@ export const LANDINGS: Landing[] = [
     label: "Vodafone Tarifeleri",
     title: `Vodafone Tarifeleri ${YIL} — Faturalı Paket Fiyatları`,
     description:
-      "Vodafone mobil hat tarifelerinin güncel aylık fiyatları, GB ve dakika bilgisi. diğer operatörlerin tarifeleriyle karşılaştırın.",
+      "Vodafone mobil hat tarifelerinin güncel aylık fiyatları, GB ve dakika bilgisi. Diğer operatörlerin tarifeleriyle karşılaştırın.",
     h1: `Vodafone Tarifeleri ve Fiyatları (${YIL})`,
     intro: [
       "Vodafone Türkiye'deki üç mobil operatörden biridir. Aşağıda Vodafone tarifeleri aylık ücrete göre sıralanmıştır.",

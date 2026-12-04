@@ -39,7 +39,9 @@ import { SITE, SITE_NAME, OG_IMAGE, byPath, type RouteMeta } from "./meta";
 import * as ld from "./jsonld";
 import { FAQ, faqJsonLd } from "./faq";
 import * as content from "./content";
-import { getPackages, getMobile, getPosts, getPostBySlug, landingRows, liveLandings, lastChanged, DataUnavailable } from "./data";
+import {
+  getPackages, getMobile, getPosts, getPostBySlug, landingRows, liveLandings, lastChanged, DataUnavailable, RETRY_AFTER_SECONDS,
+} from "./data";
 import { landingByPath, type Landing } from "../../shared/landings";
 import { plainText } from "../../shared/blog-format";
 import { config } from "../config";
@@ -57,8 +59,8 @@ export type Rendered = {
   retryAfter?: number;
 };
 
-/** Veritabanı okunamadığında (DataUnavailable) istemciye söylenen bekleme süresi */
-export const RETRY_AFTER_SECONDS = 120;
+/** Veritabanı okunamadığında (DataUnavailable) istemciye söylenen bekleme süresi (data.ts) */
+export { RETRY_AFTER_SECONDS };
 
 /** Kayıtlı rotanın render() girdisi */
 export type RouteContext = {

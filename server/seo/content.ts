@@ -22,8 +22,8 @@ import { SITE_INFO } from "../../shared/site";
 import { LANDINGS, landingSummary, type Landing, type LandingKind } from "../../shared/landings";
 import { PRICES_PATH, monthLabel, homeFeatured, pathIndex, officialLink, OFFICIAL_REL } from "../../shared/pages";
 import {
-  HIZ, HOME, HOME_H1, MOBILE_H1, PACKAGES_H1, homeMobileText, homePackagesText, mobileIntro, mobileSummaryText,
-  officialLabel, packagesIntro, packagesSummaryText,
+  BLOG, HIZ, HOME, HOME_H1, MOBILE_H1, PACKAGES_H1, homeMobileText, homePackagesText, longDate, mobileIntro,
+  mobileSummaryText, officialLabel, packagesIntro, packagesSummaryText,
 } from "../../shared/copy";
 import { TAAHHUT_LANDING_LINK, TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "../../shared/tools/taahhut";
 
@@ -109,7 +109,14 @@ const officialA = (row: { officialUrl?: string | null; operator: string }) => {
     : "";
 };
 
-const pkgRow = (p: Pkg, paths?: DetailPaths, official = false) => {
+/**
+ * Kart başlığının seviyesi: liste sayfalarında kartlar doğrudan H1'in altındadır
+ * → h2 (H1→H3 atlaması olmasın); ana sayfada "En uygun fiyatlı paketler" (h2)
+ * başlığının altında → h3. İstemci kartları AYNI seviyeyi kullanır.
+ */
+type CardHeading = "h2" | "h3";
+
+const pkgRow = (p: Pkg, paths?: DetailPaths, official = false, h: CardHeading = "h2") => {
   const feats = (() => {
     try {
       const arr = JSON.parse(p.features ?? "[]");
@@ -120,7 +127,7 @@ const pkgRow = (p: Pkg, paths?: DetailPaths, official = false) => {
   })();
 
   return `<li>
-    <h3>${esc(fullName(p.operator, p.name))}</h3>
+    <${h}>${esc(fullName(p.operator, p.name))}</${h}>
     <p><strong>${tl(p.priceMonthly)}/ay</strong> · ${esc(speedTextLong(p.downloadSpeed))}${
       p.uploadSpeed ? ` · ${esc(p.uploadSpeed)} Mbps yükleme` : ""
     } · ${esc(p.dataLimit ?? "Limitsiz")}${
@@ -136,7 +143,7 @@ const pkgRow = (p: Pkg, paths?: DetailPaths, official = false) => {
 };
 
 const mobileRow = (t: Mobile, paths?: DetailPaths) => `<li>
-    <h3>${esc(fullName(t.operator, t.name))}</h3>
+    <h2>${esc(fullName(t.operator, t.name))}</h2>
     <p><strong>${tl(t.priceMonthly)}/ay</strong> · ${
       t.gbLimit ? `${esc(t.gbLimit)} GB internet` : "Sınırsız internet"
     } · ${t.minuteLimit ? `${esc(t.minuteLimit)} dakika` : "sınırsız dakika"} · ${
@@ -163,7 +170,7 @@ ${mobText ? `<p>${esc(mobText)}</p>` : ""}
   <li><a href="/blog">Rehber yazıları</a> — taahhüt, altyapı ve paket seçimi üzerine bağımsız içerikler.</li>
 </ul>
 
-${pkgs.length ? `<h2>${esc(HOME.featuredTitle)}</h2><ul>${homeFeatured(pkgs).map((p) => pkgRow(p, pathIndex("internet", pkgs))).join("")}</ul>` : ""}
+${pkgs.length ? `<h2>${esc(HOME.featuredTitle)}</h2><ul>${homeFeatured(pkgs).map((p) => pkgRow(p, pathIndex("internet", pkgs), false, "h3")).join("")}</ul>` : ""}
 ${landingLinks("internet", live)}
 ${landingLinks("mobil", live)}
 ${houseAdBlock("anasayfa", "/")}
@@ -230,8 +237,8 @@ export function landingContent(l: Landing, rows: (Pkg | Mobile)[], live: Set<str
   const isNet = l.kind === "internet";
   const summary = landingSummary(l, rows as any);
   const back = isNet
-    ? `<p>Tüm operatörleri filtrelemek için <a href="/paket-karsilastir">ev interneti karşılaştırma</a> sayfasına bakın.</p>`
-    : `<p>Tüm operatörleri filtrelemek için <a href="/mobil-tarifeler">mobil tarife karşılaştırma</a> sayfasına bakın.</p>`;
+    ? `<p>Listelenen tüm operatörleri filtrelemek için <a href="/paket-karsilastir">ev interneti karşılaştırma</a> sayfasına bakın.</p>`
+    : `<p>Listelenen tüm operatörleri filtrelemek için <a href="/mobil-tarifeler">mobil tarife karşılaştırma</a> sayfasına bakın.</p>`;
 
   return `<h1>${esc(l.h1)}</h1>
 ${l.intro.map((para) => `<p>${esc(para)}</p>`).join("\n")}
@@ -270,9 +277,9 @@ ${faqBlock(FAQ["/hiz-testi"] ?? [])}`;
 
 /** Blog listesi */
 export function blogContent(posts: Post[]): string {
-  return `<h1>İnternet ve Mobil Tarife Rehberi</h1>
-<p>Fiber altyapı, taahhüt şartları, numara taşıma ve doğru paket seçimi üzerine
-bağımsız rehber yazıları.</p>
+  // H1, giriş ve tarih biçimi shared/copy.ts'ten — Blog.tsx ile AYNI
+  return `<h1>${esc(BLOG.h1)}</h1>
+<p>${esc(BLOG.intro)}</p>
 ${
   posts.length
     ? `<ul>${posts
@@ -280,10 +287,10 @@ ${
           (p) =>
             `<li><h2><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h2>${
               p.excerpt ? `<p>${esc(p.excerpt)}</p>` : ""
-            }<p><small>${esc(p.category)} · ${new Date(p.createdAt).toLocaleDateString("tr-TR")}</small></p></li>`
+            }<p><small>${esc(p.category)} · ${longDate(p.createdAt)}</small></p></li>`
         )
         .join("")}</ul>`
-    : "<p>Henüz yayınlanmış yazı bulunmuyor.</p>"
+    : `<p>${esc(BLOG.empty)}</p>`
 }`;
 }
 
@@ -305,7 +312,7 @@ export function postBodyHtml(content: string): string {
 
 /** Tek blog yazısı */
 export function postContent(post: Post): string {
-  const trd = (d: Date | string) => new Date(d).toLocaleDateString("tr-TR");
+  const trd = longDate; // istemciyle (Blog.tsx) AYNI biçim: "4 Aralık 2026"
   const updated = new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 864e5;
   const toc = parsePost(post.content).filter((b) => b.type === "h2") as { text: string; id: string }[];
   const related = relatedFor(post.slug, post.title);

@@ -9,7 +9,8 @@ import {
   type Fact, type PageLink, type PkgRow, type PriceEvent,
 } from "@shared/pages";
 import { fetchItemHistory, fetchLiveHistory } from "@/lib/api";
-import { useSeo } from "@/lib/hooks";
+import { useSeo, mevcutBaslik } from "@/lib/hooks";
+import VeriHatasi from "@/components/VeriHatasi";
 import { useAllPackages, useLiveLandings } from "@/lib/landing";
 import HouseAd from "@/components/HouseAd";
 import AdSlot from "@/components/AdSlot";
@@ -229,12 +230,12 @@ export const Yukleniyor = () => (
   <div className="max-w-4xl mx-auto px-4 py-16 text-sm text-gray-400" role="status">Yükleniyor…</div>
 );
 
+/** API hatası (ağ / 5xx): "bulunamadı" değil, kısa bildirim — başlık ve robots değişmez */
 export const YuklenemediMesaji = () => (
-  <div className="max-w-4xl mx-auto px-4 py-16 text-sm text-red-600">Sayfa yüklenemedi. Lütfen yenileyin.</div>
+  <div className="max-w-4xl mx-auto px-4 py-16"><VeriHatasi /></div>
 );
 
-/** Veri gelene kadar sunucunun bastığı başlık korunur */
-export const mevcutBaslik = () => (typeof document !== "undefined" ? document.title : "tarifesec.net.tr");
+export { mevcutBaslik };
 
 // ── Sayfa ────────────────────────────────────────────────────────────────────
 

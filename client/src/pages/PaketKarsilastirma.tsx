@@ -1,7 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import { fetchPackages } from "@/lib/api";
 import { Wifi, ExternalLink, SlidersHorizontal, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
 import { useRouteSeo, parseFeatures } from "@/lib/hooks";
@@ -12,18 +10,15 @@ import { checkedLabel, checkedAt, STALE_AFTER_DAYS } from "@shared/freshness";
 import AdSlot from "@/components/AdSlot";
 import { speedText } from "@shared/format";
 import { OFFICIAL_REL, PRICES_PATH, fullName, monthLabel, officialLink, pathIndex, tl, typeLabel } from "@shared/pages";
-import { PACKAGES_H1, officialLabel, operatorsOf, packageTypes, packagesIntro, packagesSummaryText } from "@shared/copy";
+import {
+  PACKAGES_H1, officialLabel, operatorsOf, packageTypes, packagesIntro, packagesSummaryText, sortPackages, speedOptions,
+} from "@shared/copy";
 import { useAllPackages } from "@/lib/landing";
+import VeriHatasi from "@/components/VeriHatasi";
 
-// Operatör ve tür seçenekleri SABİT değildir: yalnız veride bulunanlar listelenir
-// (verisi olmayan seçenek boş sonuç verirdi) — bkz. bileşen içinde OPERATORS / TYPES.
-
-const SPEEDS = [
-  { value: "", label: "Tüm Hızlar" },
-  { value: "25", label: "25+ Mbps" },
-  { value: "100", label: "100+ Mbps" },
-  { value: "250", label: "250+ Mbps" },
-];
+// Operatör, tür ve hız seçenekleri SABİT değildir: yalnız veride bulunan ve o anki
+// diğer süzgeçlerle EN AZ BİR sonuç veren seçenekler listelenir (boş sonuç veren
+// kombinasyon seçilemez) — bkz. bileşen içinde OPERATORS / TYPES / SPEEDS.
 
 const SORTS = [
   { value: "price_asc", label: "Fiyat (Düşük → Yüksek)" },
@@ -57,22 +52,33 @@ export default function PaketKarsilastirma() {
   const [minSpeed, setMinSpeed] = useState("");
   const [sort, setSort] = useState("price_asc");
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["packages", operator, type, minSpeed, sort],
-    queryFn: () => fetchPackages({
-      operator: operator || undefined,
-      type: type || undefined,
-      minSpeed: minSpeed ? Number(minSpeed) : undefined,
-      sort,
-    }),
-  });
-
-  const pkgs = data?.data ?? [];
+  // TEK istek: tam liste (SSR'ın bastığı listeyle aynı). Süzme ve sıralama
+  // istemcide yapılır; API hatasında sayfa "0 paket"e DÜŞMEZ (aşağıda bildirim).
+  const q = useAllPackages();
+  const { isLoading, isError } = q;
+  const all: any[] = q.data?.data ?? [];
   // Detay yolları süzülmüş listeden DEĞİL tam listeden hesaplanır (sunucuyla aynı slug)
-  const all = useAllPackages().data?.data ?? [];
   const paths = pathIndex("internet", all);
-  const OPERATORS = [{ value: "", label: "Tüm Operatörler" }, ...operatorsOf(all).map((o) => ({ value: o.slug, label: o.name }))];
-  const TYPES = [{ value: "", label: "Tüm Türler" }, ...packageTypes(all).map((t) => ({ value: t, label: typeLabel(t) }))];
+
+  const byOperator = operator ? all.filter((p) => p.operatorSlug === operator) : all;
+  const byType = type ? all.filter((p) => p.type === type) : all;
+  // Operatör seçenekleri seçili TÜRE, tür seçenekleri seçili OPERATÖRE göre daralır
+  const OPERATORS = [{ value: "", label: "Tüm Operatörler" }, ...operatorsOf(byType).map((o) => ({ value: o.slug, label: o.name }))];
+  const TYPES = [{ value: "", label: "Tüm Türler" }, ...packageTypes(byOperator).map((t) => ({ value: t, label: typeLabel(t) }))];
+
+  // Hız seçenekleri operatör + tür süzgecinden SONRAKİ listeden türetilir
+  // (shared/copy.ts speedOptions): boş sonuç veren ya da bir öncekiyle aynı
+  // listeyi veren eşik gösterilmez; hiç anlamlı eşik yoksa süzgeç gizlenir.
+  const context = byOperator.filter((p) => !type || p.type === type);
+  const speedSteps = speedOptions(context);
+  const speed = speedSteps.includes(Number(minSpeed)) ? Number(minSpeed) : 0;
+  const SPEEDS = [{ value: "", label: "Tüm Hızlar" }, ...speedSteps.map((v) => ({ value: String(v), label: `${v}+ Mbps` }))];
+  // Geçersiz kalan hız seçimi sıfırlanır (ör. tür "Kablosuz" seçilince)
+  useEffect(() => {
+    if (q.isSuccess && minSpeed && !speed) setMinSpeed("");
+  }, [q.isSuccess, minSpeed, speed]);
+
+  const pkgs = sortPackages(speed ? context.filter((p) => p.downloadSpeed >= speed) : context, sort);
   // Giriş ve özet SSR ile AYNI saf fonksiyonlardan (shared/copy.ts), TAM listeden
   const ozet = packagesSummaryText(all);
 
@@ -109,12 +115,13 @@ export default function PaketKarsilastirma() {
         {[
           { label: "Operatör", value: operator, set: setOperator, opts: OPERATORS },
           { label: "Tür", value: type, set: setType, opts: TYPES },
-          { label: "Hız", value: minSpeed, set: setMinSpeed, opts: SPEEDS },
+          ...(speedSteps.length ? [{ label: "Hız", value: speed ? String(speed) : "", set: setMinSpeed, opts: SPEEDS }] : []),
           { label: "Sıralama", value: sort, set: setSort, opts: SORTS },
         ].map((f) => (
           <div key={f.label}>
-            <label className="text-xs text-gray-500 font-medium block mb-1">{f.label}</label>
+            <label htmlFor={`f-${f.label}`} className="text-xs text-gray-500 font-medium block mb-1">{f.label}</label>
             <select
+              id={`f-${f.label}`}
               value={f.value}
               onChange={(e) => f.set(e.target.value)}
               className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-[#0097a7]/30"
@@ -126,9 +133,13 @@ export default function PaketKarsilastirma() {
       </div>
 
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-        <p className="text-sm text-gray-500">
-          {isLoading ? "Yükleniyor..." : `${pkgs.length} paket bulundu`}
-        </p>
+        {isError ? (
+          <VeriHatasi className="w-full" />
+        ) : (
+          <p className="text-sm text-gray-500">
+            {isLoading ? "Yükleniyor..." : `${pkgs.length} paket bulundu`}
+          </p>
+        )}
         {tazelik && (
           <p className={`text-xs ${tazelik.eski ? "text-amber-700" : "text-gray-400"}`}>
             {tazelik.eski && <AlertTriangle className="w-3 h-3 inline mr-1 -mt-0.5" />}
@@ -170,7 +181,7 @@ export default function PaketKarsilastirma() {
               </div>
 
               <span className="text-xs font-bold uppercase tracking-wide mb-1" style={{ color }}>{pkg.operator}</span>
-              <h3 className="font-semibold text-gray-900 mb-2">{pkg.name}</h3>
+              <h2 className="font-semibold text-gray-900 mb-2">{pkg.name}</h2>
 
               <div className="flex items-baseline gap-2 mb-1">
                 <span className={`text-2xl font-bold ${pkg.priceChangeDirection === "up" ? "text-red-600" : pkg.priceChangeDirection === "down" ? "text-green-600" : "text-gray-900"}`}>
@@ -234,7 +245,7 @@ export default function PaketKarsilastirma() {
 
       <Sss items={FAQ["/paket-karsilastir"] ?? []} />
 
-      {!isLoading && pkgs.length === 0 && (
+      {!isLoading && !isError && pkgs.length === 0 && (
         <div className="text-center py-16 text-gray-400">
           <SlidersHorizontal className="w-10 h-10 mx-auto mb-3 opacity-50" />
           <p>Filtrelere uyan paket bulunamadı.</p>

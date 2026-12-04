@@ -12,6 +12,7 @@ import { Router } from "express";
 import { sources, itemHistory, operatorEvents, liveHistoryOperators } from "../seo/pages/sources";
 import { isRealChange, type PriceEvent } from "../../shared/pages";
 import { validOperatorSlug } from "../../shared/slug";
+import { sendDataError } from "./publicData";
 
 const router = Router();
 
@@ -22,8 +23,8 @@ router.get("/live", async (_req, res) => {
     const live = await liveHistoryOperators();
     cacheable(res);
     res.json({ data: live.map((o) => ({ slug: o.slug, name: o.name })) });
-  } catch {
-    res.status(500).json({ error: "Fiyat geçmişi okunamadı" });
+  } catch (err) {
+    sendDataError(res, err, "Fiyat geçmişi okunamadı");
   }
 });
 
@@ -35,8 +36,8 @@ router.get("/operator/:slug", async (req, res) => {
     if (!data.length) return res.status(404).json({ error: "Bulunamadı" });
     cacheable(res);
     res.json({ data, total: data.length, live: data.some((e) => isRealChange(e as PriceEvent)) });
-  } catch {
-    res.status(500).json({ error: "Fiyat geçmişi okunamadı" });
+  } catch (err) {
+    sendDataError(res, err, "Fiyat geçmişi okunamadı");
   }
 });
 
@@ -52,8 +53,8 @@ router.get("/:table/:id", async (req, res) => {
     const data = await itemHistory(table, id);
     cacheable(res);
     res.json({ data, total: data.length });
-  } catch {
-    res.status(500).json({ error: "Fiyat geçmişi okunamadı" });
+  } catch (err) {
+    sendDataError(res, err, "Fiyat geçmişi okunamadı");
   }
 });
 

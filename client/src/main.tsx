@@ -4,11 +4,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { initAnalytics, initOutboundTracking } from "./lib/analytics";
+import { isNotFound } from "./lib/api";
 import "./index.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, staleTime: 1000 * 60 * 5 }, // 5 dk cache
+    // 5 dk cache. Gerçek 404 yeniden denenmez; ağ/5xx hatası bir kez denenir.
+    queries: { retry: (count, err) => !isNotFound(err) && count < 1, staleTime: 1000 * 60 * 5 },
   },
 });
 

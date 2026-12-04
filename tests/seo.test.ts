@@ -424,7 +424,7 @@ test("B1/B2/B7/B8: liste SSR'ı salt fiyat sırasında, resmi bağlantı nofollo
     pkg({ id: 3, operator: "Superonline", operatorSlug: "superonline", type: "kablosuz", name: "Superbox", priceMonthly: 990 }),
   ];
   const html = packagesContent(pkgs, new Set());
-  const order = [...html.matchAll(/<li>\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
+  const order = [...html.matchAll(/<li>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
   assert.deepEqual(order, ["TurkNet Giga", "Superonline Superbox", "Superonline Fiber 500"], "salt fiyata göre artan");
   assert.match(html, /1\.350 ₺\/ay/, "fiyat biçimi 1.350 ₺");
   assert.match(html, /<a href="https:\/\/www\.superonline\.net\/p" rel="nofollow noopener" target="_blank">Superonline resmi sayfası<\/a>/);
@@ -445,7 +445,7 @@ test("B1/B2/B7/B8: liste SSR'ı salt fiyat sırasında, resmi bağlantı nofollo
     mob({ id: 2, operator: "Vodafone", operatorSlug: "vodafone", name: "Red", priceMonthly: 450 }),
   ];
   const mhtml = mobileContent(rows, new Set());
-  assert.deepEqual([...mhtml.matchAll(/<li>\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]), ["Vodafone Red", "Turkcell Platin"]);
+  assert.deepEqual([...mhtml.matchAll(/<li>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Vodafone Red", "Turkcell Platin"]);
   assert.ok(mhtml.includes(copy.mobileIntro(rows)) && mhtml.includes(copy.mobileSummaryText(rows)));
   assert.match(copy.mobileIntro(rows), /^Faturalı mobil tarifeleri/, "faturasız veri yokken 'faturasız' denmez");
   assert.deepEqual(copy.contractKinds(rows), ["faturalı"]);
