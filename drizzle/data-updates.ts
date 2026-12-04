@@ -14,6 +14,19 @@
  *    eski paketi satıştan kaldırdı). "Fiyat arttı/düştü" rozeti ve üstü çizili
  *    eski fiyat gösterilmez; farklı ürünü kıyaslamak yanıltıcı olurdu.
  *
+ * DOĞRULAMA TARİHİ ("Son kontrol" etiketi → last_verified_at):
+ *  - `set` kaydında `verifiedAt: "YYYY-MM-DD"` verilirse o satırın doğrulama
+ *    tarihi de yazılır (satır zaten güncelse de yazılır).
+ *  - Fiyat DEĞİŞMEDİYSE toplu doğrulama kaydı eklenir (`verify`): eşleşen
+ *    AKTİF satırların yalnız last_verified_at'i yazılır; fiyat, rozet ve
+ *    updatedAt'e dokunulmaz (sitemap lastmod şişmez). Örnek:
+ *      { id: "2026-12-07-dogrulama", verify: { table: "all" },
+ *        verifiedAt: "2026-12-07", source: "resmi sayfalar — değişiklik yok" }
+ *    O turda doğrulanaMAYAN satırlar `exclude` ile dışarıda bırakılır.
+ *  - `set.campaignEndsAt: "YYYY-MM-DD"` → satırdaki fiyat kampanya fiyatıdır
+ *    ve o gün (dahil) bitiyor; tarih geçince satır listelerden gizlenir
+ *    (shared/campaign.ts). `null` tarihi temizler.
+ *
  * 3 GÜNDE BİR güncelleme rutini bu dosyaya yeni `id`'li kayıtlar ekler.
  * `match` + `expectPrice` her zaman seed-data.ts'teki GÜNCEL değerlerle
  * yazılır; uygulanan düzeltme seed-data.ts'e de işlenir (yeni kurulum güncel
@@ -32,6 +45,8 @@ export type PackageSet = Partial<{
   features: string[];
   officialUrl: string;
   isActive: boolean;
+  /** "YYYY-MM-DD" (bitiş günü dahil) ya da temizlemek için null */
+  campaignEndsAt: string | null;
 }>;
 
 export type MobileSet = Partial<{
@@ -44,6 +59,8 @@ export type MobileSet = Partial<{
   features: string[];
   officialUrl: string;
   isActive: boolean;
+  /** "YYYY-MM-DD" (bitiş günü dahil) ya da temizlemek için null */
+  campaignEndsAt: string | null;
 }>;
 
 type Base = {
@@ -51,11 +68,13 @@ type Base = {
   /** Satır yalnızca bu fiyattaysa güncellenir */
   expectPrice: number;
   replaces?: boolean;
+  /** Fiyatın resmi kaynakta doğrulandığı gün, "YYYY-MM-DD" (isteğe bağlı) */
+  verifiedAt?: string;
   /** Kaynak ve doğrulama tarihi — kod incelemesi için */
   source: string;
 };
 
-export type DataUpdate =
+export type SetUpdate =
   | (Base & {
       table: "packages";
       match: { operatorSlug: string; name: string };
@@ -66,6 +85,28 @@ export type DataUpdate =
       match: { operatorSlug: string; name: string };
       set: MobileSet;
     });
+
+/**
+ * Fiyat değiştirmeyen toplu "doğrulandı" kaydı: eşleşen AKTİF satırların
+ * last_verified_at'ini `verifiedAt` gününe taşır (geriye almaz).
+ */
+export type VerifyUpdate = {
+  id: string;
+  verify: {
+    table: "packages" | "mobile" | "all";
+    /** Yalnız bu operatör; verilmezse tablodaki tüm aktif satırlar */
+    operatorSlug?: string;
+    /** O turda doğrulanamayan satırlar */
+    exclude?: { operatorSlug: string; name: string }[];
+  };
+  /** "YYYY-MM-DD" */
+  verifiedAt: string;
+  source: string;
+};
+
+export type DataUpdate = SetUpdate | VerifyUpdate;
+
+export const isVerifyUpdate = (u: DataUpdate): u is VerifyUpdate => "verify" in u;
 
 const SO_ONLINE = "superonline.net 'Online'a Özel Fiber Hızları Kampanyası' (12 ay, modem dahil) — doğrulama 01.10.2026";
 const SB_5G = "superonline.net 'Superbox 5G Evinde Kampanyası' (12 ay, Wi-Fi 7 modem) — doğrulama 01.10.2026";

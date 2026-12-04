@@ -8,6 +8,8 @@
  * biçimindeki içeriği doğrudan alıntılar — bu yüzden cevaplar kısa, somut ve
  * kendi başına anlamlı olacak şekilde yazılmıştır.
  */
+import { CHECK_FREQUENCY_TEXT } from "./freshness";
+
 export type Faq = { q: string; a: string };
 
 export const FAQ: Record<string, Faq[]> = {
@@ -22,7 +24,8 @@ export const FAQ: Record<string, Faq[]> = {
     },
     {
       q: "Fiyatlar ne sıklıkla güncelleniyor?",
-      a: "Tüm fiyatlar 3 günde bir operatörlerin resmi sayfalarından yeniden kontrol edilir; Superonline, Türk Telekom ve TurkNet sayfaları ayrıca 12 saatte bir otomatik taranır. Her paketin yanında son kontrol tarihi yazar. Fiyatı değişen paketlerde 'fiyat arttı' veya 'fiyat düştü' rozeti gösterilir. Kesin fiyat için başvuru öncesi operatörün resmi sayfasını kontrol etmeniz önerilir.",
+      // Sıklık cümlesi TEK kaynaktan: shared/freshness.ts CHECK_FREQUENCY_TEXT
+      a: `${CHECK_FREQUENCY_TEXT} Fiyatı değişen paketlerde 'fiyat arttı' veya 'fiyat düştü' rozeti gösterilir. Kesin fiyat için başvuru öncesi operatörün resmi sayfasını kontrol etmeniz önerilir.`,
     },
     {
       q: "Hangi operatörlerle çalışıyorsunuz?",

@@ -14,9 +14,12 @@ import path from "path";
 import { createHash } from "crypto";
 import fs from "fs";
 import { db } from "../drizzle/db";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { packages, mobileTariffs, blogPosts, settings } from "../drizzle/schema";
-import { DATA_UPDATES } from "../drizzle/data-updates";
+import { DATA_UPDATES, isVerifyUpdate, type SetUpdate, type VerifyUpdate } from "../drizzle/data-updates";
+import { verifiedDate } from "../shared/freshness";
+import { campaignEndFromDay } from "../shared/campaign";
+import { recordPrice, seedPriceHistory } from "./priceHistory";
 import { SEED_PACKAGES, SEED_MOBILE } from "../drizzle/seed-data";
 import { SEED_POSTS } from "../drizzle/seed-posts";
 
@@ -80,11 +83,26 @@ async function addMissingPosts() {
   const existing = new Set((await db.select({ slug: blogPosts.slug }).from(blogPosts)).map((r) => r.slug));
   const missing = SEED_POSTS.filter((p) => !existing.has(p.slug));
   if (!missing.length) return;
-  await db
-    .insert(blogPosts)
-    .values(missing.map((p) => ({ ...p, isPublished: true, author: "tarifesec.net.tr" })));
-  console.log(`[bootstrap] ${missing.length} yeni rehber yazısı eklendi`);
-  contentChanged = true;
+
+  // SATIR SATIR: eskiden tek çok satırlı insert'ti; bir yazı hata verince
+  // (ör. çok uzun başlık, slug çakışması) hiçbiri eklenmiyordu.
+  let added = 0;
+  const failed: string[] = [];
+  for (const p of missing) {
+    try {
+      await db.insert(blogPosts).values({ ...p, isPublished: true, author: "tarifesec.net.tr" });
+      added++;
+    } catch (err) {
+      failed.push(p.slug);
+      console.error(`[bootstrap] rehber yazısı eklenemedi (${p.slug}):`, (err as Error).message.split("\n")[0]);
+    }
+  }
+  if (added) {
+    console.log(`[bootstrap] ${added} yeni rehber yazısı eklendi`);
+    contentChanged = true;
+  }
+  // Adım "hata" olarak görünsün (/api/health → kurulum), ama eklenenler kalır
+  if (failed.length) throw new Error(`${failed.length} rehber yazısı eklenemedi: ${failed.join(", ")}`);
 }
 
 /**
@@ -140,11 +158,52 @@ async function refreshSeedPosts() {
 let contentChanged = false;
 
 /** Listede bu kayıttan SONRA aynı satırı hedefleyen bir güncelleme var mı? */
-function supersededLater(u: (typeof DATA_UPDATES)[number]): boolean {
+function supersededLater(u: SetUpdate): boolean {
   const i = DATA_UPDATES.indexOf(u);
   return DATA_UPDATES.slice(i + 1).some(
-    (v) => v.table === u.table && v.match.operatorSlug === u.match.operatorSlug && v.match.name === u.match.name
+    (v) =>
+      !isVerifyUpdate(v) &&
+      v.table === u.table &&
+      v.match.operatorSlug === u.match.operatorSlug &&
+      v.match.name === u.match.name
   );
+}
+
+/** Atlanan veri güncellemeleri — settings anahtarı (server/health.ts okur) */
+export const SKIPPED_KEY = "data_updates_skipped";
+export type SkippedUpdate = { id: string; neden: string; at: string };
+
+/**
+ * Toplu "doğrulandı" kaydı: eşleşen AKTİF satırların yalnız last_verified_at'i
+ * yazılır. updatedAt'e, fiyata ve rozetlere DOKUNULMAZ. Tarih geriye alınmaz.
+ * Dönüş: atlanma nedeni ya da (uygulandıysa) null.
+ */
+async function applyVerify(u: VerifyUpdate): Promise<string | null> {
+  const day = verifiedDate(u.verifiedAt);
+  if (!day) return `geçersiz verifiedAt: ${u.verifiedAt}`;
+
+  const excluded = new Set((u.verify.exclude ?? []).map((e) => `${e.operatorSlug}|${e.name}`));
+  const tables =
+    u.verify.table === "all" ? [packages, mobileTariffs] : [u.verify.table === "packages" ? packages : mobileTariffs];
+  let matched = 0;
+
+  for (const table of tables) {
+    const where = u.verify.operatorSlug
+      ? and(eq(table.isActive, true), eq(table.operatorSlug, u.verify.operatorSlug))
+      : eq(table.isActive, true);
+    const rows = await db
+      .select({ id: table.id, operatorSlug: table.operatorSlug, name: table.name, at: table.lastVerifiedAt })
+      .from(table)
+      .where(where);
+    const own = rows.filter((r) => !excluded.has(`${r.operatorSlug}|${r.name}`));
+    matched += own.length;
+    const ids = own.filter((r) => !r.at || new Date(r.at).getTime() < day.getTime()).map((r) => r.id);
+    if (ids.length) await db.update(table).set({ lastVerifiedAt: day }).where(inArray(table.id, ids));
+  }
+
+  if (!matched) return "eşleşen aktif satır yok";
+  console.log(`[bootstrap] doğrulama kaydı uygulandı: ${u.id} (${matched} satır, ${u.verifiedAt})`);
+  return null;
 }
 
 /** drizzle/data-updates.ts — kaynaklı fiyat düzeltmeleri, her biri bir kez */
@@ -152,22 +211,52 @@ async function applyDataUpdates() {
   const KEY = "data_updates_applied";
   const [row] = await db.select().from(settings).where(eq(settings.key, KEY));
   const done = new Set<string>(row ? JSON.parse(row.value) : []);
+  const skipped: SkippedUpdate[] = [];
+  const skip = (id: string, neden: string) => {
+    skipped.push({ id, neden, at: new Date().toISOString() });
+    console.warn(`[bootstrap] veri güncellemesi atlandı (${id}): ${neden}`);
+  };
 
   for (const u of DATA_UPDATES) {
     if (done.has(u.id)) continue;
+
+    if (isVerifyUpdate(u)) {
+      const neden = await applyVerify(u);
+      if (neden) skip(u.id, neden);
+      done.add(u.id);
+      continue;
+    }
+
     const table = u.table === "packages" ? packages : mobileTariffs;
     const where = and(eq(table.operatorSlug, u.match.operatorSlug), eq(table.name, u.match.name));
     const rows = await db.select().from(table).where(where);
     const target = u.set.priceMonthly ?? u.expectPrice;
 
+    // İsteğe bağlı doğrulama günü — yalnız ileriye taşınır
+    const day = u.verifiedAt ? verifiedDate(u.verifiedAt) : null;
+    if (u.verifiedAt && !day) console.warn(`[bootstrap] ${u.id}: geçersiz verifiedAt (${u.verifiedAt}) — yok sayıldı`);
+    const newer = (cur: Date | null) => day && (!cur || new Date(cur).getTime() < day.getTime());
+
     if (rows.length === 1 && rows[0].priceMonthly === u.expectPrice) {
-      const { features, ...rest } = u.set as typeof u.set & { features?: string[] };
+      const { features, campaignEndsAt, ...rest } = u.set as typeof u.set & { features?: string[] };
       const changed = !u.replaces && target !== u.expectPrice;
+
+      // "YYYY-MM-DD" → gün sonu (İstanbul); null → temizle; geçersiz → dokunma
+      let campaign: { campaignEndsAt: Date | null } | {} = {};
+      if (campaignEndsAt === null) campaign = { campaignEndsAt: null };
+      else if (typeof campaignEndsAt === "string") {
+        const end = campaignEndFromDay(campaignEndsAt);
+        if (end) campaign = { campaignEndsAt: end };
+        else console.warn(`[bootstrap] ${u.id}: geçersiz campaignEndsAt (${campaignEndsAt}) — yok sayıldı`);
+      }
+
       await db
         .update(table)
         .set({
           ...rest,
           ...(features ? { features: JSON.stringify(features) } : {}),
+          ...campaign,
+          ...(newer(rows[0].lastVerifiedAt) ? { lastVerifiedAt: day } : {}),
           // Aynı ürünün fiyatı değiştiyse rozet + üstü çizili eski fiyat;
           // başka ürüne geçildiyse (replaces) kıyas gösterilmez.
           previousPrice: changed ? u.expectPrice : null,
@@ -176,20 +265,42 @@ async function applyDataUpdates() {
           updatedAt: new Date(),
         } as any)
         .where(eq(table.id, rows[0].id));
+      if (target !== u.expectPrice) {
+        await recordPrice({
+          table: u.table,
+          itemId: rows[0].id,
+          operatorSlug: u.match.operatorSlug,
+          name: u.set.name ?? rows[0].name,
+          price: target,
+          // Başka ürüne geçildiyse eski fiyat kıyas değildir
+          previousPrice: u.replaces ? null : u.expectPrice,
+          source: "data-update",
+        });
+      }
       console.log(`[bootstrap] veri güncellemesi uygulandı: ${u.id}`);
       contentChanged = true;
     } else if (rows.length === 1 && rows[0].priceMonthly === target && u.set.isActive !== false) {
-      // Zaten güncel (yeni kurulum güncel başlangıç verisiyle açıldı)
+      // Zaten güncel (yeni kurulum güncel başlangıç verisiyle açıldı) —
+      // yalnız doğrulama günü işlenir (updatedAt'e dokunulmaz)
+      if (newer(rows[0].lastVerifiedAt)) {
+        await db.update(table).set({ lastVerifiedAt: day }).where(eq(table.id, rows[0].id));
+      }
     } else if (rows.length === 0 && (u.set.isActive === false || u.replaces)) {
       // Yeni kurulumda eski satır hiç yok — yapılacak bir şey yok
     } else if (supersededLater(u)) {
       // Aynı satır için daha yeni bir güncelleme var (yeni kurulum güncel
       // başlangıç verisiyle açıldı) — bu eski kayıt geçersiz, uyarı gereksiz
     } else {
-      // Fiyat elle/taramayla değişmiş ya da satır bulunamadı — dokunma
-      console.warn(
-        `[bootstrap] veri güncellemesi atlandı (${u.id}): ${rows.length} satır, ` +
-          `mevcut fiyat ${rows[0]?.priceMonthly ?? "-"}, beklenen ${u.expectPrice}`
+      // Fiyat elle/taramayla değişmiş ya da satır bulunamadı — dokunma.
+      // Kayıt yine "işlendi" sayılır (bir daha denenmez); atlandığı ayrıca
+      // saklanır ki /api/health'te görülsün.
+      skip(
+        u.id,
+        rows.length === 0
+          ? `satır bulunamadı (${u.match.operatorSlug} / ${u.match.name})`
+          : rows.length > 1
+            ? `${rows.length} satır eşleşti (${u.match.operatorSlug} / ${u.match.name})`
+            : `mevcut fiyat ${rows[0].priceMonthly}, beklenen ${u.expectPrice}`
       );
     }
     done.add(u.id);
@@ -200,6 +311,28 @@ async function applyDataUpdates() {
     .insert(settings)
     .values({ key: KEY, value })
     .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
+
+  if (skipped.length) {
+    const [old] = await db.select().from(settings).where(eq(settings.key, SKIPPED_KEY));
+    let prev: SkippedUpdate[] = [];
+    try {
+      prev = old ? JSON.parse(old.value) : [];
+    } catch {
+      prev = [];
+    }
+    // Son 200 kayıt yeter; her kayıt yalnız bir kez atlanır (id tekildir)
+    const all = JSON.stringify([...prev, ...skipped].slice(-200));
+    await db
+      .insert(settings)
+      .values({ key: SKIPPED_KEY, value: all })
+      .onConflictDoUpdate({ target: settings.key, set: { value: all, updatedAt: new Date() } });
+  }
+}
+
+/** Geçmişi olmayan aktif satırlara 'baslangic' fiyat kaydı (idempotent) */
+async function seedHistory() {
+  const n = await seedPriceHistory();
+  if (n) console.log(`[bootstrap] ${n} satır için başlangıç fiyat kaydı yazıldı`);
 }
 
 /**
@@ -234,6 +367,47 @@ export async function ensureCoreTables(): Promise<void> {
     "value" text NOT NULL,
     "updated_at" timestamp DEFAULT now() NOT NULL
   )`);
+  // Rehber yazıları — drizzle/migrations/0000_eminent_husk.sql ile BİREBİR.
+  // Tablo yoksa getPosts boş döner, rehber sayfaları ve sitemap satırları kaybolur.
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS "blog_posts" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "title" varchar(300) NOT NULL,
+    "slug" varchar(300) NOT NULL,
+    "excerpt" text,
+    "content" text NOT NULL,
+    "category" varchar(50) NOT NULL,
+    "tags" text,
+    "cover_image" varchar(500),
+    "author" varchar(100) DEFAULT 'Editör',
+    "is_published" boolean DEFAULT false NOT NULL,
+    "view_count" integer DEFAULT 0,
+    "created_at" timestamp DEFAULT now() NOT NULL,
+    "updated_at" timestamp DEFAULT now() NOT NULL,
+    CONSTRAINT "blog_posts_slug_unique" UNIQUE("slug")
+  )`);
+  // Doğrulama günü ("Son kontrol") ve açık kampanya bitişi — ekleyici kolonlar
+  await db.execute(sql`ALTER TABLE IF EXISTS "packages" ADD COLUMN IF NOT EXISTS "last_verified_at" timestamp`);
+  await db.execute(sql`ALTER TABLE IF EXISTS "mobile_tariffs" ADD COLUMN IF NOT EXISTS "last_verified_at" timestamp`);
+  await db.execute(sql`ALTER TABLE IF EXISTS "packages" ADD COLUMN IF NOT EXISTS "campaign_ends_at" timestamp`);
+  await db.execute(sql`ALTER TABLE IF EXISTS "mobile_tariffs" ADD COLUMN IF NOT EXISTS "campaign_ends_at" timestamp`);
+  // Fiyat geçmişi (yalnız eklenir) — yazan/okuyan: server/priceHistory.ts
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS "price_history" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "item_table" text NOT NULL,
+    "item_id" integer NOT NULL,
+    "operator_slug" text NOT NULL,
+    "name" text NOT NULL,
+    "price" integer NOT NULL,
+    "previous_price" integer,
+    "source" text NOT NULL,
+    "changed_at" timestamp DEFAULT now() NOT NULL
+  )`);
+  await db.execute(
+    sql`CREATE INDEX IF NOT EXISTS "price_history_item_idx" ON "price_history" ("item_table", "item_id", "changed_at")`
+  );
+  await db.execute(
+    sql`CREATE INDEX IF NOT EXISTS "price_history_operator_idx" ON "price_history" ("operator_slug", "changed_at")`
+  );
 }
 
 /**
@@ -270,6 +444,8 @@ export async function bootstrap(): Promise<void> {
   await step("baslangicVerisi", seedIfEmpty);
   await step("rehberYazilari", addMissingPosts);
   await step("rehberGuncelleme", refreshSeedPosts);
+  // Güncellemelerden ÖNCE: bu açılışta değişecek fiyatın eski hâli de geçmişe girsin
+  await step("fiyatGecmisi", seedHistory);
   await step("fiyatGuncellemeleri", applyDataUpdates);
   bootstrapStatus.zaman = new Date().toISOString();
 

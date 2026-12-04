@@ -6,10 +6,12 @@
  * hem admin paneline hem de dışarıdan izlenebilir bir uca taşır.
  */
 import { db } from "../drizzle/db";
-import { packages, scrapeLog } from "../drizzle/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { packages, mobileTariffs, scrapeLog, settings } from "../drizzle/schema";
+import { eq, desc, and, max } from "drizzle-orm";
 import { config } from "./config";
-import { SOURCES } from "../scraper/sources";
+import { SOURCES, ROUND_STATE_KEY, type RoundState } from "../scraper/sources";
+import { SKIPPED_KEY, type SkippedUpdate } from "./bootstrap";
+import { CHECK_EVERY_DAYS, STALE_AFTER_DAYS } from "../shared/freshness";
 
 export type OperatorHealth = {
   operatorSlug: string;
@@ -100,5 +102,92 @@ export async function healthReport(): Promise<HealthReport> {
     },
     operators,
     summary,
+  };
+}
+
+/**
+ * Veri güncelliği özeti — /api/health çıktısına eklenir (`out.veri`).
+ *
+ * Fiyatların asıl güncelleme yolu 3 günlük doğrulama rutinidir
+ * (docs/fiyat-guncelleme.md → last_verified_at); otomatik tarayıcı buluttan
+ * operatör sitelerine çoğu zaman erişemez. Bu özet ikisini ayrı gösterir ki
+ * "tarayıcı çalışmıyor" ile "veri bayat" birbirine karışmasın.
+ */
+export type DataSummary = {
+  /** scrape_log'daki son BAŞARILI tarama (hiç yoksa null) */
+  sonBasariliTarama: string | null;
+  /** Aktif paket + tarifelerde en yeni last_verified_at (hiç yoksa null) */
+  sonDogrulama: string | null;
+  /** Art arda kaç tarama turunda hiçbir operatör başarıyla taranamadı */
+  ardisikBasarisizTur: number;
+  sonTaramaHatasi: string | null;
+  /** Son doğrulama yok ya da `bayatEsikGun` günden eski */
+  bayat: boolean;
+  bayatEsikGun: number;
+  dogrulamaAralikGun: number;
+  /** Henüz hiç doğrulama tarihi almamış aktif satır sayısı */
+  dogrulanmamisSatir: number;
+  /** expectPrice tutmadığı / satır bulunamadığı için atlanan data-update sayısı */
+  atlananGuncelleme: number;
+  /** Atlananların son 10'u */
+  atlananlar: SkippedUpdate[];
+};
+
+/** Tek sorgu hata verirse özetin tamamı düşmesin */
+async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch {
+    return fallback;
+  }
+}
+
+export async function dataSummary(now: Date = new Date()): Promise<DataSummary> {
+  const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : null);
+
+  const lastSuccess = await safe(async () => {
+    const [r] = await db.select({ at: max(scrapeLog.createdAt) }).from(scrapeLog).where(eq(scrapeLog.status, "success"));
+    return r?.at ?? null;
+  }, null);
+
+  const verified = await safe(async () => {
+    const [p] = await db.select({ at: max(packages.lastVerifiedAt) }).from(packages).where(eq(packages.isActive, true));
+    const [m] = await db
+      .select({ at: max(mobileTariffs.lastVerifiedAt) })
+      .from(mobileTariffs)
+      .where(eq(mobileTariffs.isActive, true));
+    const stamps = [p?.at, m?.at].filter(Boolean).map((d) => new Date(d as Date).getTime());
+    return stamps.length ? new Date(Math.max(...stamps)) : null;
+  }, null);
+
+  const unverified = await safe(async () => {
+    const p = await db.select({ at: packages.lastVerifiedAt }).from(packages).where(eq(packages.isActive, true));
+    const m = await db.select({ at: mobileTariffs.lastVerifiedAt }).from(mobileTariffs).where(eq(mobileTariffs.isActive, true));
+    return [...p, ...m].filter((r) => !r.at).length;
+  }, 0);
+
+  const readSetting = <T>(key: string, fallback: T) =>
+    safe(async () => {
+      const [row] = await db.select().from(settings).where(eq(settings.key, key));
+      return row ? (JSON.parse(row.value) as T) : fallback;
+    }, fallback);
+
+  const round = await readSetting<Partial<RoundState>>(ROUND_STATE_KEY, {});
+  const skippedRaw = await readSetting<SkippedUpdate[]>(SKIPPED_KEY, []);
+  const skipped = Array.isArray(skippedRaw) ? skippedRaw : [];
+
+  const ageDays = verified ? (now.getTime() - verified.getTime()) / 864e5 : Infinity;
+
+  return {
+    sonBasariliTarama: iso(lastSuccess),
+    sonDogrulama: iso(verified),
+    ardisikBasarisizTur: Number(round.consecutiveFailures ?? 0),
+    sonTaramaHatasi: round.lastError ?? null,
+    bayat: ageDays > STALE_AFTER_DAYS,
+    bayatEsikGun: STALE_AFTER_DAYS,
+    dogrulamaAralikGun: CHECK_EVERY_DAYS,
+    dogrulanmamisSatir: unverified,
+    atlananGuncelleme: skipped.length,
+    atlananlar: skipped.slice(-10),
   };
 }

@@ -10,7 +10,8 @@ import { requireAdmin } from "../middleware/auth";
 import { schedulerStatus, triggerScrape } from "../scheduler";
 import { config } from "../config";
 import { SOURCES } from "../../scraper/sources";
-import { healthReport } from "../health";
+import { healthReport, dataSummary } from "../health";
+import { recordPrice } from "../priceHistory";
 
 const router = Router();
 
@@ -79,6 +80,14 @@ router.put("/package/:id", async (req, res) => {
     clean.updatedAt = new Date();
     const result = await db.update(packages).set(clean)
       .where(eq(packages.id, Number(req.params.id))).returning();
+    // Fiyat gerçekten değiştiyse geçmişe yaz (previousPrice yukarıda dolduruldu)
+    if (result[0] && clean.priceChangeDirection) {
+      await recordPrice({
+        table: "packages", itemId: result[0].id, operatorSlug: result[0].operatorSlug,
+        name: result[0].name, price: result[0].priceMonthly,
+        previousPrice: clean.previousPrice, source: "admin",
+      });
+    }
     res.json(result[0]);
   } catch (err) {
     res.status(500).json({ error: "Güncellenemedi" });
@@ -107,6 +116,13 @@ router.put("/mobile/:id", async (req, res) => {
     clean.updatedAt = new Date();
     const result = await db.update(mobileTariffs).set(clean)
       .where(eq(mobileTariffs.id, Number(req.params.id))).returning();
+    if (result[0] && clean.priceChangeDirection) {
+      await recordPrice({
+        table: "mobile", itemId: result[0].id, operatorSlug: result[0].operatorSlug,
+        name: result[0].name, price: result[0].priceMonthly,
+        previousPrice: clean.previousPrice, source: "admin",
+      });
+    }
     res.json(result[0]);
   } catch (err) {
     res.status(500).json({ error: "Güncellenemedi" });
@@ -147,6 +163,8 @@ router.get("/status", async (_req, res) => {
       scheduler: schedulerStatus(),
       staleAfterHours: config.scrape.staleAfterHours,
       health,
+      // Doğrulama rutini + tarayıcı tur özeti + atlanan veri güncellemeleri
+      veri: await dataSummary(),
       counts: {
         total: all.length,
         stale: stale.length,

@@ -3,6 +3,8 @@ import { db } from "../../drizzle/db";
 import { packages } from "../../drizzle/schema";
 import { eq, and, gte, asc, desc } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
+import { applyCampaignRules, pruneFeaturesJson } from "../../shared/campaign";
+import { recordPrice } from "../priceHistory";
 
 const router = Router();
 
@@ -29,7 +31,12 @@ router.get("/", async (req, res) => {
       .where(and(...conditions))
       .orderBy(desc(packages.isFeatured), orderBy);
 
-    res.json({ data: result, total: result.length });
+    // Okuma anında: açık kampanya bitişi (campaign_ends_at) geçmiş satır
+    // gizlenir, süresi geçmiş kampanya cümleleri features'tan çıkarılır.
+    // Veritabanına yazılmaz (shared/campaign.ts).
+    const data = applyCampaignRules(result);
+
+    res.json({ data, total: data.length });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Paketler yüklenemedi" });
@@ -44,7 +51,7 @@ router.get("/:id", async (req, res) => {
       .from(packages)
       .where(eq(packages.id, Number(req.params.id)));
     if (!result.length) return res.status(404).json({ error: "Bulunamadı" });
-    res.json(result[0]);
+    res.json({ ...result[0], features: pruneFeaturesJson(result[0].features) });
   } catch (err) {
     res.status(500).json({ error: "Hata" });
   }
@@ -66,6 +73,17 @@ router.post("/", requireAdmin, async (req, res) => {
       return res.status(400).json({ error: "operator, name ve priceMonthly zorunlu" });
     }
     const result = await db.insert(packages).values(clean).returning();
+    if (result[0]) {
+      await recordPrice({
+        table: "packages",
+        itemId: result[0].id,
+        operatorSlug: result[0].operatorSlug,
+        name: result[0].name,
+        price: result[0].priceMonthly,
+        previousPrice: null,
+        source: "admin",
+      });
+    }
     res.status(201).json(result[0]);
   } catch (err) {
     console.error(err);
@@ -84,11 +102,27 @@ router.put("/:id", requireAdmin, async (req, res) => {
       Object.entries(req.body ?? {}).filter(([k]) => ALLOWED.includes(k))
     );
     clean.updatedAt = new Date();
+    // Fiyat geçmişi için güncelleme öncesi fiyat
+    const [before] =
+      clean.priceMonthly != null
+        ? await db.select().from(packages).where(eq(packages.id, Number(req.params.id)))
+        : [];
     const result = await db
       .update(packages)
       .set(clean)
       .where(eq(packages.id, Number(req.params.id)))
       .returning();
+    if (before && result[0] && result[0].priceMonthly !== before.priceMonthly) {
+      await recordPrice({
+        table: "packages",
+        itemId: result[0].id,
+        operatorSlug: result[0].operatorSlug,
+        name: result[0].name,
+        price: result[0].priceMonthly,
+        previousPrice: before.priceMonthly,
+        source: "admin",
+      });
+    }
     res.json(result[0]);
   } catch (err) {
     res.status(500).json({ error: "Güncellenemedi" });

@@ -3,6 +3,8 @@ import { db } from "../../drizzle/db";
 import { mobileTariffs } from "../../drizzle/schema";
 import { eq, and, asc, desc } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
+import { applyCampaignRules } from "../../shared/campaign";
+import { recordPrice } from "../priceHistory";
 
 const router = Router();
 
@@ -27,7 +29,10 @@ router.get("/", async (req, res) => {
       .where(and(...conditions))
       .orderBy(desc(mobileTariffs.isFeatured), orderBy);
 
-    res.json({ data: result, total: result.length });
+    // Okuma anında kampanya kuralları — bkz. shared/campaign.ts
+    const data = applyCampaignRules(result);
+
+    res.json({ data, total: data.length });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Tarifeler yüklenemedi" });
@@ -45,11 +50,27 @@ router.put("/:id", requireAdmin, async (req, res) => {
       Object.entries(req.body ?? {}).filter(([k]) => ALLOWED.includes(k))
     );
     clean.updatedAt = new Date();
+    // Fiyat geçmişi için güncelleme öncesi fiyat
+    const [before] =
+      clean.priceMonthly != null
+        ? await db.select().from(mobileTariffs).where(eq(mobileTariffs.id, Number(req.params.id)))
+        : [];
     const result = await db
       .update(mobileTariffs)
       .set(clean)
       .where(eq(mobileTariffs.id, Number(req.params.id)))
       .returning();
+    if (before && result[0] && result[0].priceMonthly !== before.priceMonthly) {
+      await recordPrice({
+        table: "mobile",
+        itemId: result[0].id,
+        operatorSlug: result[0].operatorSlug,
+        name: result[0].name,
+        price: result[0].priceMonthly,
+        previousPrice: before.priceMonthly,
+        source: "admin",
+      });
+    }
     res.json(result[0]);
   } catch (err) {
     res.status(500).json({ error: "Güncellenemedi" });

@@ -11,12 +11,16 @@
  * düşer ve admin panelinde görünür.
  */
 import { db } from "../drizzle/db";
-import { packages, scrapeLog } from "../drizzle/schema";
+import { packages, scrapeLog, settings } from "../drizzle/schema";
 import { eq, and } from "drizzle-orm";
 import dotenv from "dotenv";
-import { extractPackages } from "./parse";
+import { extractPackages, mergeScraped, type ScrapedPackage } from "./parse";
 import { matchAndPlan, sanityCheck, type DbRow } from "./match";
-import { SOURCES, USER_AGENT, FETCH_TIMEOUT_MS, type Source } from "./sources";
+import {
+  SOURCES, USER_AGENT, FETCH_TIMEOUT_MS, FETCH_GAP_MS, ROUND_STATE_KEY,
+  type Source, type RoundState,
+} from "./sources";
+import { recordPrice } from "../server/priceHistory";
 
 dotenv.config();
 
@@ -64,23 +68,29 @@ async function scrapeSource(src: Source): Promise<ScrapeSummary> {
   console.log(`\n🔍 ${src.label} taranıyor…`);
 
   try {
-    // Sırayla dene — ilk başarılı sayfadan kayıt çıkana kadar
-    let scraped: ReturnType<typeof extractPackages> = [];
+    // TÜM adresler gezilir ve kayıtlar birleştirilir. Eskiden kayıt çıkan
+    // İLK adreste duruluyordu; paketler ayrı sayfalardaysa (ör. 100 ve 500
+    // Mbps kampanya sayfaları) yalnız biri görülüyordu. Aynı hız iki sayfada
+    // farklı fiyatla geçerse o hız atlanır (mergeScraped).
+    const perUrl: ScrapedPackage[][] = [];
     let lastError = "";
 
-    for (const url of src.urls) {
+    for (const [i, url] of src.urls.entries()) {
+      if (i > 0) await new Promise((r) => setTimeout(r, FETCH_GAP_MS));
       try {
         const html = await fetchHtml(url);
-        scraped = extractPackages(html);
-        if (scraped.length) {
-          console.log(`   kaynak: ${url}`);
-          break;
+        const found = extractPackages(html);
+        if (found.length) {
+          perUrl.push(found);
+          console.log(`   kaynak: ${url} (${found.length} kayıt)`);
+        } else {
+          lastError = "kayıt çıkarılamadı";
         }
-        lastError = "kayıt çıkarılamadı";
       } catch (e) {
         lastError = (e as Error).message;
       }
     }
+    const scraped = mergeScraped(perUrl);
 
     const rows = (await db
       .select()
@@ -104,7 +114,7 @@ async function scrapeSource(src: Source): Promise<ScrapeSummary> {
         found: scraped.length,
         changed: 0,
         skipped: 0,
-        error: sane.reason,
+        error: `${sane.reason}${lastError ? ` (${lastError})` : ""}`,
       };
     }
 
@@ -126,6 +136,15 @@ async function scrapeSource(src: Source): Promise<ScrapeSummary> {
             updatedAt: new Date(),
           })
           .where(eq(packages.id, step.id));
+        await recordPrice({
+          table: "packages",
+          itemId: step.id,
+          operatorSlug: src.operatorSlug,
+          name: rows.find((r) => r.id === step.id)?.name ?? "",
+          price: step.newPrice,
+          previousPrice: step.oldPrice,
+          source: "scraper",
+        });
         changed++;
         console.log(`   💰 [${step.id}] ${step.oldPrice} ₺ → ${step.newPrice} ₺ (${direction})`);
       } else if (step.kind === "unchanged") {
@@ -163,6 +182,50 @@ async function scrapeSource(src: Source): Promise<ScrapeSummary> {
   }
 }
 
+/**
+ * Tur sonucunu saklar ve başarısız turu TEK satırla duyurur. Tur, otomatik
+ * kaynaklardan en az biri başarıyla tarandıysa başarılıdır. Hata fırlatmaz.
+ */
+async function saveRoundState(summaries: ScrapeSummary[]): Promise<void> {
+  const auto = summaries.filter((s) => s.status !== "manual");
+  if (!auto.length) return;
+  const ok = auto.some((s) => s.status === "success");
+  const errors = auto.filter((s) => s.status === "error").map((s) => `${s.operator}: ${s.error ?? "hata"}`);
+
+  let prev: Partial<RoundState> = {};
+  try {
+    const [row] = await db.select().from(settings).where(eq(settings.key, ROUND_STATE_KEY));
+    prev = row ? JSON.parse(row.value) : {};
+  } catch {
+    /* tablo yok / bozuk değer — sıfırdan say */
+  }
+
+  const now = new Date().toISOString();
+  const state: RoundState = {
+    consecutiveFailures: ok ? 0 : Number(prev.consecutiveFailures ?? 0) + 1,
+    lastRunAt: now,
+    lastSuccessAt: ok ? now : (prev.lastSuccessAt ?? null),
+    lastError: ok ? null : errors.join("; ").slice(0, 500),
+  };
+
+  if (!ok) {
+    console.error(
+      `[scraper] TUR BAŞARISIZ (art arda ${state.consecutiveFailures}): hiçbir operatör sayfası taranamadı — ` +
+        `${state.lastError || "neden bilinmiyor"}. Fiyatlar değiştirilmedi; güncellik elle doğrulamaya bağlı (docs/fiyat-guncelleme.md).`
+    );
+  }
+
+  try {
+    const value = JSON.stringify(state);
+    await db
+      .insert(settings)
+      .values({ key: ROUND_STATE_KEY, value })
+      .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
+  } catch (err) {
+    console.warn("[scraper] tur özeti saklanamadı:", (err as Error).message);
+  }
+}
+
 export async function runScraper(): Promise<ScrapeSummary[]> {
   console.log("=".repeat(52));
   console.log(`🚀 Fiyat tarayıcı: ${new Date().toLocaleString("tr-TR")}`);
@@ -172,6 +235,8 @@ export async function runScraper(): Promise<ScrapeSummary[]> {
   for (const src of SOURCES) {
     summaries.push(await scrapeSource(src));
   }
+
+  await saveRoundState(summaries);
 
   const totalChanged = summaries.reduce((a, s) => a + s.changed, 0);
   const totalSkipped = summaries.reduce((a, s) => a + s.skipped, 0);

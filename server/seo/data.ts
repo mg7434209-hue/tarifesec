@@ -5,8 +5,8 @@
 import { db } from "../../drizzle/db";
 import { packages, mobileTariffs, blogPosts } from "../../drizzle/schema";
 import { eq, asc, desc } from "drizzle-orm";
-import { memoize } from "./util";
 import { LANDINGS, filterPackages, filterMobile, type Landing } from "../../shared/landings";
+import { applyCampaignRules } from "../../shared/campaign";
 
 const TTL = 5 * 60 * 1000;
 
@@ -14,41 +14,73 @@ export type Pkg = typeof packages.$inferSelect;
 export type Mobile = typeof mobileTariffs.$inferSelect;
 export type Post = typeof blogPosts.$inferSelect;
 
-export const getPackages = memoize<Pkg[]>(async () => {
-  try {
-    return await db
-      .select()
-      .from(packages)
-      .where(eq(packages.isActive, true))
-      .orderBy(asc(packages.priceMonthly));
-  } catch {
-    return [];
-  }
-}, TTL);
+/**
+ * Liste önbelleği — util.ts memoize'ın hatayı da saklayan sürümünün yerine.
+ *
+ * Eskiden sorgu `catch { return [] }` ile sarılıydı ve BOŞ sonuç 5 dakika
+ * önbellekte kalıyordu: açılıştaki tek bir veritabanı hatası (ör. tablo
+ * henüz oluşmamış) 5 dakika boyunca boş sayfa + boş sitemap demekti.
+ * Artık yalnız BAŞARILI sonuç saklanır; hatada varsa son iyi değer, yoksa
+ * boş liste döner ve bir sonraki istek yeniden dener. Eşzamanlı istekler tek
+ * sorguyu paylaşır (inflight), hata hâlinde de DB'ye yüklenilmez.
+ */
+function cachedList<T>(label: string, fn: () => Promise<T[]>, ttlMs: number) {
+  let value: T[] | null = null;
+  let expires = 0;
+  let inflight: Promise<T[]> | null = null;
 
-export const getMobile = memoize<Mobile[]>(async () => {
-  try {
-    return await db
-      .select()
-      .from(mobileTariffs)
-      .where(eq(mobileTariffs.isActive, true))
-      .orderBy(asc(mobileTariffs.priceMonthly));
-  } catch {
-    return [];
-  }
-}, TTL);
+  return async (): Promise<T[]> => {
+    if (value !== null && Date.now() < expires) return value;
+    if (inflight) return inflight;
 
-export const getPosts = memoize<Post[]>(async () => {
-  try {
-    return await db
-      .select()
-      .from(blogPosts)
-      .where(eq(blogPosts.isPublished, true))
-      .orderBy(desc(blogPosts.createdAt));
-  } catch {
-    return [];
-  }
-}, TTL);
+    inflight = fn()
+      .then((v) => {
+        value = v;
+        expires = Date.now() + ttlMs;
+        return v;
+      })
+      .catch((err) => {
+        console.warn(`[seo] ${label} okunamadı (önbelleğe alınmadı):`, (err as Error).message.split("\n")[0]);
+        return value ?? [];
+      })
+      .finally(() => {
+        inflight = null;
+      });
+
+    return inflight;
+  };
+}
+
+// Kampanya kuralları okuma anında uygulanır (shared/campaign.ts): açık bitişi
+// geçmiş satır gizlenir, süresi geçmiş kampanya cümlesi features'tan çıkar.
+// /api/packages ve /api/mobile ile AYNI kural — bot ve kullanıcı aynı listeyi görür.
+export const getPackages = cachedList<Pkg>(
+  "paketler",
+  async () =>
+    applyCampaignRules(
+      await db.select().from(packages).where(eq(packages.isActive, true)).orderBy(asc(packages.priceMonthly))
+    ),
+  TTL
+);
+
+export const getMobile = cachedList<Mobile>(
+  "mobil tarifeler",
+  async () =>
+    applyCampaignRules(
+      await db
+        .select()
+        .from(mobileTariffs)
+        .where(eq(mobileTariffs.isActive, true))
+        .orderBy(asc(mobileTariffs.priceMonthly))
+    ),
+  TTL
+);
+
+export const getPosts = cachedList<Post>(
+  "rehber yazıları",
+  () => db.select().from(blogPosts).where(eq(blogPosts.isPublished, true)).orderBy(desc(blogPosts.createdAt)),
+  TTL
+);
 
 export async function getPostBySlug(slug: string): Promise<Post | null> {
   try {

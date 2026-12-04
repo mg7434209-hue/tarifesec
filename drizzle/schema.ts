@@ -23,6 +23,19 @@ export const packages = pgTable("packages", {
   priceChanged: boolean("price_changed").default(false),
   priceChangeDirection: varchar("price_change_direction", { length: 4 }).default("none"), // up | down | none
   lastScrapedAt: timestamp("last_scraped_at"),
+  /**
+   * Fiyatın resmi kaynaktan EN SON doğrulandığı gün (3 günlük rutin,
+   * drizzle/data-updates.ts `verifiedAt`). "Son kontrol" etiketi bunu okur;
+   * updatedAt'ten bağımsızdır (sitemap lastmod şişmesin).
+   * Kolon server/bootstrap.ts ensureCoreTables'ta eklenir.
+   */
+  lastVerifiedAt: timestamp("last_verified_at"),
+  /**
+   * Kampanya fiyatının AÇIKÇA bilinen bitişi (bitiş günü dahil, İstanbul gün
+   * sonu). Doluysa ve geçmişse satır listelerden okuma anında gizlenir
+   * (shared/campaign.ts). Boşsa yalnız features içindeki kampanya cümlesi süzülür.
+   */
+  campaignEndsAt: timestamp("campaign_ends_at"),
   affiliateUrl: varchar("affiliate_url", { length: 500 }),
   officialUrl: varchar("official_url", { length: 500 }),
   isActive: boolean("is_active").default(true).notNull(),
@@ -49,6 +62,19 @@ export const mobileTariffs = pgTable("mobile_tariffs", {
   priceChanged: boolean("price_changed").default(false),
   priceChangeDirection: varchar("price_change_direction", { length: 4 }).default("none"),
   lastScrapedAt: timestamp("last_scraped_at"),
+  /**
+   * Fiyatın resmi kaynaktan EN SON doğrulandığı gün (3 günlük rutin,
+   * drizzle/data-updates.ts `verifiedAt`). "Son kontrol" etiketi bunu okur;
+   * updatedAt'ten bağımsızdır (sitemap lastmod şişmesin).
+   * Kolon server/bootstrap.ts ensureCoreTables'ta eklenir.
+   */
+  lastVerifiedAt: timestamp("last_verified_at"),
+  /**
+   * Kampanya fiyatının AÇIKÇA bilinen bitişi (bitiş günü dahil, İstanbul gün
+   * sonu). Doluysa ve geçmişse satır listelerden okuma anında gizlenir
+   * (shared/campaign.ts). Boşsa yalnız features içindeki kampanya cümlesi süzülür.
+   */
+  campaignEndsAt: timestamp("campaign_ends_at"),
   affiliateUrl: varchar("affiliate_url", { length: 500 }),
   officialUrl: varchar("official_url", { length: 500 }),
   isActive: boolean("is_active").default(true).notNull(),
@@ -125,6 +151,23 @@ export const scrapeLog = pgTable("scrape_log", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+/**
+ * Fiyat geçmişi — her fiyat değişimi bir satır (yalnız eklenir, silinmez).
+ * Tablo server/bootstrap.ts ensureCoreTables'ta oluşturulur; yazan tek yer
+ * server/priceHistory.ts → recordPrice().
+ */
+export const priceHistory = pgTable("price_history", {
+  id: serial("id").primaryKey(),
+  itemTable: text("item_table").notNull(), // packages | mobile
+  itemId: integer("item_id").notNull(),
+  operatorSlug: text("operator_slug").notNull(),
+  name: text("name").notNull(),
+  price: integer("price").notNull(),
+  previousPrice: integer("previous_price"),
+  source: text("source").notNull(), // scraper | data-update | admin | baslangic
+  changedAt: timestamp("changed_at").defaultNow().notNull(),
+});
+
 export type Package = typeof packages.$inferSelect;
 export type InsertPackage = typeof packages.$inferInsert;
 export type MobileTariff = typeof mobileTariffs.$inferSelect;
@@ -135,3 +178,4 @@ export type ScrapeLog = typeof scrapeLog.$inferSelect;
 export type BlogPost = typeof blogPosts.$inferSelect;
 export type SpeedTest = typeof speedTests.$inferSelect;
 export type VisitDay = typeof visitDays.$inferSelect;
+export type PriceHistoryRow = typeof priceHistory.$inferSelect;

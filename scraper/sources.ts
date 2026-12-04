@@ -9,7 +9,7 @@
 export type Source = {
   operatorSlug: string;
   label: string;
-  /** Sırayla denenir; ilki başarısız olursa diğerine geçilir. */
+  /** HEPSİ gezilir; kayıtlar birleştirilir (çelişen hız atlanır — parse.ts mergeScraped). */
   urls: string[];
   /** true → otomatik taranmaz, admin panelinde "elle güncelle" olarak görünür */
   manual?: boolean;
@@ -40,8 +40,10 @@ export const SOURCES: Source[] = [
     operatorSlug: "turk-telekom",
     label: "Türk Telekom",
     urls: [
-      "https://www.turktelekom.com.tr/ev-interneti/fiber-internet",
-      "https://www.turktelekom.com.tr/ev-interneti/kampanyalar",
+      // Resmi bireysel sayfalar — drizzle/seed-data.ts officialUrl ile AYNI
+      // (eski www.turktelekom.com.tr/ev-interneti/… adresleri yanlıştı)
+      "https://bireysel.turktelekom.com.tr/evde-internet/yeni-musteri-kampanyalari/onlineda-12-ay-avantaj-kampanyasi-100-mbps",
+      "https://bireysel.turktelekom.com.tr/evde-internet/yeni-musteri-kampanyalari/onlineda-12-ay-avantaj-kampanyasi-500-mbps",
     ],
   },
   { operatorSlug: "turkcell", label: "Turkcell", urls: [], manual: true },
@@ -53,3 +55,15 @@ export const USER_AGENT =
 
 /** Tek bir isteğin azami süresi */
 export const FETCH_TIMEOUT_MS = 20_000;
+/** Aynı operatöre art arda isteklerin arasındaki bekleme (nazik tarama) */
+export const FETCH_GAP_MS = 1_500;
+
+/** Tur özeti — settings anahtarı (scraper/index.ts yazar, server/health.ts okur) */
+export const ROUND_STATE_KEY = "scrape_round_state";
+export type RoundState = {
+  /** Art arda kaç turda HİÇBİR operatör başarıyla taranamadı */
+  consecutiveFailures: number;
+  lastRunAt: string;
+  lastSuccessAt: string | null;
+  lastError: string | null;
+};

@@ -226,12 +226,12 @@ export const LANDINGS: Landing[] = [
     path: "/internet/en-ucuz",
     kind: "internet",
     label: "En Ucuz Ev İnterneti",
-    title: `En Ucuz Ev İnterneti ${YIL} — Aylık Fiyata Göre İlk 10`,
+    title: `En Ucuz Ev İnterneti ${YIL} — Aylık Fiyata Göre Sıralı Liste`,
     description:
       "Aylık ücrete göre sıralanmış en ucuz ev interneti paketleri: hız, taahhüt ve modem koşullarıyla birlikte. Fiyatlar düzenli olarak güncellenir.",
     h1: `En Ucuz Ev İnterneti Paketleri (${YIL})`,
     intro: [
-      "Bu liste tüm operatörlerin ev interneti paketlerini aylık ücrete göre sıralar ve en uygun 10 paketi gösterir. Sıralama ücret karşılığı değiştirilmez.",
+      "Bu liste tüm operatörlerin ev interneti paketlerini aylık ücrete göre sıralar ve en uygun fiyatlı paketleri gösterir. Sıralama ücret karşılığı değiştirilmez.",
       "En düşük aylık ücret her zaman en düşük toplam maliyet anlamına gelmez: taahhüt süresi, kurulum bedeli ve modem koşullarını da hesaba katın. Adresinizde fiber yoksa listedeki fiber paketler kurulamaz.",
     ],
     filter: { limit: 10 },

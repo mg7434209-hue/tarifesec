@@ -6,6 +6,8 @@
  * Buradaki yöntem anlatımı, docs/fiyat-guncelleme.md'deki gerçek süreçle
  * AYNI olmalıdır — süreç değişirse burası da değişir.
  */
+import { CHECK_FREQUENCY_TEXT } from "./freshness";
+
 export const ABOUT_INTRO =
   "Türkiye'deki ev interneti ve mobil hat tarifelerini tek sayfada karşılaştırmanızı sağlayan bağımsız bir platformdur. Amacımız, onlarca operatör sayfası arasında gezinmek zorunda kalmadan size uygun paketi görebilmenizdir.";
 
@@ -18,7 +20,8 @@ export const ABOUT_SECTIONS: { key: "scale" | "refresh" | "check" | "mail" | "sh
   {
     key: "refresh",
     title: "Veriler nasıl güncelleniyor?",
-    text: "Tüm paket ve tarife fiyatları 3 günde bir operatörlerin resmi sayfalarından yeniden kontrol edilir. Superonline, Türk Telekom ve TurkNet sayfaları ayrıca 12 saatte bir otomatik taranır. Her paketin yanında son kontrol tarihi yazar.",
+    // TEK kaynak: shared/freshness.ts (SSS ve llms.txt ile aynı cümle)
+    text: CHECK_FREQUENCY_TEXT,
   },
   {
     key: "check",
