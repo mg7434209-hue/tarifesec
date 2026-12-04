@@ -43,13 +43,21 @@ router.get("/price-changes", async (_req, res) => {
 router.post("/confirm-price/:table/:id", async (req, res) => {
   try {
     const { table, id } = req.params;
+    // Bilinmeyen tablo adı sessizce "packages" sayılmaz (yanlış satır onaylanmasın)
+    if (table !== "packages" && table !== "mobile") {
+      return res.status(400).json({ error: 'Geçersiz tablo: "packages" ya da "mobile" olmalı' });
+    }
+    const rowId = Number(id);
+    if (!Number.isInteger(rowId) || rowId <= 0) return res.status(400).json({ error: "Geçersiz id" });
     const tbl = table === "mobile" ? mobileTariffs : packages;
 
     await db.update(tbl).set({
       priceChanged: false,
       previousPrice: null,
       priceChangeDirection: "none",
-    }).where(eq(tbl.id, Number(id)));
+      // Fiyat onayı gerçek bir doğrulamadır → "Son kontrol" (shared/freshness.ts)
+      lastVerifiedAt: new Date(),
+    }).where(eq(tbl.id, rowId));
 
     // Rozet SSR ve API önbelleğinde 5 dk kalmasın
     invalidateData();
@@ -76,6 +84,9 @@ router.put("/package/:id", async (req, res) => {
     }
 
     clean.updatedAt = new Date();
+    // "Son kontrol" yalnız fiyat GERÇEKTEN değiştiyse ilerler (shared/freshness.ts);
+    // aynı fiyat ya da fiyat dışı düzenleme (isFeatured, ad…) tarihi bugüne çekmez.
+    if (clean.priceChangeDirection) clean.lastVerifiedAt = new Date();
     const result = await db.update(packages).set(clean)
       .where(eq(packages.id, Number(req.params.id))).returning();
     // Fiyat gerçekten değiştiyse geçmişe yaz (previousPrice yukarıda dolduruldu)
@@ -112,6 +123,9 @@ router.put("/mobile/:id", async (req, res) => {
     }
 
     clean.updatedAt = new Date();
+    // "Son kontrol" yalnız fiyat GERÇEKTEN değiştiyse ilerler (shared/freshness.ts);
+    // aynı fiyat ya da fiyat dışı düzenleme (isFeatured, ad…) tarihi bugüne çekmez.
+    if (clean.priceChangeDirection) clean.lastVerifiedAt = new Date();
     const result = await db.update(mobileTariffs).set(clean)
       .where(eq(mobileTariffs.id, Number(req.params.id))).returning();
     if (result[0] && clean.priceChangeDirection) {

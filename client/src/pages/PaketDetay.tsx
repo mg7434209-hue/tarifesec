@@ -9,7 +9,7 @@ import {
   type Fact, type PageLink, type PkgRow, type PriceEvent,
 } from "@shared/pages";
 import { fetchItemHistory, fetchLiveHistory } from "@/lib/api";
-import { useSeo, mevcutBaslik } from "@/lib/hooks";
+import { useSeo } from "@/lib/hooks";
 import VeriHatasi from "@/components/VeriHatasi";
 import { useAllPackages, useLiveLandings } from "@/lib/landing";
 import HouseAd from "@/components/HouseAd";
@@ -234,8 +234,6 @@ export const Yukleniyor = () => (
 export const YuklenemediMesaji = () => (
   <div className="max-w-4xl mx-auto px-4 py-16"><VeriHatasi /></div>
 );
-
-export { mevcutBaslik };
 
 // ── Sayfa ────────────────────────────────────────────────────────────────────
 

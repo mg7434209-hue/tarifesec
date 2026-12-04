@@ -1,12 +1,18 @@
 /**
  * Fiyatın GERÇEKTEN ne zaman kontrol edildiği — sunucu ve istemci aynı kural.
  *
- * - Doğrulama tarihi (3 günlük rutin → last_verified_at) ve otomatik tarama
- *   tarihi (last_scraped_at) varsa İKİSİNDEN YENİ OLANI.
- * - İkisi de yoksa: satır oluşturulduktan SONRA güncellenmişse (admin
- *   düzeltmesi ya da drizzle/data-updates.ts) güncelleme tarihi.
- * - Hiç dokunulmamış başlangıç verisi → null: "doğrulanmayı bekliyor".
- *   Kurulum tarihini "son kontrol" diye göstermek yanıltıcı olurdu.
+ * - Doğrulama tarihi (last_verified_at) ve otomatik tarama tarihi
+ *   (last_scraped_at) varsa İKİSİNDEN YENİ OLANI.
+ * - İkisi de yoksa → null: "doğrulanmayı bekliyor".
+ *
+ * updatedAt KULLANILMAZ: ad/özellik/öne çıkarma gibi fiyatla ilgisiz bir
+ * düzenleme (ya da aynı fiyatla PUT) "Son kontrol"ü bugüne çekerdi.
+ * last_verified_at'i yazan yerler (hepsi GERÇEK doğrulama):
+ *   - 3 günlük rutin: drizzle/data-updates.ts `verifiedAt` / `verify` kaydı
+ *   - fiyatı DEĞİŞTİREN yazımlar: admin PUT uçları, data-updates fiyat kaydı
+ *   - admin fiyat onayı (POST /api/admin/confirm-price)
+ * Eski kuralla (updatedAt yedeği) tarih gösteren satırlar açılışta BİR KEZ
+ * last_verified_at'e taşınır (server/bootstrap.ts → backfillCheckedAt).
  */
 
 /** Fiyat doğrulama rutininin aralığı (gün) — metinler bu sabitten üretilir. */
@@ -42,11 +48,7 @@ const ms = (d: Date | string | null | undefined): number => {
 
 export function checkedAt(r: Row): Date | null {
   const checked = Math.max(ms(r.lastScrapedAt), ms(r.lastVerifiedAt));
-  if (checked) return new Date(checked);
-  const up = ms(r.updatedAt);
-  const cr = ms(r.createdAt);
-  // Ekleme ile aynı işlemde yazılan zaman damgaları milisaniye farkı taşıyabilir
-  return up && up - cr > 60_000 ? new Date(up) : null;
+  return checked ? new Date(checked) : null;
 }
 
 export const UNVERIFIED_TEXT = "Fiyat henüz doğrulanmadı — başvuru öncesi operatör sitesinden kontrol edin";
@@ -55,6 +57,33 @@ export function checkedLabel(r: Row): string {
   const d = checkedAt(r);
   // Gün, sunucu (UTC) ve tarayıcıda aynı çıksın diye Türkiye saatine sabitlenir
   return d ? `Son kontrol: ${d.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}` : UNVERIFIED_TEXT;
+}
+
+/**
+ * Liste sayfalarının tazelik cümlesi — TEK KAYNAK (SSR content.ts freshnessLine
+ * = istemci <Tazelik>). `rows` sayfanın TAM listesidir (süzgeçten bağımsız).
+ * Hiçbir satır doğrulanmamışsa null (cümle basılmaz; kartlar zaten söyler).
+ * Veri eskiyse bunu gizlemiyoruz — kullanıcı yanlış fiyatla başvurmasın.
+ */
+export function freshnessInfo(rows: Row[], now: number = Date.now()): { text: string; stale: boolean } | null {
+  let newest = 0;
+  for (const r of rows) newest = Math.max(newest, checkedAt(r)?.getTime() ?? 0);
+  if (!newest) return null;
+  const gun = Math.floor((now - newest) / 864e5);
+  const tarih = new Date(newest).toLocaleDateString("tr-TR", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul",
+  });
+  return gun > STALE_AFTER_DAYS
+    ? {
+        stale: true,
+        text:
+          `Fiyatlar son olarak ${tarih} tarihinde (${gun} gün önce) kontrol edildi. ` +
+          "Başvuru öncesi güncel fiyatı operatörün resmi sayfasından doğrulayın.",
+      }
+    : {
+        stale: false,
+        text: `Fiyatlar son olarak ${tarih} tarihinde kontrol edildi. Kesin fiyat için operatörün resmi sayfasını ziyaret edin.`,
+      };
 }
 
 /**

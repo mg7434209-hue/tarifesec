@@ -13,7 +13,7 @@ import { houseAdBlock } from "../content";
 import { LANDINGS, filterPackages, filterMobile } from "../../../shared/landings";
 import { campaignEndOf } from "../../../shared/campaign";
 import {
-  COST_NOTE, YEAR_NOTE, OFFICIAL_REL, checkedLabel, commitmentCost, featuresOf, findByPath, fullName,
+  COST_NOTE, YEAR_NOTE, OFFICIAL_REL, checkedLabel, commitmentCost, featuresOf, findByPath,
   historyStartText, mobileFacts, mobileIntro, mobileLine, mobileMeta, mobileDisplayName, mobileRelated, officialLink, pathIndex, pkgDisplayName,
   pkgFacts, pkgIntro, pkgLine, pkgMeta, pkgRelated, similarMobile, similarPackages, typeLabel,
   type PriceEvent,

@@ -16,7 +16,8 @@ export default function Sss({ items, title = "Sık Sorulan Sorular" }: { items: 
       <dl className="divide-y divide-gray-200 border border-gray-200 rounded-xl bg-white">
         {items.map((f) => (
           <div key={f.q} className="p-5">
-            <dt className="font-semibold text-gray-900 mb-1.5">{f.q}</dt>
+            {/* Soru H3'tür — SSR (content.ts faqBlock, tools.ts) ile AYNI seviye: H2 → H3 */}
+            <dt className="mb-1.5"><h3 className="font-semibold text-gray-900">{f.q}</h3></dt>
             <dd className="text-sm text-gray-600 leading-relaxed">{f.a}</dd>
           </div>
         ))}

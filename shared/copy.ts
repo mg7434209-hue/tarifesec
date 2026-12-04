@@ -113,8 +113,61 @@ export const HOME = {
   intro:
     "tarifesec.net.tr, ev interneti paketlerini ve mobil hat tarifelerini bağımsız olarak karşılaştıran ücretsiz bir platformdur. " +
     `Sıralama ücret karşılığı değiştirilmez. ${LINKS_NOTE}`,
+  /** Giriş bandı: rozet, iki düğme ve güven satırı — SSR aynı metinleri aynı sırada basar */
+  badge: "Bağımsız Karşılaştırma Platformu",
+  cta: [
+    { href: "/paket-karsilastir", label: "Paketi Karşılaştır" },
+    { href: "/mobil-tarifeler", label: "Mobil Tarife Bul" },
+  ],
+  chips: ["Tarafsız Karşılaştırma", "Ücretsiz Araçlar"],
   featuredTitle: "En uygun fiyatlı paketler",
-  /** "Neden tarifesec.net.tr?" bandı (yalnız istemci; SSR'da karşılığı giriş cümlesidir) */
+  /** Reklam alanının üstündeki başlık (reklam varken) */
+  adTitle: "İlginizi çekebilir",
+  /**
+   * Hız testi kartı (istemci: HizTestiKart; SSR: aynı başlık + uyarı + bağlantı).
+   * Ölçümün kendisi etkileşimlidir, yalnız istemcide çalışır.
+   */
+  speed: {
+    title: "İnternet Hız Testi",
+    tag: "ücretsiz · üyeliksiz",
+    note: "Test yaklaşık 15 saniye sürer ve veri kullanır; mobil veride dikkatli olun.",
+    href: "/hiz-testi",
+    linkText: "Ayrıntılı test ve sonuç karşılaştırması",
+  },
+  /** "Ne yapabilirsiniz?" — dört kutu; SSR ve istemci AYNI başlık, metin, bağlantı ve sıra */
+  featuresTitle: "Ne yapabilirsiniz?",
+  features: [
+    {
+      key: "paket",
+      title: "Paket Karşılaştırma",
+      desc: "Ev interneti paketlerini hıza ve fiyata göre filtrele, yan yana karşılaştır.",
+      href: "/paket-karsilastir",
+      cta: "Paketi Bul",
+    },
+    {
+      key: "mobil",
+      title: "Mobil Tarifeler",
+      desc: "Mobil hat tarifelerini GB, dakika ve aylık ücrete göre karşılaştır.",
+      href: "/mobil-tarifeler",
+      cta: "Tarifeyi Seç",
+    },
+    {
+      key: "hiz",
+      title: "Hız Testi",
+      desc: "İndirme, yükleme ve ping değerlerini ücretsiz ölç.",
+      href: "/hiz-testi",
+      cta: "Hızı Test Et",
+    },
+    {
+      key: "rehber",
+      title: "Rehber",
+      desc: "Taahhüt, altyapı ve paket seçimi üzerine bağımsız rehber yazıları.",
+      href: "/blog",
+      cta: "Rehberi Oku",
+    },
+  ],
+  /** "Neden tarifesec.net.tr?" bandı — SSR ve istemci aynı başlık ve metin */
+  whyTitle: "Neden tarifesec.net.tr?",
   why:
     `Sıralama ücret karşılığı değiştirilmez. ${LINKS_NOTE} ` +
     "Karşılaştırmalar operatörlerin resmi sitelerindeki fiyatlara dayanır.",
@@ -125,6 +178,9 @@ export const HOME = {
 } as const;
 
 export const HOME_H1 = `${HOME.h1a} ${HOME.h1b}`;
+
+/** Güven satırındaki operatör sayısı ("5 Operatör") — veri yokken "" */
+export const homeOperatorChip = (n: number) => (n > 0 ? `${n} Operatör` : "");
 
 /** "Şu anda N ev interneti paketi listeleniyor. …" — veri yoksa "" */
 export function homePackagesText(pkgs: PkgLike[]): string {
@@ -165,6 +221,35 @@ export function packagesSummaryText(pkgs: PkgLike[]): string {
     `Fiyat aralığı ${tl(s.minPrice)} – ${tl(s.maxPrice)}${s.maxSpeed > 0 ? `, en yüksek hız ${s.maxSpeed} Mbps` : ""}.`
   );
 }
+
+/**
+ * "Paket seçerken nelere dikkat etmeli?" — /paket-karsilastir listesinin altı.
+ * SSR (content.ts packagesContent) = istemci (PaketKarsilastirma.tsx).
+ */
+export const PACKAGE_TIPS = {
+  title: "Paket seçerken nelere dikkat etmeli?",
+  intro: "Aylık ücret tek başına yeterli bir ölçüt değildir. Karar verirken şu başlıkları birlikte değerlendirin:",
+  items: [
+    { ad: "Altyapı:", once: "Adresinizde fiber yoksa yüksek hızlı paketler kurulamaz; kablosuz seçenekleri değerlendirin." },
+    { ad: "Taahhüt süresi:", once: "24 ay taahhüt aylık ücreti düşürür, erken çıkışta cayma bedeli doğurur." },
+    { ad: "Taahhütsüz fiyat:", once: "Kısa süreli kullanımda toplam maliyeti hesaplayın." },
+    { ad: "Modem ve kurulum:", once: "Modemin ücretsiz olup olmadığını ve kurulum bedelini kontrol edin." },
+    {
+      ad: "Gerçek hız:",
+      once: "Taahhüt edilen hız üst sınırdır; ",
+      href: "/hiz-testi",
+      metin: "hız testi",
+      sonra: " ile mevcut bağlantınızı ölçebilirsiniz.",
+    },
+  ] as { ad: string; once: string; href?: string; metin?: string; sonra?: string }[],
+} as const;
+
+/** Liste üstündeki sonuç sayısı (süzgeçsiz hâli SSR'da da basılır) */
+export const packagesFoundText = (n: number) => `${n} paket bulundu`;
+export const mobileFoundText = (n: number) => `${n} tarife bulundu`;
+
+/** Liste sayfalarında "özet tablo" bağlantısının öncesindeki metin */
+export const PRICES_LINK_LEAD = "Operatöre ve hız kademesine göre özet tablo: ";
 
 /** Liste sırası — API (routes/packages.ts) ve istemci süzgeci AYNI işlevi kullanır; eşitlikte id */
 export function sortPackages<T extends { id: number; priceMonthly: number; downloadSpeed: number }>(rows: T[], sort: string): T[] {
@@ -273,6 +358,23 @@ export const HIZ = {
     href: "/paket-karsilastir",
     metin: "ev interneti paketlerini karşılaştırabilirsiniz",
     sonra: ".",
+  },
+} as const;
+
+// ── İletişim ─────────────────────────────────────────────────────────────────
+
+/** /iletisim — SSR (content.ts contactContent) = istemci (Iletisim.tsx) */
+export const CONTACT = {
+  h1: "İletişim",
+  intro: "Soru, öneri veya kişisel verilerinizle ilgili taleplerinizi bize iletebilirsiniz.",
+  emailLabel: "E-posta",
+  kvkk: {
+    once:
+      "Kişisel verilerinizin silinmesini veya düzeltilmesini talep etmek için yukarıdaki e-posta adresine yazmanız yeterlidir. " +
+      "Talebiniz en geç 30 gün içinde sonuçlandırılır. Ayrıntılar ",
+    href: "/kvkk",
+    metin: "KVKK Aydınlatma Metni",
+    sonra: "'ndedir.",
   },
 } as const;
 

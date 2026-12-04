@@ -9,7 +9,7 @@ import { fetchOperatorHistory } from "@/lib/api";
 import { useSeo } from "@/lib/hooks";
 import { useAllMobile, useAllPackages } from "@/lib/landing";
 import NotFound from "./NotFound";
-import { GecmisTablosu, H2, IlgiliSayfalar, Konum, Not, Reklamlar, Yukleniyor, YuklenemediMesaji, ic, mevcutBaslik } from "./PaketDetay";
+import { GecmisTablosu, H2, IlgiliSayfalar, Konum, Not, Reklamlar, Yukleniyor, YuklenemediMesaji, ic } from "./PaketDetay";
 
 /**
  * /fiyat-gecmisi/{operatör} — kayıtlı fiyat olayları.

@@ -107,7 +107,8 @@ router.put("/:id", requireAdmin, async (req, res) => {
         ? await db.select().from(packages).where(eq(packages.id, Number(req.params.id)))
         : [];
     const change = before ? priceChangeFields(before.priceMonthly, clean.priceMonthly) : null;
-    if (change) Object.assign(clean, change);
+    // Fiyat gerçekten değiştiyse "Son kontrol" de ilerler; aksi hâlde dokunulmaz (shared/freshness.ts)
+    if (change) Object.assign(clean, change, { lastVerifiedAt: new Date() });
     const result = await db
       .update(packages)
       .set(clean)

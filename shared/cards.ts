@@ -57,3 +57,45 @@ export function mobileCardFacts(t: MobileCard): string[] {
 
 /** Kartın özellik listesi (features sütunu; bozuk JSON → boş) */
 export const cardFeatures = (row: { features?: string | null }): string[] => featuresOf(row.features);
+
+type PriceChangeRow = {
+  priceMonthly: number;
+  previousPrice?: number | null;
+  priceChanged?: boolean | null;
+  priceChangeDirection?: string | null;
+};
+
+/** Fiyatı yeni değişmiş kartın altındaki uyarı (SSR = istemci) */
+export const PRICE_CHANGE_NOTE = "Güncel fiyat için operatör sitesini ziyaret edin";
+
+/**
+ * Onaylanmamış fiyat değişimi (priceChanged) — paket ve mobil kartlarında,
+ * tüm liste / açılış / ana sayfa kartlarında SSR ve istemci AYNI metni basar:
+ * rozet ("Fiyat arttı" / "Fiyat düştü") · "önceki fiyat X ₺" · uyarı.
+ * Değişim yoksa null. Yön alanı boşsa önceki fiyattan çıkarılır; o da yoksa
+ * nötr "Fiyat değişti" yazılır (yön uydurulmaz).
+ */
+export function priceChangeInfo(
+  row: PriceChangeRow
+): { direction: "up" | "down" | null; badge: string; previous: string; note: string } | null {
+  if (!row.priceChanged) return null;
+  const prev = Number(row.previousPrice ?? 0);
+  const direction =
+    row.priceChangeDirection === "up" || row.priceChangeDirection === "down"
+      ? row.priceChangeDirection
+      : prev > 0 && prev !== row.priceMonthly
+      ? row.priceMonthly > prev ? "up" : "down"
+      : null;
+  return {
+    direction,
+    badge: direction === "up" ? "Fiyat arttı" : direction === "down" ? "Fiyat düştü" : "Fiyat değişti",
+    previous: prev > 0 ? `önceki fiyat ${tl(prev)}` : "",
+    note: PRICE_CHANGE_NOTE,
+  };
+}
+
+/** Aynı bilginin sıralı metin parçaları (SSR satırı ve testler) */
+export const priceChangeParts = (row: PriceChangeRow): string[] => {
+  const i = priceChangeInfo(row);
+  return i ? [i.badge, i.previous, i.note].filter(Boolean) : [];
+};

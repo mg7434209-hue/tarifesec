@@ -14,7 +14,7 @@ import path from "path";
 import { createHash } from "crypto";
 import fs from "fs";
 import { db } from "../drizzle/db";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { packages, mobileTariffs, blogPosts, settings } from "../drizzle/schema";
 import { DATA_UPDATES, isVerifyUpdate, type SetUpdate, type VerifyUpdate } from "../drizzle/data-updates";
 import { verifiedDate } from "../shared/freshness";
@@ -206,6 +206,33 @@ async function applyVerify(u: VerifyUpdate): Promise<string | null> {
   return null;
 }
 
+/**
+ * "Son kontrol" kuralı değişti (shared/freshness.ts): artık yalnız
+ * last_verified_at / last_scraped_at okunur, updatedAt yedeği YOK. Eski kuralla
+ * tarih gösteren satırlar (doğrulama/tarama tarihi yok, oluşturulduktan sonra
+ * güncellenmiş) BİR KEZ last_verified_at = updated_at olarak taşınır; böylece
+ * canlıdaki etiketler "henüz doğrulanmadı"ya düşmez. Yeni kurulumda eşleşen
+ * satır olmaz. Fiyata, rozete ve updatedAt'e dokunulmaz.
+ */
+async function backfillCheckedAt() {
+  const KEY = "checked_at_backfill_v1";
+  const [done] = await db.select().from(settings).where(eq(settings.key, KEY));
+  if (done) return;
+  for (const table of [packages, mobileTariffs]) {
+    await db
+      .update(table)
+      .set({ lastVerifiedAt: sql`${table.updatedAt}` })
+      .where(
+        and(
+          isNull(table.lastVerifiedAt),
+          isNull(table.lastScrapedAt),
+          sql`${table.updatedAt} - ${table.createdAt} > interval '60 seconds'`
+        )
+      );
+  }
+  await db.insert(settings).values({ key: KEY, value: new Date().toISOString() }).onConflictDoNothing();
+}
+
 /** drizzle/data-updates.ts — kaynaklı fiyat düzeltmeleri, her biri bir kez */
 async function applyDataUpdates() {
   const KEY = "data_updates_applied";
@@ -256,7 +283,14 @@ async function applyDataUpdates() {
           ...rest,
           ...(features ? { features: JSON.stringify(features) } : {}),
           ...campaign,
-          ...(newer(rows[0].lastVerifiedAt) ? { lastVerifiedAt: day } : {}),
+          // "Son kontrol": verifiedAt verildiyse o gün; verilmediyse ve fiyat
+          // değiştiyse uygulama anı (fiyat değişikliği = doğrulama). Fiyatı
+          // değiştirmeyen kayıt tarihi ilerletmez (shared/freshness.ts).
+          ...(newer(rows[0].lastVerifiedAt)
+            ? { lastVerifiedAt: day }
+            : !day && target !== u.expectPrice
+            ? { lastVerifiedAt: new Date() }
+            : {}),
           // Aynı ürünün fiyatı değiştiyse rozet + üstü çizili eski fiyat;
           // başka ürüne geçildiyse (replaces) kıyas gösterilmez.
           previousPrice: changed ? u.expectPrice : null,
@@ -464,6 +498,8 @@ export async function bootstrap(): Promise<void> {
   await step("rehberGuncelleme", refreshSeedPosts);
   // Güncellemelerden ÖNCE: bu açılışta değişecek fiyatın eski hâli de geçmişe girsin
   await step("fiyatGecmisi", seedHistory);
+  // Güncellemelerden ÖNCE: yalnız ESKİ kuralın durumu taşınsın
+  await step("sonKontrolDevri", backfillCheckedAt);
   await step("fiyatGuncellemeleri", applyDataUpdates);
   bootstrapStatus.zaman = new Date().toISOString();
 

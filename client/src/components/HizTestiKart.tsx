@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { Zap, Loader2, RotateCcw, Download, Upload, Activity, ArrowRight } from "lucide-react";
 import SpeedGauge from "@/components/SpeedGauge";
 import { useSpeedTest, hizYorumu, HIZ_YORUM } from "@/lib/useSpeedTest";
+import { HOME } from "@shared/copy";
 
 /**
  * Ana sayfadaki kompakt hız testi.
@@ -33,9 +34,9 @@ export default function HizTestiKart() {
     <div className="bg-white text-gray-900 rounded-2xl shadow-xl p-5 md:p-6 w-full max-w-md mx-auto">
       <div className="flex items-center justify-between mb-2">
         <h2 className="font-bold text-gray-900 flex items-center gap-2">
-          <Zap className="w-4 h-4 text-[#0097a7]" /> İnternet Hız Testi
+          <Zap className="w-4 h-4 text-[#0097a7]" /> {HOME.speed.title}
         </h2>
-        <span className="text-[11px] text-gray-400">ücretsiz · üyeliksiz</span>
+        <span className="text-[11px] text-gray-400">{HOME.speed.tag}</span>
       </div>
 
       <SpeedGauge value={t.gaugeValue} active={t.running} label={t.phase === "upload" ? "Yükleme" : "İndirme"} />
@@ -98,8 +99,9 @@ export default function HizTestiKart() {
       )}
 
       <p className="text-[11px] text-gray-400 text-center mt-3">
-        Test yaklaşık 15 saniye sürer ve veri kullanır; mobil veride dikkatli olun.{" "}
-        <Link href="/hiz-testi" className="text-[#0097a7] underline">Ayrıntılı test ve sonuç karşılaştırması</Link>
+        {/* SSR homeContent ile AYNI uyarı ve bağlantı (shared/copy.ts HOME.speed) */}
+        {HOME.speed.note}{" "}
+        <Link href={HOME.speed.href} className="text-[#0097a7] underline">{HOME.speed.linkText}</Link>
       </p>
     </div>
   );

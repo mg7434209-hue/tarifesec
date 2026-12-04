@@ -1,6 +1,7 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useEffect } from "react";
 import { NOT_FOUND } from "@shared/copy";
+import { useSeo } from "@/lib/hooks";
 
 /**
  * 404 — başlık, H1, metin ve bağlantılar sunucunun bastığı 404 gövdesiyle
@@ -11,8 +12,15 @@ export default function NotFound() {
   // (server/seo/render.ts). Buradaki noindex, SPA İÇİ gezinmeyle (durum kodu
   // olmadan) bu bileşene düşülen durum içindir: önceki sayfanın "index"
   // etiketi kalmasın.
+  //
+  // Başlık, açıklama, og:title/og:description ve canonical + og:url de SSR 404
+  // çıktısıyla AYNI duruma getirilir (render.ts: canonical = istenen adres);
+  // önceki sayfanın canonical'ı/açıklaması 404'te kalmaz. Geri dönüldüğünde
+  // hedef sayfa kendi useSeo'suyla hepsini yeniden yazar.
+  const [path] = useLocation();
+  useSeo({ title: NOT_FOUND.title, description: NOT_FOUND.description, canonicalPath: path });
+
   useEffect(() => {
-    document.title = NOT_FOUND.title;
 
     // Var olan robots etiketini geçici olarak değiştir; ikinci (çelişen)
     // etiket eklemek yerine eskisini geri koyuyoruz.

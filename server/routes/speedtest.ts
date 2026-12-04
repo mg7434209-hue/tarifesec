@@ -14,7 +14,7 @@ import { Router } from "express";
 import crypto from "crypto";
 import { db } from "../../drizzle/db";
 import { speedTests } from "../../drizzle/schema";
-import { desc, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { config } from "../config";
 import { rateLimit } from "../middleware/rateLimit";
 import { bandwidthLimit } from "../middleware/bandwidth";

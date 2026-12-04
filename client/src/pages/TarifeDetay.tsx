@@ -8,7 +8,7 @@ import { useAllMobile } from "@/lib/landing";
 import NotFound from "./NotFound";
 import {
   Benzerler, Bilgiler, Gecmis, H2, IlgiliSayfalar, Konum, Not, Ozellikler, Reklamlar, ResmiKaynak, Yukleniyor,
-  YuklenemediMesaji, mevcutBaslik, useItemHistory, useLiveHistory, useOperatorLanding,
+  YuklenemediMesaji, useItemHistory, useLiveHistory, useOperatorLanding,
 } from "./PaketDetay";
 
 /**

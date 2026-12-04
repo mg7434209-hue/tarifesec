@@ -5,7 +5,7 @@ import { CalendarDays, FileText, Clock, ChevronRight } from "lucide-react";
 import { parsePost, readingMinutes, type Inline } from "@shared/blog-format";
 import { relatedFor } from "@shared/blog-related";
 import { fetchBlogPosts, fetchBlogPost, isNotFound } from "@/lib/api";
-import { useSeo, useRouteSeo, mevcutBaslik } from "@/lib/hooks";
+import { useSeo, useRouteSeo } from "@/lib/hooks";
 import { BLOG, longDate, titleWithSite } from "@shared/copy";
 import VeriHatasi from "@/components/VeriHatasi";
 import NotFound from "./NotFound";

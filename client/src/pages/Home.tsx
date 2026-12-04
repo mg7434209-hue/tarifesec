@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { lazy, Suspense } from "react";
 
 const HizTestiKart = lazy(() => import("@/components/HizTestiKart"));
-import { Zap, Smartphone, BarChart3, ArrowRight, CheckCircle, Shield } from "lucide-react";
+import { Zap, Smartphone, BarChart3, BookOpen, ArrowRight, CheckCircle, Shield } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
 import AdSlot from "@/components/AdSlot";
 import VeriHatasi from "@/components/VeriHatasi";
@@ -11,11 +11,12 @@ import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
 import { useAllPackages, useAllMobile } from "@/lib/landing";
-import { HOME, homeMobileText, homePackagesText, operatorsOf } from "@shared/copy";
+import { HOME, homeMobileText, homeOperatorChip, homePackagesText, operatorsOf } from "@shared/copy";
 import { fullName, homeFeatured, pathIndex, tl } from "@shared/pages";
 import KartBilgileri from "@/components/KartBilgileri";
 import { cardFeatures, pkgCardFacts } from "@shared/cards";
 import { checkedLabel } from "@shared/freshness";
+import { FiyatDegisimi } from "@/components/FiyatBilgisi";
 
 // Operatör şeridi veriden türetilir (yalnız listede paketi/tarifesi olanlar);
 // bu tablo yalnız renk verir.
@@ -27,29 +28,9 @@ const OP_STYLE: Record<string, { color: string; text?: string }> = {
   turknet: { color: "#FF6B00" },
 };
 
-const FEATURES = [
-  {
-    icon: BarChart3,
-    title: "Paket Karşılaştırma",
-    desc: "Ev interneti paketlerini hıza ve fiyata göre filtrele, yan yana karşılaştır.",
-    href: "/paket-karsilastir",
-    cta: "Paketi Bul",
-  },
-  {
-    icon: Smartphone,
-    title: "Mobil Tarifeler",
-    desc: "Mobil hat tarifelerini GB, dakika ve aylık ücrete göre karşılaştır.",
-    href: "/mobil-tarifeler",
-    cta: "Tarifeyi Seç",
-  },
-  {
-    icon: Zap,
-    title: "Hız Testi",
-    desc: "Mevcut bağlantı hızını ölç, ISP performansını gör.",
-    href: "/hiz-testi",
-    cta: "Hızı Test Et",
-  },
-];
+// Kutuların başlığı, metni ve bağlantısı shared/copy.ts HOME.features (SSR ile AYNI);
+// bu tablo yalnız simge verir.
+const FEATURE_ICONS = { paket: BarChart3, mobil: Smartphone, hiz: Zap, rehber: BookOpen } as const;
 
 export default function Home() {
   useRouteSeo("/");
@@ -75,7 +56,7 @@ export default function Home() {
         <div className="text-center lg:text-left">
           <span className="hidden sm:inline-flex items-center gap-1.5 bg-white/10 border border-white/20 rounded-full px-3 py-1 text-xs font-medium mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
-            Bağımsız Karşılaştırma Platformu
+            {HOME.badge}
           </span>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-5 leading-tight">
             {HOME.h1a}{" "}<br />
@@ -86,24 +67,22 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap justify-center lg:justify-start gap-3">
             <Link
-              href="/paket-karsilastir"
+              href={HOME.cta[0].href}
               className="bg-[#0097a7] hover:bg-[#00838f] text-white font-semibold px-6 py-3 rounded-xl transition-colors flex items-center gap-2"
             >
-              Paketi Karşılaştır <ArrowRight className="w-4 h-4" />
+              {HOME.cta[0].label} <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              href="/mobil-tarifeler"
+              href={HOME.cta[1].href}
               className="bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold px-6 py-3 rounded-xl transition-colors"
             >
-              Mobil Tarife Bul
+              {HOME.cta[1].label}
             </Link>
           </div>
           <div className="hidden sm:flex flex-wrap justify-center lg:justify-start gap-5 mt-8 text-sm text-blue-100">
-            {OPERATORS.length > 0 && (
-              <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-green-400" />{OPERATORS.length} Operatör</span>
-            )}
-            <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-green-400" />Tarafsız Karşılaştırma</span>
-            <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-green-400" />Ücretsiz Araçlar</span>
+            {[homeOperatorChip(OPERATORS.length), ...HOME.chips].filter(Boolean).map((c) => (
+              <span key={c} className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-green-400" />{c}</span>
+            ))}
           </div>
         </div>
 
@@ -133,26 +112,32 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Feature cards */}
-      <section className="max-w-5xl mx-auto px-4 py-16 grid grid-cols-1 md:grid-cols-3 gap-6">
-        {FEATURES.map((f) => (
-          <div
-            key={f.title}
-            className="bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-md transition-shadow flex flex-col"
-          >
-            <div className="w-10 h-10 rounded-xl bg-[#e0f7fa] flex items-center justify-center mb-4">
-              <f.icon className="w-5 h-5 text-[#0097a7]" />
-            </div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-2">{f.title}</h2>
-            <p className="text-sm text-gray-500 flex-1 mb-4">{f.desc}</p>
-            <Link
-              href={f.href}
-              className="text-sm font-semibold text-[#0097a7] flex items-center gap-1 hover:gap-2 transition-all"
-            >
-              {f.cta} <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        ))}
+      {/* "Ne yapabilirsiniz?" — SSR homeContent ile AYNI başlık, dört kutu ve sıra (shared/copy.ts) */}
+      <section className="max-w-5xl mx-auto px-4 py-16">
+        <h2 className="text-xl font-bold text-gray-900 mb-6">{HOME.featuresTitle}</h2>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {HOME.features.map((f) => {
+            const Icon = FEATURE_ICONS[f.key];
+            return (
+              <li
+                key={f.key}
+                className="bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-md transition-shadow flex flex-col"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#e0f7fa] flex items-center justify-center mb-4">
+                  <Icon className="w-5 h-5 text-[#0097a7]" />
+                </div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">{f.title}</h3>
+                <p className="text-sm text-gray-500 flex-1 mb-4">{f.desc}</p>
+                <Link
+                  href={f.href}
+                  className="text-sm font-semibold text-[#0097a7] flex items-center gap-1 hover:gap-2 transition-all"
+                >
+                  {f.cta} <ArrowRight className="w-4 h-4" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       {/* API hatası: özet ve liste çizilemedi — sessizce boş bırakma, bildir */}
@@ -178,6 +163,7 @@ export default function Home() {
             {featured.map((p) => (
               <li key={p.id} className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col">
                 <h3 className="font-semibold text-gray-900 mb-1">{fullName(p.operator, p.name)}</h3>
+                <FiyatDegisimi row={p} />
                 <p className="text-sm text-gray-600 mb-2">
                   <strong className="text-gray-900">{tl(p.priceMonthly)}/ay</strong>
                 </p>
@@ -206,7 +192,7 @@ export default function Home() {
       {/* İş ortakları */}
       <section className="max-w-5xl mx-auto px-4 pb-16">
         <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">
-          İlginizi çekebilir
+          {HOME.adTitle}
         </h2>
         <PartnerCard context="genel" placement="icerikArasi" />
         <AdSlot slot="icerik" className="mt-6" />
@@ -219,7 +205,7 @@ export default function Home() {
             <Shield className="w-6 h-6 text-[#0097a7]" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Neden tarifesec.net.tr?</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-1">{HOME.whyTitle}</h2>
             <p className="text-sm text-gray-500">{HOME.why}</p>
           </div>
         </div>

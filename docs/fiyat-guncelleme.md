@@ -8,10 +8,18 @@ bulut ortamından operatör sitelerine çoğu zaman erişemez ve canlıda bugün
 başarılı bir eşleşme yapmamıştır — ona güvenilmez. Durumu `/api/health` → `veri`
 alanında görülür (son doğrulama, art arda başarısız tur, atlanan güncellemeler).
 
-**"Son kontrol" etiketi** her satırın `last_verified_at` değerinden gelir.
-Bu değeri yalnız bu prosedür yazar: fiyat değişsin değişmesin HER TURDA bir
-doğrulama kaydı eklenir (aşağıda 3. adım). Kayıt eklenmezse etiket eskir ve
-`/api/health` 7 gün sonra `bayat: true` der.
+**"Son kontrol" etiketi** her satırın `last_verified_at` değerinden (tarayıcı
+bir eşleşme yaptıysa `last_scraped_at` ile ikisinden yeni olanından) gelir;
+`updated_at` KULLANILMAZ (`shared/freshness.ts`). Rutin dışında bu değeri
+yalnız GERÇEK doğrulama sayılan işlemler yazar: fiyatı değiştiren admin
+güncellemesi, admin panelindeki fiyat onayı ve `verifiedAt`'siz fiyat
+değiştiren `DATA_UPDATES` kaydı (uygulama anı). Aynı fiyatla ya da yalnız
+ad/özellik/öne çıkarma için yapılan düzenleme tarihi İLERLETMEZ. Asıl yol bu
+prosedürdür: fiyat değişsin değişmesin HER TURDA bir doğrulama kaydı eklenir
+(aşağıda 3. adım). Kayıt eklenmezse etiket eskir ve `/api/health` 7 gün sonra
+`bayat: true` der. (Eski kuralla — `updated_at` yedeği — tarih gösteren
+satırlar ilk açılışta bir kez `last_verified_at`'e taşınır:
+`server/bootstrap.ts` → `backfillCheckedAt`.)
 
 ## İlke: emin değilsen yayınlama
 

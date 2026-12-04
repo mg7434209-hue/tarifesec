@@ -10,8 +10,9 @@ import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
 import { checkedLabel } from "@shared/freshness";
+import { FiyatDegisimi, Tazelik } from "@/components/FiyatBilgisi";
 import { OFFICIAL_REL, fullName, officialLink, pathIndex, tl } from "@shared/pages";
-import { MOBILE_H1, contractKinds, mobileIntro, mobileSummaryText, officialLabel, operatorsOf, sortMobile } from "@shared/copy";
+import { MOBILE_H1, contractKinds, mobileFoundText, mobileIntro, mobileSummaryText, officialLabel, operatorsOf, sortMobile } from "@shared/copy";
 import { useAllMobile } from "@/lib/landing";
 import VeriHatasi from "@/components/VeriHatasi";
 
@@ -69,16 +70,17 @@ export default function MobilTarifeler() {
       {/* Filters */}
       <div className="bg-white border border-gray-200 rounded-xl p-4 mb-6 flex flex-wrap gap-3">
         {[
-          { label: "Operatör", value: operator, onChange: setOperator, options: OPERATORS },
-          ...(ikiTur ? [{ label: "Hat Türü", value: isContract, onChange: setIsContract, options: CONTRACT_OPTS }] : []),
-          { label: "Sıralama", value: sort, onChange: setSort, options: [
+          { id: "operator", label: "Operatör", value: operator, onChange: setOperator, options: OPERATORS },
+          ...(ikiTur ? [{ id: "hat-turu", label: "Hat Türü", value: isContract, onChange: setIsContract, options: CONTRACT_OPTS }] : []),
+          { id: "siralama", label: "Sıralama", value: sort, onChange: setSort, options: [
             { value: "price_asc", label: "Ucuzdan Pahalıya" },
             { value: "price_desc", label: "Pahalıdan Ucuza" },
           ]},
         ].map((f) => (
           <div key={f.label} className="flex-1 min-w-[150px]">
-            <label className="text-xs text-gray-500 font-medium block mb-1">{f.label}</label>
+            <label htmlFor={`mf-${f.id}`} className="text-xs text-gray-500 font-medium block mb-1">{f.label}</label>
             <select
+              id={`mf-${f.id}`}
               value={f.value}
               onChange={(e) => f.onChange(e.target.value)}
               className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-[#0097a7]/30"
@@ -93,9 +95,11 @@ export default function MobilTarifeler() {
         <VeriHatasi className="mb-4" />
       ) : (
         <p className="text-sm text-gray-500 mb-4">
-          {isLoading ? "Yükleniyor..." : `${tariffs.length} tarife bulundu`}
+          {isLoading ? "Yükleniyor..." : mobileFoundText(tariffs.length)}
         </p>
       )}
+      {/* SSR ile AYNI cümle, TAM listeden (süzgeçten bağımsız) — shared/freshness.ts */}
+      <Tazelik rows={all} className="mb-4" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {tariffs.map((t: any) => {
@@ -108,6 +112,7 @@ export default function MobilTarifeler() {
               {/* Başlık SSR ile AYNI: operatör + tarife adı (fullName). Renkli şerit yalnız süs. */}
               <span className="block w-8 h-1 rounded-full mb-2" style={{ backgroundColor: bgColor }} aria-hidden="true" />
               <h2 className="font-semibold text-gray-900 mb-1">{fullName(t.operator, t.name)}</h2>
+              <FiyatDegisimi row={t} />
               <div className="flex items-baseline gap-1 mb-3">
                 <span className="text-2xl font-bold text-gray-900">{tl(t.priceMonthly)}</span>
                 <span className="text-xs text-gray-400">/ay</span>

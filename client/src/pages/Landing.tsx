@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import { ExternalLink, Wifi, Phone, ChevronRight } from "lucide-react";
 import { landingByPath, filterPackages, filterMobile, landingSummary } from "@shared/landings";
 import { checkedLabel } from "@shared/freshness";
+import { FiyatDegisimi, Tazelik } from "@/components/FiyatBilgisi";
 import KartBilgileri from "@/components/KartBilgileri";
 import { cardFeatures, mobileCardFacts, pkgCardFacts } from "@shared/cards";
 import { useSeo } from "@/lib/hooks";
@@ -74,7 +75,9 @@ export default function Landing() {
       <div className="max-w-3xl space-y-3 text-gray-600 mb-4">
         {landing.intro.map((p) => <p key={p}>{p}</p>)}
       </div>
-      {summary && <p className="max-w-3xl font-semibold text-gray-900 mb-6">{summary}</p>}
+      {summary && <p className="max-w-3xl font-semibold text-gray-900 mb-3">{summary}</p>}
+      {/* SSR landingContent ile AYNI cümle ve AYNI yer: sayfanın TAM (açılış) listesinden */}
+      <Tazelik rows={rows} className="mb-6" />
 
       {q.isLoading ? (
         <p className="text-sm text-gray-400 py-10">Yükleniyor…</p>
@@ -153,6 +156,7 @@ function PkgCard({ p, detay }: { p: any; detay?: string }) {
   return (
     <li className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow">
       <h2 className="font-semibold text-gray-900 mb-2">{fullName(p.operator, p.name)}</h2>
+      <FiyatDegisimi row={p} />
       <div className="flex items-baseline gap-2 mb-2">
         <span className="text-2xl font-bold text-gray-900">{tl(p.priceMonthly)}</span>
         <span className="text-xs text-gray-400">/ay</span>
@@ -169,6 +173,7 @@ function MobileCard({ t, detay }: { t: any; detay?: string }) {
   return (
     <li className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow">
       <h2 className="font-semibold text-gray-900 mb-2">{fullName(t.operator, t.name)}</h2>
+      <FiyatDegisimi row={t} />
       <div className="flex items-baseline gap-1 mb-3">
         <span className="text-2xl font-bold text-gray-900">{tl(t.priceMonthly)}</span>
         <span className="text-xs text-gray-400">/ay</span>

@@ -20,7 +20,7 @@ export const SITE_INFO = {
   contentUpdatedAt: "2026-09-25",
 
   /** Yasal metinlerin (shared/legal.ts) son güncellenme tarihi */
-  legalUpdatedAt: "2026-12-05",
+  legalUpdatedAt: "2026-12-04",
 } as const;
 
 /**

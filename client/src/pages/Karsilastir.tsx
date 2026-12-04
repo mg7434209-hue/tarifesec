@@ -7,7 +7,7 @@ import {
 import { useSeo } from "@/lib/hooks";
 import { useAllPackages } from "@/lib/landing";
 import NotFound from "./NotFound";
-import { H2, IlgiliSayfalar, Konum, Not, Reklamlar, Tablo, Yukleniyor, YuklenemediMesaji, ic, mevcutBaslik, useLiveHistory } from "./PaketDetay";
+import { H2, IlgiliSayfalar, Konum, Not, Reklamlar, Tablo, Yukleniyor, YuklenemediMesaji, ic, useLiveHistory } from "./PaketDetay";
 
 /**
  * /karsilastir/{a}-vs-{b} — iki operatörün ev interneti karşılaştırması.

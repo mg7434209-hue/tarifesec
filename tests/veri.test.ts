@@ -182,10 +182,15 @@ test("son kontrol = max(lastScrapedAt, lastVerifiedAt)", () => {
   );
 });
 
-test("ikisi de yoksa eski kural: oluşturmadan sonra güncellendiyse updatedAt, değilse null", () => {
+test("ikisi de yoksa null: updatedAt 'son kontrol' sayılmaz (fiyat dışı düzenleme tarihi bugüne çekmez)", () => {
+  // Fiyatı değiştirmeyen PUT (isFeatured, ad…) yalnız updatedAt'i ilerletir
+  const edited = { createdAt: d("2026-09-01T00:00:00Z"), updatedAt: d("2026-10-01T00:00:00Z") };
+  assert.equal(checkedAt(edited), null);
+  assert.equal(checkedLabel(edited), UNVERIFIED_TEXT);
+  // Doğrulanmış satırda sonradan yapılan düzenleme tarihi DEĞİŞTİRMEZ
   assert.equal(
-    checkedAt({ createdAt: d("2026-09-01T00:00:00Z"), updatedAt: d("2026-10-01T00:00:00Z") })?.toISOString(),
-    "2026-10-01T00:00:00.000Z"
+    checkedAt({ ...edited, lastVerifiedAt: d("2026-09-20T09:00:00Z"), updatedAt: d("2026-12-04T10:00:00Z") })?.toISOString(),
+    "2026-09-20T09:00:00.000Z"
   );
   const fresh = { createdAt: d("2026-09-01T00:00:00Z"), updatedAt: d("2026-09-01T00:00:00.500Z") };
   assert.equal(checkedAt(fresh), null);

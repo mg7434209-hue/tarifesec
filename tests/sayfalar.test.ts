@@ -48,7 +48,7 @@ const PKGS = [
   pkg({ id: 3, operator: "Superonline", operatorSlug: "superonline", type: "kablosuz", name: "Superbox 5G Evinde 250 GB",
     downloadSpeed: 0, priceMonthly: 790, dataLimit: "250 GB" }),
   pkg({ id: 4, operator: "Türk Telekom", operatorSlug: "turk-telekom", name: "Fiber 100 Mbps", downloadSpeed: 100, priceMonthly: 900,
-    commitmentMonths: 24, installationFee: 300, priceNoCommitment: 1100, updatedAt: T1 }),
+    commitmentMonths: 24, installationFee: 300, priceNoCommitment: 1100, updatedAt: T1, lastVerifiedAt: T1 }),
   // Aynı operatörde aynı ad → slug ayırıcısı (-2)
   pkg({ id: 5, operator: "Türk Telekom", operatorSlug: "turk-telekom", name: "Fiber 100 Mbps", downloadSpeed: 100, priceMonthly: 990,
     commitmentMonths: 12 }),

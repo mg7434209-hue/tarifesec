@@ -4,7 +4,6 @@
  */
 import { Router } from "express";
 import { SITE } from "../seo/meta";
-import { ROUTES } from "../seo/meta";
 import { sitemapEntries } from "../seo/sitemap";
 import { indexNowKey } from "../seo/indexnow";
 import { llmsTxt, llmsFullTxt } from "../seo/llms";

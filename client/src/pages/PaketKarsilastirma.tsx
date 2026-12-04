@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { Wifi, ExternalLink, SlidersHorizontal, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react";
+import { Wifi, ExternalLink, SlidersHorizontal } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
 import { useRouteSeo } from "@/lib/hooks";
 import KartBilgileri from "@/components/KartBilgileri";
@@ -8,11 +8,12 @@ import { cardFeatures, pkgCardFacts } from "@shared/cards";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
-import { checkedLabel, checkedAt, STALE_AFTER_DAYS } from "@shared/freshness";
+import { checkedLabel } from "@shared/freshness";
+import { FiyatDegisimi, Tazelik } from "@/components/FiyatBilgisi";
 import AdSlot from "@/components/AdSlot";
 import { OFFICIAL_REL, PRICES_PATH, fullName, monthLabel, officialLink, pathIndex, tl, typeLabel } from "@shared/pages";
 import {
-  PACKAGES_H1, officialLabel, operatorsOf, packageTypes, packagesIntro, packagesSummaryText, sortPackages, speedOptions,
+  PACKAGES_H1, PACKAGE_TIPS, PRICES_LINK_LEAD, officialLabel, packagesFoundText, operatorsOf, packageTypes, packagesIntro, packagesSummaryText, sortPackages, speedOptions,
 } from "@shared/copy";
 import { useAllPackages } from "@/lib/landing";
 import VeriHatasi from "@/components/VeriHatasi";
@@ -33,19 +34,6 @@ const OP_COLORS: Record<string, string> = {
   vodafone: "#e60000",
   turknet: "#ff6b00",
 };
-
-function PriceBadge({ pkg }: { pkg: any }) {
-  if (!pkg.priceChanged) return null;
-  const isUp = pkg.priceChangeDirection === "up";
-  return (
-    <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
-      isUp ? "bg-red-50 text-red-700 border border-red-200" : "bg-green-50 text-green-700 border border-green-200"
-    }`}>
-      {isUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-      {isUp ? "Fiyat arttı" : "Fiyat düştü"}
-    </span>
-  );
-}
 
 export default function PaketKarsilastirma() {
   const [operator, setOperator] = useState("");
@@ -83,27 +71,6 @@ export default function PaketKarsilastirma() {
   // Giriş ve özet SSR ile AYNI saf fonksiyonlardan (shared/copy.ts), TAM listeden
   const ozet = packagesSummaryText(all);
 
-  /**
-   * Verinin tazeliği kullanıcıya da gösterilir.
-   * Veri eskiyse bunu saklamak yerine açıkça söylüyoruz — yanlış fiyatla
-   * operatöre başvuran kullanıcı, sitenin güvenini bir daha kazanmaz.
-   */
-  const tazelik = (() => {
-    const stamps = pkgs
-      .map((p: any) => checkedAt(p))
-      .filter(Boolean)
-      .map((d: any) => new Date(d).getTime());
-    if (!stamps.length) return null;
-
-    const son = new Date(Math.max(...stamps));
-    const gun = Math.floor((Date.now() - son.getTime()) / 864e5);
-    return {
-      metin: son.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }),
-      gun,
-      eski: gun > STALE_AFTER_DAYS,
-    };
-  })();
-
   useRouteSeo("/paket-karsilastir");
 
   return (
@@ -138,23 +105,16 @@ export default function PaketKarsilastirma() {
           <VeriHatasi className="w-full" />
         ) : (
           <p className="text-sm text-gray-500">
-            {isLoading ? "Yükleniyor..." : `${pkgs.length} paket bulundu`}
+            {isLoading ? "Yükleniyor..." : packagesFoundText(pkgs.length)}
           </p>
         )}
-        {tazelik && (
-          <p className={`text-xs ${tazelik.eski ? "text-amber-700" : "text-gray-400"}`}>
-            {tazelik.eski && <AlertTriangle className="w-3 h-3 inline mr-1 -mt-0.5" />}
-            Fiyatlar son kontrol: {tazelik.metin}
-            {tazelik.eski && (
-              <> ({tazelik.gun} gün önce) — başvuru öncesi operatör sitesinden doğrulayın</>
-            )}
-          </p>
-        )}
+        {/* SSR ile AYNI cümle, TAM listeden (süzgeçten bağımsız) — shared/freshness.ts */}
+        <Tazelik rows={all} />
       </div>
 
       {all.length > 0 && (
         <p className="text-sm text-gray-600 mb-4">
-          Operatöre ve hız kademesine göre özet tablo:{" "}
+          {PRICES_LINK_LEAD}
           <Link href={PRICES_PATH} className="text-[#0097a7] font-medium hover:underline">
             ev interneti fiyatları — {monthLabel()}
           </Link>
@@ -173,31 +133,18 @@ export default function PaketKarsilastirma() {
 
           return (
             <div key={pkg.id} className={`bg-white border rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow ${borderClass}`}>
-              {pkg.priceChanged && (
-                <div className="mb-2">
-                  <PriceBadge pkg={pkg} />
-                </div>
-              )}
-
               {/* Başlık SSR ile AYNI: operatör + paket adı (fullName). Renkli şerit yalnız süs. */}
               <span className="block w-8 h-1 rounded-full mb-2" style={{ backgroundColor: color }} aria-hidden="true" />
               <h2 className="font-semibold text-gray-900 mb-2">{fullName(pkg.operator, pkg.name)}</h2>
+              {/* Rozet · önceki fiyat · uyarı — SSR pkgRow ile AYNI metin (shared/cards.ts) */}
+              <FiyatDegisimi row={pkg} />
 
               <div className="flex items-baseline gap-2 mb-1">
-                <span className={`text-2xl font-bold ${pkg.priceChangeDirection === "up" ? "text-red-600" : pkg.priceChangeDirection === "down" ? "text-green-600" : "text-gray-900"}`}>
+                <span className={`text-2xl font-bold ${!pkg.priceChanged ? "text-gray-900" : pkg.priceChangeDirection === "up" ? "text-red-600" : pkg.priceChangeDirection === "down" ? "text-green-600" : "text-gray-900"}`}>
                   {tl(pkg.priceMonthly)}
                 </span>
                 <span className="text-xs text-gray-400">/ay</span>
-                {pkg.previousPrice && (
-                  <span className="text-sm text-gray-400 line-through">{tl(pkg.previousPrice)}</span>
-                )}
               </div>
-
-              {pkg.priceChanged && (
-                <p className="text-xs text-gray-400 mb-2">
-                  Güncel fiyat için operatör sitesini ziyaret edin
-                </p>
-              )}
 
               {/* Bilgi satırları + özellikler: shared/cards.ts (SSR pkgRow ile AYNI metin ve sıra) */}
               <KartBilgileri facts={pkgCardFacts(pkg)} features={cardFeatures(pkg)} icon={Wifi} grow />
@@ -227,6 +174,32 @@ export default function PaketKarsilastirma() {
         })}
       </div>
 
+      {!isLoading && !isError && pkgs.length === 0 && (
+        <div className="text-center py-16 text-gray-400">
+          <SlidersHorizontal className="w-10 h-10 mx-auto mb-3 opacity-50" />
+          <p>Filtrelere uyan paket bulunamadı.</p>
+        </div>
+      )}
+
+      {/* SSR ile AYNI bölüm (shared/copy.ts PACKAGE_TIPS) — listenin altında */}
+      <section className="mt-10 max-w-3xl">
+        <h2 className="text-xl font-bold text-gray-900 mb-2">{PACKAGE_TIPS.title}</h2>
+        <p className="text-sm text-gray-600 mb-3">{PACKAGE_TIPS.intro}</p>
+        <ul className="list-disc pl-5 space-y-1.5 text-sm text-gray-600">
+          {PACKAGE_TIPS.items.map((t) => (
+            <li key={t.ad}>
+              <strong className="text-gray-900">{t.ad}</strong> {t.once}
+              {t.href && (
+                <>
+                  <Link href={t.href} className="text-[#0097a7] font-medium hover:underline">{t.metin}</Link>
+                  {t.sonra}
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <LandingLinks kind="internet" />
 
       <div className="mt-10">
@@ -236,13 +209,6 @@ export default function PaketKarsilastirma() {
 
 
       <Sss items={FAQ["/paket-karsilastir"] ?? []} />
-
-      {!isLoading && !isError && pkgs.length === 0 && (
-        <div className="text-center py-16 text-gray-400">
-          <SlidersHorizontal className="w-10 h-10 mx-auto mb-3 opacity-50" />
-          <p>Filtrelere uyan paket bulunamadı.</p>
-        </div>
-      )}
     </div>
   );
 }
