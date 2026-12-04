@@ -1,4 +1,5 @@
 import { Link, useRoute } from "wouter";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, FileText, Clock, ChevronRight } from "lucide-react";
 import { parsePost, readingMinutes, type Inline } from "@shared/blog-format";
@@ -26,6 +27,20 @@ export function BlogListesi() {
   const posts = data ?? [];
 
   useRouteSeo("/blog");
+
+  // Yazı yokken sayfa indekslenmez — sunucu da aynı kararı verir
+  // (server/seo/render.ts); SPA içi gezinmede etiket burada eşitlenir.
+  const empty = !isLoading && posts.length === 0;
+  useEffect(() => {
+    if (!empty) return;
+    const meta = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!meta) return;
+    const previous = meta.content;
+    meta.content = "noindex, follow";
+    return () => {
+      meta.content = previous;
+    };
+  }, [empty]);
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">

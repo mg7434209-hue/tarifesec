@@ -1,18 +1,100 @@
 /**
  * index.html kabuğuna rota bazlı <head> ve taranabilir gövde enjekte eder.
+ *
+ * ROTA KAYDI — yeni sayfa tipi eklemek için bu dosyaya dal EKLENMEZ;
+ * kendi modülünüzden registerRoute çağırın (modül server/index.ts'ten bir kez
+ * import edilmelidir). Sıra: yerleşik rotalar (statik → açılış → admin → blog
+ * yazısı) → sonradan kaydedilenler → 404. match() null dönerse ya da render()
+ * null dönerse sıradaki rota denenir; hiçbiri tutmazsa gerçek 404 basılır.
+ *
+ *   import { registerRoute, baseJsonLd } from "./seo/render";
+ *   import * as ld from "./seo/jsonld";
+ *
+ *   registerRoute<{ slug: string }>({
+ *     name: "paket-detay",
+ *     match: (path) => {
+ *       const m = path.match(/^\/paket\/([a-z0-9-]{1,120})$/);
+ *       return m ? { slug: m[1] } : null;
+ *     },
+ *     async render({ slug }, ctx) {
+ *       const pkg = await paketBul(slug);
+ *       if (!pkg) return null;                       // → 404
+ *       const canonical = `${ctx.site}/paket/${slug}`;
+ *       return {
+ *         meta: { title: `${pkg.name} | tarifesec.net.tr`, description: "…", canonical, modified: pkg.updatedAt },
+ *         jsonld: [
+ *           ...baseJsonLd(),
+ *           ld.webPage({ url: canonical, name: pkg.name, description: "…" }),
+ *           ld.breadcrumbs([{ name: "Ev İnterneti", path: "/paket-karsilastir" }, { name: pkg.name, path: `/paket/${slug}` }], canonical),
+ *         ],
+ *         html: `<h1>${esc(pkg.name)}</h1>…`,          // TEK <h1>; istemcideki sayfayla aynı bilgi
+ *       };
+ *     },
+ *   });
+ *
+ * Sitemap için ayrıca: server/seo/sitemap.ts → registerSitemapSource.
  */
 import { esc, jsonLdScript } from "./util";
-import { SITE, SITE_NAME, OG_IMAGE, byPath } from "./meta";
+import { SITE, SITE_NAME, OG_IMAGE, byPath, type RouteMeta } from "./meta";
 import * as ld from "./jsonld";
 import { FAQ, faqJsonLd } from "./faq";
 import * as content from "./content";
 import { getPackages, getMobile, getPosts, getPostBySlug, landingRows, liveLandings, lastChanged } from "./data";
-import { landingByPath } from "../../shared/landings";
+import { landingByPath, type Landing } from "../../shared/landings";
 import { plainText } from "../../shared/blog-format";
 import { config } from "../config";
-import { SITE_INFO, SISTER_SITES } from "../../shared/site";
+import { SITE_INFO, SISTER_SITES, SISTER_REL } from "../../shared/site";
+import { withUtm } from "../../shared/partners";
 
 export type Rendered = { html: string; status: number };
+
+/** Kayıtlı rotanın render() girdisi */
+export type RouteContext = {
+  pathname: string;
+  /** Kanonik kök, sonda / yok (ör. https://www.tarifesec.net.tr) */
+  site: string;
+};
+
+export type RouteHead = {
+  title: string;
+  description: string;
+  /** Mutlak adres ya da "/" ile başlayan yol */
+  canonical: string;
+  noindex?: boolean;
+  /** noindex ile birlikte bağlantı takibini de kapat (yönetim sayfaları) */
+  nofollow?: boolean;
+  ogType?: string;
+  /** Makale için yayın/güncelleme zamanı (article:*) */
+  published?: Date | string | null;
+  modified?: Date | string | null;
+};
+
+export type RouteResult = {
+  /** Varsayılan 200 */
+  status?: number;
+  meta: RouteHead;
+  jsonld: unknown[];
+  /** #root içine basılacak taranabilir gövde (tek <h1>) */
+  html: string;
+};
+
+export type RouteDef<P = unknown> = {
+  /** Tekil ad — aynı adla ikinci kayıt öncekinin yerini alır */
+  name: string;
+  match(pathname: string): P | null;
+  render(params: P, ctx: RouteContext): Promise<RouteResult | null> | RouteResult | null;
+};
+
+const registry: RouteDef<any>[] = [];
+
+export function registerRoute<P>(def: RouteDef<P>): void {
+  const i = registry.findIndex((r) => r.name === def.name);
+  if (i >= 0) registry[i] = def;
+  else registry.push(def);
+}
+
+/** Her indekslenen sayfada bulunan iki şema */
+export const baseJsonLd = (): unknown[] => [ld.organization(), ld.website()];
 
 function head(opts: {
   title: string;
@@ -83,9 +165,12 @@ function inject(template: string, headHtml: string, bodyHtml: string): string {
 
   out = out.replace("</head>", `    ${headHtml}\n  </head>`);
 
-  // Sayfanın en üstündeki grup siteleri şeridi (Layout.tsx ile aynı)
-  const sister = `<nav aria-label="Grup sitelerimiz"><p>Grup sitelerimiz: ${SISTER_SITES.map(
-    (x) => `<a href="${esc(x.url)}" rel="noopener">${esc(x.name)}</a> — ${esc(x.tagline)}`
+  // Sayfanın en üstündeki reklam şeridi (Layout.tsx ile AYNI bağlantılar)
+  const sister = `<nav aria-label="Reklam"><p><small>Reklam</small> · ${SISTER_SITES.map(
+    (x) =>
+      `<a href="${esc(withUtm(x.url, "site-geneli", "ust-serit"))}" rel="${SISTER_REL}" target="_blank">${esc(
+        x.name
+      )}</a> — ${esc(x.tagline)}`
   ).join(" · ")}</p></nav>`;
   bodyHtml = sister + bodyHtml;
 
@@ -98,19 +183,21 @@ function inject(template: string, headHtml: string, bodyHtml: string): string {
   return out;
 }
 
-export async function renderRoute(pathname: string, template: string): Promise<Rendered> {
-  const route = byPath(pathname);
+// ── Yerleşik rotalar ────────────────────────────────────────────────────────
 
-  // ── Bilinen statik rotalar ────────────────────────────────────────────────
-  if (route) {
+// Bilinen statik rotalar (shared/routes.ts)
+registerRoute<RouteMeta>({
+  name: "statik",
+  match: (pathname) => byPath(pathname) ?? null,
+  async render(route) {
     const canonical = `${SITE}${route.path === "/" ? "/" : route.path}`;
     const faq = FAQ[route.path] ?? [];
-    const jsonLd: unknown[] = [ld.organization(), ld.website()];
     const extra: unknown[] = [];
     if (faq.length) extra.push(faqJsonLd(faq));
 
     let body = "";
     let modified: Date | null = null;
+    let noindex = false;
     let pageType: Parameters<typeof ld.webPage>[0]["type"] = "WebPage";
     let mainEntityId: string | undefined;
 
@@ -146,6 +233,14 @@ export async function renderRoute(pathname: string, template: string): Promise<R
       body = content.blogContent(posts);
       modified = lastChanged(posts);
       pageType = "CollectionPage";
+      if (posts.length) {
+        extra.push(ld.blogList(posts));
+        mainEntityId = `${canonical}#list`;
+      } else {
+        // Yazı yokken sayfa boş bir kabuktur (ince içerik): indekslenmez,
+        // sitemap'e de girmez (bkz. sitemap.ts). İlk yazıyla kendiliğinden açılır.
+        noindex = true;
+      }
     } else if (route.path === "/hakkimizda") {
       body = content.aboutContent();
       pageType = "AboutPage";
@@ -159,141 +254,164 @@ export async function renderRoute(pathname: string, template: string): Promise<R
       modified = new Date(SITE_INFO.legalUpdatedAt);
     }
 
-    jsonLd.push(
-      ld.webPage({
-        url: canonical,
-        name: route.title,
-        description: route.description,
-        type: pageType,
-        dateModified: modified,
-        mainEntityId,
-      }),
-      ld.breadcrumbs([{ name: route.label, path: route.path }], canonical),
-      ...extra
-    );
-
     return {
-      status: 200,
-      html: inject(
-        template,
-        head({ title: route.title, description: route.description, canonical, jsonLd }),
-        body
-      ),
+      meta: { title: route.title, description: route.description, canonical, noindex },
+      jsonld: [
+        ...baseJsonLd(),
+        ld.webPage({
+          url: canonical,
+          name: route.title,
+          description: route.description,
+          type: pageType,
+          dateModified: modified,
+          mainEntityId,
+        }),
+        ld.breadcrumbs([{ name: route.label, path: route.path }], canonical),
+        ...extra,
+      ],
+      html: body,
     };
-  }
+  },
+});
 
-  // ── Arama niyetine özel açılış sayfaları (shared/landings.ts) ─────────────
-  const landing = landingByPath(pathname);
-  if (landing) {
+// Arama niyetine özel açılış sayfaları (shared/landings.ts)
+registerRoute<Landing>({
+  name: "acilis",
+  match: (pathname) => landingByPath(pathname) ?? null,
+  async render(landing) {
     const [rows, live] = await Promise.all([landingRows(landing), liveLandings()]);
 
     // Boş liste = ince içerik; 404'e düşer (sitemap'te de yok)
-    if (rows.length) {
-      const canonical = `${SITE}${landing.path}`;
-      const parent =
-        landing.kind === "internet"
-          ? { name: "Ev İnterneti", path: "/paket-karsilastir" }
-          : { name: "Mobil Tarifeler", path: "/mobil-tarifeler" };
-      const listLd =
-        landing.kind === "internet"
-          ? ld.packageList(rows as any, { name: landing.label, url: canonical })
-          : ld.mobileList(rows as any, { name: landing.label, url: canonical });
+    if (!rows.length) return null;
 
-      return {
-        status: 200,
-        html: inject(
-          template,
-          head({
-            title: landing.title,
-            description: landing.description,
-            canonical,
-            jsonLd: [
-              ld.organization(),
-              ld.website(),
-              ld.webPage({
-                url: canonical,
-                name: landing.title,
-                description: landing.description,
-                type: "CollectionPage",
-                dateModified: lastChanged(rows),
-                mainEntityId: `${canonical}#list`,
-              }),
-              ld.breadcrumbs([parent, { name: landing.label, path: landing.path }], canonical),
-              listLd,
-              ...(landing.faq.length ? [faqJsonLd(landing.faq)] : []),
-            ],
-          }),
-          content.landingContent(landing, rows, live)
-        ),
-      };
-    }
-  }
+    const canonical = `${SITE}${landing.path}`;
+    const parent =
+      landing.kind === "internet"
+        ? { name: "Ev İnterneti", path: "/paket-karsilastir" }
+        : { name: "Mobil Tarifeler", path: "/mobil-tarifeler" };
+    const listLd =
+      landing.kind === "internet"
+        ? ld.packageList(rows as any, { name: landing.label, url: canonical })
+        : ld.mobileList(rows as any, { name: landing.label, url: canonical });
 
-  // ── Yönetim paneli — indekslenmez, içerik basılmaz ────────────────────────
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return {
-      status: 200,
+      meta: { title: landing.title, description: landing.description, canonical },
+      jsonld: [
+        ...baseJsonLd(),
+        ld.webPage({
+          url: canonical,
+          name: landing.title,
+          description: landing.description,
+          type: "CollectionPage",
+          dateModified: lastChanged(rows),
+          mainEntityId: `${canonical}#list`,
+        }),
+        ld.breadcrumbs([parent, { name: landing.label, path: landing.path }], canonical),
+        listLd,
+        ...(landing.faq.length ? [faqJsonLd(landing.faq)] : []),
+      ],
+      html: content.landingContent(landing, rows, live),
+    };
+  },
+});
+
+// Yönetim paneli — indekslenmez, içerik basılmaz
+registerRoute<true>({
+  name: "admin",
+  match: (pathname) => (pathname === "/admin" || pathname.startsWith("/admin/") ? true : null),
+  render: () => ({
+    meta: {
+      title: `Yönetim Paneli | ${SITE_NAME}`,
+      description: "Yetkili erişim.",
+      canonical: `${SITE}/admin`,
+      noindex: true,
+      nofollow: true,
+    },
+    jsonld: [],
+    html: "",
+  }),
+});
+
+// Blog yazısı
+registerRoute<{ slug: string }>({
+  name: "blog-yazi",
+  match: (pathname) => {
+    const m = pathname.match(/^\/blog\/([A-Za-z0-9\-_%]{1,300})$/);
+    if (!m) return null;
+    try {
+      return { slug: decodeURIComponent(m[1]) };
+    } catch {
+      return null; // bozuk %-kodlama → 404
+    }
+  },
+  async render({ slug }) {
+    const post = await getPostBySlug(slug);
+    if (!post || !post.isPublished) return null;
+
+    const canonical = `${SITE}/blog/${post.slug}`;
+    const description =
+      post.excerpt ?? plainText(post.content).slice(0, 155).replace(/\s+\S*$/, "") + "…";
+
+    return {
+      meta: {
+        title: `${post.title} | ${SITE_NAME}`,
+        description,
+        canonical,
+        ogType: "article",
+        published: post.createdAt,
+        modified: post.updatedAt,
+      },
+      jsonld: [
+        ...baseJsonLd(),
+        ld.webPage({
+          url: canonical,
+          name: post.title,
+          description,
+          dateModified: post.updatedAt,
+          mainEntityId: `${canonical}#article`,
+        }),
+        ld.breadcrumbs(
+          [
+            { name: "Rehber", path: "/blog" },
+            { name: post.title, path: `/blog/${post.slug}` },
+          ],
+          canonical
+        ),
+        ld.article(post),
+      ],
+      html: content.postContent(post),
+    };
+  },
+});
+
+export async function renderRoute(pathname: string, template: string): Promise<Rendered> {
+  const ctx: RouteContext = { pathname, site: SITE };
+
+  for (const def of registry) {
+    const params = def.match(pathname);
+    if (params === null || params === undefined) continue;
+    const out = await def.render(params, ctx);
+    if (!out) continue;
+
+    const m = out.meta;
+    return {
+      status: out.status ?? 200,
       html: inject(
         template,
         head({
-          title: `Yönetim Paneli | ${SITE_NAME}`,
-          description: "Yetkili erişim.",
-          canonical: `${SITE}/admin`,
-          noindex: true,
-          nofollow: true,
-          jsonLd: [],
+          title: m.title,
+          description: m.description,
+          canonical: m.canonical.startsWith("/") ? `${SITE}${m.canonical}` : m.canonical,
+          jsonLd: out.jsonld,
+          noindex: m.noindex,
+          nofollow: m.nofollow,
+          ogType: m.ogType,
+          published: m.published ?? undefined,
+          modified: m.modified ?? undefined,
         }),
-        ""
+        out.html
       ),
     };
-  }
-
-  // ── Blog yazısı ───────────────────────────────────────────────────────────
-  const postMatch = pathname.match(/^\/blog\/([A-Za-z0-9\-_%]{1,300})$/);
-  if (postMatch) {
-    const slug = decodeURIComponent(postMatch[1]);
-    const post = await getPostBySlug(slug);
-
-    if (post && post.isPublished) {
-      const canonical = `${SITE}/blog/${post.slug}`;
-      const description =
-        post.excerpt ?? plainText(post.content).slice(0, 155).replace(/\s+\S*$/, "") + "…";
-
-      return {
-        status: 200,
-        html: inject(
-          template,
-          head({
-            title: `${post.title} | ${SITE_NAME}`,
-            description,
-            canonical,
-            ogType: "article",
-            published: post.createdAt,
-            modified: post.updatedAt,
-            jsonLd: [
-              ld.organization(),
-              ld.website(),
-              ld.webPage({
-                url: canonical,
-                name: post.title,
-                description,
-                dateModified: post.updatedAt,
-                mainEntityId: `${canonical}#article`,
-              }),
-              ld.breadcrumbs(
-                [
-                  { name: "Rehber", path: "/blog" },
-                  { name: post.title, path: `/blog/${post.slug}` },
-                ],
-                canonical
-              ),
-              ld.article(post),
-            ],
-          }),
-          content.postContent(post)
-        ),
-      };
-    }
   }
 
   // ── 404 — gerçek 404 durum kodu (soft-404 değil) ──────────────────────────

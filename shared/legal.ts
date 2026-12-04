@@ -1,13 +1,21 @@
 /**
  * Yasal metinler — hem sunucu (SSR) hem istemci buradan okur.
  *
- * KVKK (6698 sayılı kanun) madde 10, kişisel veri toplanırken veri sorumlusunun
- * kimliğini, verinin hangi amaçla işleneceğini, kimlere aktarılacağını ve
- * ilgili kişinin haklarını BİLDİRMEYİ zorunlu kılar. Site ad, telefon ve şehir
- * topladığı için bu metin yasal bir gerekliliktir, tercih değildir.
+ * Site lead/başvuru formu, telefon ya da ad TOPLAMAZ ("teklif formu"
+ * 01.10.2026'da kaldırıldı, POST /api/leads kapalıdır). Bu metinler sitenin
+ * GERÇEKTE işlediği veriyi anlatır; kodu değiştiren burayı da günceller:
+ *  - ziyaretçi sayacı çerezi "tsv" ............ server/routes/visitors.ts
+ *  - "şu an sitede" (bellekte IP+UA karması) ... server/routes/visitors.ts
+ *  - hız testi kaydı (IP'siz) ................. server/routes/speedtest.ts
+ *  - hız sınırı (bellekte IP) ................. server/middleware/rateLimit.ts
+ *  - çerez bildirimi tercihi (localStorage) ... client/src/components/CerezBilgisi.tsx
+ *  - isteğe bağlı GA4 (yalnız onayla; VITE_GA4_ID boşsa hiç yüklenmez)
+ *
+ * Site anonim yayınlanır: veri sorumlusu olarak site adı yazılır, unvan/adres/
+ * telefon yazılmaz (bkz. shared/site.ts).
  *
  * ⚠️ Bu metinler iyi niyetli bir taslaktır, hukuki danışmanlık değildir.
- * Ticari faaliyet büyüdükçe bir hukukçuya gözden geçirtin.
+ * Metin değişince shared/site.ts → legalUpdatedAt ilerletilir.
  */
 import { SITE_INFO } from "./site";
 
@@ -20,8 +28,13 @@ export type LegalDoc = {
   sections: LegalSection[];
 };
 
-const veriSorumlusu = SITE_INFO.company.legalName;
-const iletisim = SITE_INFO.company.email;
+const veriSorumlusu = SITE_INFO.name;
+const iletisim = SITE_INFO.email;
+
+/** GA4 anlatımı üç metinde de AYNI olmalı — tek yerden */
+const OLCUM_KOSULLU =
+  "Sitede Google Analytics 4 ölçümü etkinse, bu ölçüm yalnızca çerez bildiriminde onay verirseniz çalışır. " +
+  "Onay vermezseniz Google Analytics kodu yüklenmez ve tarayıcınıza analiz çerezi yerleştirilmez.";
 
 export const KVKK: LegalDoc = {
   slug: "kvkk",
@@ -33,26 +46,30 @@ export const KVKK: LegalDoc = {
     `uyarınca, ${veriSorumlusu} tarafından veri sorumlusu sıfatıyla hazırlanmıştır.`,
   sections: [
     {
-      heading: "Hangi verileri topluyoruz?",
+      heading: "Hangi verileri işliyoruz?",
       paragraphs: [
-        "Teklif talep formunu doldurduğunuzda: adınız (isteğe bağlı), telefon numaranız (zorunlu), şehriniz (isteğe bağlı) ve ilgilendiğiniz paket bilgisi.",
+        "Sitede üyelik, başvuru veya iletişim formu yoktur; adınızı, adresinizi veya kimlik bilginizi istemiyoruz. Siteyi hiçbir bilgi vermeden kullanabilirsiniz.",
         "Siteyi ziyaret ettiğinizde: ziyaretçi sayımı için tarayıcınıza yerleştirilen teknik bir çerez. Bu çerez kimliğinizi taşımaz, yalnızca aynı ziyaretçinin gün içinde bir kez sayılmasını sağlar.",
-        "Hız testi yaptığınızda: ölçüm sonuçları (indirme, yükleme, gecikme) anonim olarak kaydedilir. IP adresiniz veya sizi tanımlayacak başka bir bilgi bu kayda eklenmez.",
+        "Sunucu, \"şu an sitede\" sayısını gösterebilmek ve kötüye kullanımı (çok sık istek) sınırlayabilmek için IP adresinizi geçici olarak, yalnızca bellekte işler. IP adresiniz veritabanına yazılmaz.",
+        "Hız testi yaptığınızda: ölçüm sonuçları (indirme, yükleme, gecikme), testin sitenin hangi sayfasından başlatıldığı ve ölçüm zamanı kaydedilir. IP adresiniz veya sizi tanımlayacak başka bir bilgi bu kayda eklenmez.",
+        "Bize e-posta yazarsanız: e-posta adresiniz ve mesajınızın içeriği.",
+        OLCUM_KOSULLU,
       ],
     },
     {
       heading: "Verileriniz hangi amaçla işleniyor?",
       paragraphs: [
-        "Telefon numaranız ve adınız, yalnızca talebiniz üzerine sizinle iletişime geçip size uygun tarife seçeneklerini anlatmak amacıyla işlenir.",
-        "Şehir bilginiz, bulunduğunuz bölgede hangi altyapının mevcut olduğunu değerlendirmek için kullanılır.",
         "Çerez ve hız testi verileri, sitenin kullanım istatistiklerini çıkarmak ve hizmeti geliştirmek için toplu (anonim) olarak kullanılır.",
+        "Bellekte geçici olarak işlenen IP adresi, sitenin güvenliğini sağlamak ve kötüye kullanımı önlemek için kullanılır.",
+        "E-posta adresiniz ve mesajınız, yalnızca sorunuzu veya talebinizi yanıtlamak için kullanılır.",
+        "Onay vermeniz hâlinde ölçüm verileri, hangi sayfaların ne kadar kullanıldığını anlamak için kullanılır.",
       ],
     },
     {
       heading: "Hukuki sebep",
       paragraphs: [
-        "Teklif formunu doldurmanız hâlinde verileriniz, KVKK 5/1 uyarınca açık rızanıza dayanılarak işlenir. Formu göndermeden önce bu metni onaylamanız istenir.",
-        "Teknik çerez, KVKK 5/2-f uyarınca meşru menfaat kapsamında kullanılır; kişiselleştirme veya reklam amacı taşımaz.",
+        "Teknik çerez ve güvenlik amaçlı işlemler, KVKK 5/2-f uyarınca meşru menfaat kapsamında yürütülür; kişiselleştirme veya reklam amacı taşımaz.",
+        "Onaya bağlı ölçüm, KVKK 5/1 uyarınca açık rızanıza dayanır. Onay vermek zorunda değilsiniz; vermediğinizde site aynı şekilde çalışır.",
       ],
     },
     {
@@ -60,13 +77,15 @@ export const KVKK: LegalDoc = {
       paragraphs: [
         "Kişisel verileriniz üçüncü kişilere satılmaz, kiralanmaz veya pazarlama amacıyla aktarılmaz.",
         "Verileriniz, sitenin barındırıldığı sunucu altyapısında saklanır. Yasal bir zorunluluk doğması hâlinde yetkili kamu kurumlarıyla paylaşılabilir.",
+        "Ölçüme onay verirseniz kullanım verileri, hizmeti sağlayan Google tarafından da işlenir.",
       ],
     },
     {
       heading: "Ne kadar süre saklanıyor?",
       paragraphs: [
-        "Teklif talebiniz, sizinle iletişime geçilip talebiniz sonuçlandıktan sonra makul bir süre içinde silinir.",
-        "Talebinizin silinmesini daha erken istiyorsanız aşağıdaki adresten başvurabilirsiniz.",
+        "Ziyaretçi sayacı çerezi gün sonunda kendiliğinden silinir. \"Şu an sitede\" bilgisi birkaç dakika içinde bellekten düşer.",
+        "Hız testi kayıtları kimliğinizle ilişkilendirilemeyen ölçüm değerleridir ve istatistik amacıyla saklanır.",
+        "E-posta yazışmaları, talebiniz yanıtlanana kadar saklanır; silinmesini aşağıdaki adresten isteyebilirsiniz.",
       ],
     },
     {
@@ -90,8 +109,16 @@ export const GIZLILIK: LegalDoc = {
     {
       heading: "Kısaca",
       paragraphs: [
-        "Siteyi gezmek için hiçbir bilgi vermeniz gerekmez. Yalnızca teklif formunu kendi isteğinizle doldurursanız iletişim bilginizi almış oluruz.",
+        "Siteyi gezmek için hiçbir bilgi vermeniz gerekmez. Sitede üyelik, başvuru veya iletişim formu yoktur; bize ulaşmanın tek yolu e-postadır.",
         "Bilgilerinizi satmıyoruz, kiralamıyoruz ve pazarlama listelerine eklemiyoruz.",
+      ],
+    },
+    {
+      heading: "Ölçüm ve reklam",
+      paragraphs: [
+        OLCUM_KOSULLU,
+        "Sitedeki \"Reklam\" etiketli bağlantılar başka sitelere yönlendirir. Bu bağlantılara tıkladığınızda adresin sonuna, ziyaretin bu siteden geldiğini gösteren bir kaynak etiketi (UTM) eklenir; bu etiket sizinle ilgili bir bilgi içermez.",
+        "İleride sitede Google AdSense gibi üçüncü taraf reklam hizmetleri kullanılmaya başlanırsa bu politika ve çerez politikası buna göre güncellenir.",
       ],
     },
     {
@@ -105,8 +132,8 @@ export const GIZLILIK: LegalDoc = {
     {
       heading: "Dış bağlantılar",
       paragraphs: [
-        "Sitede operatörlerin resmi sayfalarına ve iş ortaklarımıza giden bağlantılar bulunur. Bu sitelere gittiğinizde onların kendi gizlilik politikaları geçerlidir.",
-        "Sponsorlu bağlantılar sitede açıkça 'reklam' olarak işaretlenir ve karşılaştırma sonuçlarının sıralamasını etkilemez.",
+        "Sitede operatörlerin resmi sayfalarına ve reklam bağlantılarına yer verilir. Bu sitelere gittiğinizde onların kendi gizlilik politikaları geçerlidir.",
+        "Reklam bağlantıları sitede açıkça \"Reklam\" olarak işaretlenir ve karşılaştırma sonuçlarının sıralamasını etkilemez.",
       ],
     },
     {
@@ -124,25 +151,28 @@ export const CEREZ: LegalDoc = {
   description:
     "tarifesec.net.tr'de kullanılan çerezler, ne işe yaradıkları ve nasıl yönetebileceğiniz.",
   intro:
-    "Çerez, siteyi ziyaret ettiğinizde tarayıcınıza kaydedilen küçük bir metin dosyasıdır. Bu sitede yalnızca zorunlu ve teknik çerezler kullanılır.",
+    "Çerez, siteyi ziyaret ettiğinizde tarayıcınıza kaydedilen küçük bir metin dosyasıdır. Bu sitede zorunlu teknik bir çerez kullanılır; ölçüm çerezleri ise yalnızca onay verirseniz kullanılır.",
   sections: [
     {
       heading: "Kullanılan çerezler",
       paragraphs: [
         "Ziyaretçi sayacı çerezi (tsv): Aynı ziyaretçinin gün içinde birden fazla sayılmasını engeller. Gün sonunda kendiliğinden silinir. Kimliğinizi, konumunuzu veya gezinme geçmişinizi taşımaz.",
-        "Sitede reklam takip çerezi, üçüncü taraf analiz çerezi veya sosyal medya piksel kodu BULUNMAZ.",
+        "Ölçüm çerezleri (isteğe bağlı): " + OLCUM_KOSULLU,
+        "Sitede sosyal medya piksel kodu bulunmaz. İleride üçüncü taraf reklam hizmeti (ör. Google AdSense) eklenirse kullandığı çerezler bu sayfada ayrıca listelenir.",
       ],
     },
     {
       heading: "Tarayıcı depolaması",
       paragraphs: [
+        "Çerez bildirimini kapattığınızda veya ölçüm tercihinizi belirttiğinizde, bu tercih bildirimin yeniden gösterilmemesi için tarayıcınızın yerel depolamasında saklanır; sunucuya gönderilmez.",
         "Yönetim paneline giriş yaptığınızda şifreniz yalnızca o sekme açık kaldığı sürece tarayıcınızın oturum belleğinde tutulur; sekmeyi kapattığınızda silinir.",
       ],
     },
     {
       heading: "Çerezleri nasıl yönetirsiniz?",
       paragraphs: [
-        "Tarayıcınızın ayarlarından çerezleri silebilir veya engelleyebilirsiniz. Ziyaretçi sayacı çerezini engellerseniz site normal çalışmaya devam eder; yalnızca ziyaretiniz sayıma birden fazla kez yansıyabilir.",
+        "Tarayıcınızın ayarlarından çerezleri ve site verilerini silebilir veya engelleyebilirsiniz. Ziyaretçi sayacı çerezini engellerseniz site normal çalışmaya devam eder; yalnızca ziyaretiniz sayıma birden fazla kez yansıyabilir.",
+        "Site verilerini sildiğinizde çerez bildirimindeki tercihiniz de sıfırlanır ve bildirim yeniden gösterilir.",
       ],
     },
   ],

@@ -76,7 +76,8 @@ Sitemap: ${SITE}/sitemap.xml
  *
  * Her istekte "bugün" yazmak, Google'ın lastmod'a güvenmeyi bırakmasına yol
  * açar. Veri sayfaları paketlerin/tarifelerin son güncellemesini, kurumsal
- * ve yasal sayfalar shared/site.ts'teki tarihleri taşır.
+ * ve yasal sayfalar shared/site.ts'teki tarihleri taşır. Değişim tarihi
+ * bilinmeyen sayfada <lastmod> hiç yazılmaz (bkz. seo/sitemap.ts).
  */
 router.get("/sitemap.xml", async (_req, res) => {
   const urls = await sitemapEntries();
@@ -88,8 +89,7 @@ router.get("/sitemap.xml", async (_req, res) => {
 ${urls
   .map(
     (u) => `  <url>
-    <loc>${u.loc}</loc>
-    <lastmod>${u.lastmod}</lastmod>
+    <loc>${u.loc}</loc>${u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : ""}
     <changefreq>${u.changefreq}</changefreq>
     <priority>${u.priority}</priority>
   </url>`

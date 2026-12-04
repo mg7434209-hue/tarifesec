@@ -1,12 +1,12 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, Wifi, Sun } from "lucide-react";
+import { Menu, X, Wifi } from "lucide-react";
 import { useEffect, useState } from "react";
 import VisitCounter from "./VisitCounter";
-import { PARTNERS, PARTNER_REL } from "@shared/partners";
+import { withUtm } from "@shared/partners";
 import { LEGAL_DOCS } from "@shared/legal";
 import { LANDINGS } from "@shared/landings";
 import { useLiveLandings } from "@/lib/landing";
-import { SISTER_SITES } from "@shared/site";
+import { SISTER_SITES, SISTER_REL } from "@shared/site";
 
 const NAV = [
   { label: "Ana Sayfa", href: "/" },
@@ -30,30 +30,34 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Grup siteleri şeridi — sayfanın en üstünde, her sayfada görünür */}
-      <div className="bg-gradient-to-r from-[#1a237e] to-[#0097a7] text-white text-xs">
-        <div className="max-w-6xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-          <span className="inline-flex items-center gap-1 text-blue-100">
-            <Sun className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-            Grup sitelerimiz:
+      {/*
+        Reklam şeridi — her sayfanın en üstünde. Bağlantılar "Reklam" etiketli,
+        rel="sponsored" ve UTM'lidir (SSR karşılığı: server/seo/render.ts).
+        Yükseklik SABİT (h-8) ve tek satır: şerit sayfayı kaydırmaz (CLS = 0),
+        dar ekranda açıklamalar gizlenir, taşan kısım kesilir.
+      */}
+      <aside aria-label="Reklam" className="bg-gradient-to-r from-[#1a237e] to-[#0097a7] text-white text-xs">
+        <div className="max-w-6xl mx-auto px-4 h-8 flex flex-nowrap items-center justify-center gap-x-3 sm:gap-x-4 overflow-hidden whitespace-nowrap">
+          <span className="flex-shrink-0 text-[10px] uppercase tracking-wide border border-white/50 rounded px-1 py-px text-blue-100">
+            Reklam
           </span>
           {SISTER_SITES.map((site) => (
             <a
               key={site.id}
-              href={site.url}
+              href={withUtm(site.url, "site-geneli", "ust-serit")}
               target="_blank"
-              rel="noopener"
+              rel={SISTER_REL}
               data-sister={site.id}
-              className="inline-flex items-center gap-1 font-semibold hover:underline underline-offset-2"
+              className="inline-flex items-center gap-1 min-w-0 font-semibold hover:underline underline-offset-2"
               title={site.tagline}
             >
-              {site.name}
-              <span className="hidden sm:inline font-normal text-blue-100">— {site.tagline}</span>
+              <span className="truncate">{site.name}</span>
+              <span className="hidden lg:inline font-normal text-blue-100 truncate">— {site.tagline}</span>
               <span aria-hidden="true">↗</span>
             </a>
           ))}
         </div>
-      </div>
+      </aside>
 
       {/* Navbar */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
@@ -153,27 +157,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             )}
           </div>
           <div>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">İş Ortakları</h3>
-            <ul className="space-y-2 text-sm text-blue-100 mb-5">
-              {/* Grup sitesi olan ortak aşağıda "Grup Sitelerimiz"de zaten var */}
-              {PARTNERS.filter((p) => !SISTER_SITES.some((x) => p.url.includes(x.host.replace(/^www\./, "")))).map((p) => (
-                <li key={p.id}>
-                  <a
-                    href={p.url}
-                    target="_blank"
-                    rel={PARTNER_REL}
-                    className="hover:text-white transition-colors inline-flex items-center gap-1.5"
-                  >
-                    {p.name} <span className="text-[10px] text-blue-400">↗</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Grup Sitelerimiz</h3>
+            {/* Kendi yönlendirmelerimiz: görünür "Reklam" etiketi + sponsored + UTM */}
+            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Reklam</h3>
             <ul className="space-y-2 text-sm text-blue-100 mb-5">
               {SISTER_SITES.map((site) => (
                 <li key={site.id}>
-                  <a href={site.url} target="_blank" rel="noopener" className="hover:text-white transition-colors">
+                  <a
+                    href={withUtm(site.url, "site-geneli", "footer")}
+                    target="_blank"
+                    rel={SISTER_REL}
+                    data-sister={site.id}
+                    className="hover:text-white transition-colors"
+                  >
                     {site.name} <span className="text-blue-300">— {site.host}</span> ↗
                   </a>
                 </li>
@@ -195,9 +190,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               tarafsız biçimde karşılaştıran bağımsız bir platformdur.
             </p>
             <p className="text-sm text-blue-100">
-              Sıralamalar ücret karşılığı değiştirilmez. Sitede iş ortaklarımıza
-              ait sponsorlu bağlantılar bulunur; bunlar "reklam" olarak işaretlenir
-              ve karşılaştırma sonuçlarını etkilemez.
+              Sıralamalar ücret karşılığı değiştirilmez. Sitedeki yönlendirme
+              bağlantıları "Reklam" olarak işaretlenir ve karşılaştırma
+              sonuçlarını etkilemez.
             </p>
           </div>
         </div>

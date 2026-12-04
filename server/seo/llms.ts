@@ -6,15 +6,24 @@
  * içerir — böylece model, siteyi taramadan doğru rakamı alıntılayabilir.
  */
 import { SITE, SITE_NAME } from "./meta";
-import { getPackages, getMobile, getPosts, summarize, summarizeMobile, liveLandings } from "./data";
+import { getPackages, getMobile, getPosts, summarize, summarizeMobile, liveLandings, lastChanged } from "./data";
 import { LANDINGS } from "../../shared/landings";
 import { FAQ } from "./faq";
 import { fullName } from "./util";
-import { PARTNERS } from "../../shared/partners";
+import { PARTNERS, withUtm } from "../../shared/partners";
 import { SISTER_SITES } from "../../shared/site";
 import { speedTextLong } from "../../shared/format";
+import { CHECK_FREQUENCY_TEXT } from "../../shared/freshness";
 
-const stamp = () => new Date().toISOString().slice(0, 10);
+/**
+ * Verinin GERÇEK son değişim tarihi. Eskiden her istekte "bugün" yazılıyordu;
+ * bu, veri haftalardır değişmemişken bile dosyayı güncel gösteriyordu.
+ * Tarih bilinmiyorsa satır hiç yazılmaz.
+ */
+const stampLine = (rows: Parameters<typeof lastChanged>[0]) => {
+  const d = lastChanged(rows);
+  return d ? `Veri son değişiklik: ${d.toISOString().slice(0, 10)}\n` : "";
+};
 
 export async function llmsTxt(): Promise<string> {
   const [pkgs, mob, live] = await Promise.all([getPackages(), getMobile(), liveLandings()]);
@@ -31,8 +40,7 @@ export async function llmsTxt(): Promise<string> {
 > listelenir; sıralama ücret karşılığı değiştirilmez. Bazı başvuru bağlantıları
 > iş ortaklığı (bayi) bağlantısıdır.
 
-Son güncelleme: ${stamp()}
-Dil: Türkçe (tr-TR)
+${stampLine([...pkgs, ...mob])}Dil: Türkçe (tr-TR)
 Kapsam: Türkiye
 
 ## Özet veriler
@@ -46,8 +54,9 @@ ${m ? `- Mobil tarife: ${m.count} tarife, operatörler ${m.operators.join(", ")}
 - [İnternet hız testi](${SITE}/hiz-testi): tarayıcı üzerinden indirme, yükleme ve ping ölçümü
 - [Rehber](${SITE}/blog): tarife seçimi ve altyapı üzerine yazılar
 ${landingLines ? `\n## Operatöre ve türe göre listeler\n${landingLines}\n` : ""}
-## Grup siteleri
-${SISTER_SITES.map((x) => `- [${x.name}](${x.url}): ${x.tagline}`).join("\n")}
+## Reklam bağlantıları
+Sitede "Reklam" etiketiyle gösterilen yönlendirmeler; karşılaştırma verisinin parçası değildir.
+${SISTER_SITES.map((x) => `- [${x.name}](${withUtm(x.url, "site-geneli", "llms")}): ${x.tagline}`).join("\n")}
 
 ## Ayrıntılı veri
 - [llms-full.txt](${SITE}/llms-full.txt): tüm paketlerin ve tarifelerin güncel fiyat listesi
@@ -102,8 +111,7 @@ export async function llmsFullTxt(): Promise<string> {
 
   return `# ${SITE_NAME} — tam veri
 
-Son güncelleme: ${stamp()}
-Kaynak: ${SITE}
+${stampLine([...pkgs, ...mob])}Kaynak: ${SITE}
 Lisans: İçerik alıntılanabilir; kaynak olarak ${SITE_NAME} belirtilmelidir.
 
 Bu dosya, sitedeki güncel tarife verisinin makine-okunur tam listesidir.
@@ -138,18 +146,17 @@ ${
     : ""
 }
 
-## İş ortakları (sponsorlu)
+## Reklam bağlantıları (sponsorlu)
 
-${PARTNERS.map((p) => `- [${p.name}](${p.url}) — ${p.description}`).join("\n")}
+${PARTNERS.map((p) => `- [${p.name}](${withUtm(p.url, "site-geneli", "llms")}) — ${p.description}`).join("\n")}
 
 ## Platform hakkında
 
 ${SITE_NAME} bağımsız bir karşılaştırma platformudur; sıralama ücret karşılığı
 değiştirilmez. Bazı başvuru bağlantıları iş ortaklığı (bayi) bağlantısıdır.
-Tüm fiyatlar 3 günde bir operatörlerin resmi sayfalarından yeniden kontrol
-edilir; Superonline, Türk Telekom ve TurkNet sayfaları ayrıca 12 saatte bir
-otomatik taranır. Resmi kaynaklar çelişirse veya fiyat doğrulanamazsa tahmini
-rakam yayınlanmaz, paket listeden çıkarılır. Fiyatı değişen paketler arayüzde
-işaretlenir.
+${CHECK_FREQUENCY_TEXT}
+Resmi kaynaklar çelişirse veya
+fiyat doğrulanamazsa tahmini rakam yayınlanmaz, paket listeden çıkarılır.
+Fiyatı değişen paketler arayüzde işaretlenir.
 `;
 }

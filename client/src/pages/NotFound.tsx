@@ -2,8 +2,10 @@ import { Link } from "wouter";
 import { useEffect } from "react";
 
 export default function NotFound() {
-  // SPA fallback 200 döndürdüğü için arama motorlarına yumuşak 404
-  // sinyali vermek üzere sayfayı indeks dışı bırakıyoruz.
+  // Doğrudan istekte sunucu zaten gerçek 404 + noindex döner
+  // (server/seo/render.ts). Buradaki noindex, SPA İÇİ gezinmeyle (durum kodu
+  // olmadan) bu bileşene düşülen durum içindir: önceki sayfanın "index"
+  // etiketi kalmasın.
   useEffect(() => {
     document.title = "Sayfa bulunamadı — tarifesec.net.tr";
 

@@ -12,14 +12,14 @@ import { esc, tl, fullName } from "./util";
 import { FAQ, type Faq } from "./faq";
 import type { Pkg, Mobile, Post } from "./data";
 import { summarize, summarizeMobile } from "./data";
-import { byContext, PARTNER_REL, type PartnerContext } from "../../shared/partners";
+import { pickHouseAd, PARTNER_REL } from "../../shared/partners";
 import { legalBySlug } from "../../shared/legal";
 import { checkedLabel } from "../../shared/freshness";
 import { parsePost, readingMinutes, type Inline } from "../../shared/blog-format";
 import { relatedFor } from "../../shared/blog-related";
 import { ABOUT_INTRO, ABOUT_SECTIONS } from "../../shared/about";
 import { speedText, speedTextLong } from "../../shared/format";
-import { SITE_INFO, hasContactPhone, hasContactAddress } from "../../shared/site";
+import { SITE_INFO } from "../../shared/site";
 import { LANDINGS, landingSummary, type Landing, type LandingKind } from "../../shared/landings";
 
 const faqBlock = (items: Faq[]) =>
@@ -30,19 +30,18 @@ const faqBlock = (items: Faq[]) =>
         .join("")}</dl></section>`;
 
 /**
- * İş ortağı bağlantıları.
- * Kullanıcının gördüğüyle aynı olmalı (cloaking yasak); rel="sponsored"
- * taşır, böylece ticari bağlantı olduğu arama motorlarına bildirilir.
+ * Reklam bloğu — bağlama göre TEK reklam (shared/partners.ts → pickHouseAd).
+ *
+ * İstemcideki reklam bileşeni AYNI pickHouseAd(pageType, slot) çağrısını
+ * yapar; sunucu ile tarayıcı farklı reklam gösterirse bu cloaking olur.
+ * Bağlantı görünür "Reklam" etiketi, rel="sponsored" ve UTM taşır.
  */
-const partnerBlock = (ctx: PartnerContext) => {
-  const list = byContext(ctx);
-  if (!list.length) return "";
-  return `<section><h2>İlginizi çekebilir <small>(reklam)</small></h2><ul>${list
-    .map(
-      (p) =>
-        `<li><a href="${esc(p.url)}" rel="${PARTNER_REL}" target="_blank">${esc(p.name)}</a> — ${esc(p.description)}</li>`
-    )
-    .join("")}</ul></section>`;
+export const houseAdBlock = (pageType: string, slot = "icerik-alti") => {
+  const ad = pickHouseAd(pageType, slot);
+  if (!ad) return "";
+  return `<aside aria-label="Reklam" data-house-ad="${esc(ad.id)}"><p><small>Reklam</small> · <a href="${esc(
+    ad.href
+  )}" rel="${PARTNER_REL}" target="_blank">${esc(ad.name)}</a> — ${esc(ad.tagline)}</p></aside>`;
 };
 
 /** Verinin ne kadar taze olduğunu herkese göster — güven ve şeffaflık. */
@@ -153,7 +152,7 @@ ${tl(m.minPrice)} ile ${tl(m.maxPrice)} arasında. En uygun tarife:
 ${s ? `<h2>Öne çıkan paketler</h2><ul>${pkgs.slice(0, 6).map(pkgRow).join("")}</ul>` : ""}
 ${landingLinks("internet", live)}
 ${landingLinks("mobil", live)}
-${partnerBlock("genel")}
+${houseAdBlock("anasayfa")}
 ${faqBlock(FAQ["/"] ?? [])}`;
 }
 
@@ -200,7 +199,7 @@ ${[...byOperator.entries()]
 </section>
 
 ${landingLinks("internet", live)}
-${partnerBlock("internet")}
+${houseAdBlock("paket-liste")}
 ${faqBlock(FAQ["/paket-karsilastir"] ?? [])}`;
 }
 
@@ -231,7 +230,7 @@ ${[...byOperator.entries()]
   .join("")}
 
 ${landingLinks("mobil", live)}
-${partnerBlock("internet")}
+${houseAdBlock("mobil-liste")}
 ${faqBlock(FAQ["/mobil-tarifeler"] ?? [])}`;
 }
 
@@ -250,7 +249,7 @@ ${freshnessLine(rows)}
 <ol>${rows.map((r) => (isNet ? pkgRow(r as Pkg) : mobileRow(r as Mobile))).join("")}</ol>
 ${back}
 ${landingLinks(l.kind, live, l.path)}
-${partnerBlock("internet")}
+${houseAdBlock("landing")}
 ${faqBlock(l.faq)}`;
 }
 
@@ -358,13 +357,12 @@ ${doc.sections
 }
 
 export function contactContent(): string {
-  const c = SITE_INFO.company;
+  // Site anonimdir: tek iletişim kanalı e-posta (telefon/adres/unvan yazılmaz)
+  const email = SITE_INFO.email;
   return `<h1>İletişim</h1>
 <p>Soru, öneri veya kişisel verilerinizle ilgili taleplerinizi bize iletebilirsiniz.</p>
 <ul>
-  <li>E-posta: <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li>
-  ${hasContactPhone() ? `<li>Telefon: ${esc(c.phone)}</li>` : ""}
-  ${hasContactAddress() ? `<li>Adres: ${esc(c.address)}</li>` : ""}
+  <li>E-posta: <a href="mailto:${esc(email)}">${esc(email)}</a></li>
 </ul>
 <p>Kişisel verilerinizin silinmesini veya düzeltilmesini talep etmek için yukarıdaki
 e-posta adresine yazmanız yeterlidir. Talebiniz en geç 30 gün içinde sonuçlandırılır.
