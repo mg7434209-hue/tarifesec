@@ -512,6 +512,549 @@ Ayarları kaydettiğinizde modem kısa süre yeniden başlayabilir ve tüm cihaz
 
 Wi-Fi hızınızın beklentinin altında kaldığını düşünüyorsanız [hız testi](/hiz-testi) yapın ve [Wi-Fi hızını artırma rehberimize](/blog/wifi-hizi-nasil-artirilir) göz atın.`,
   },
+  {
+    title: "Superbox 5G Kapsama ve Adres Sorgulama Nasıl Yapılır?",
+    slug: "superbox-5g-kapsama-ve-adres-sorgulama",
+    category: "Rehber",
+    excerpt:
+      "Superbox 5G adresinizde çalışır mı? Adres sorgusu nasıl yapılır, sonuç ne anlama gelir ve sorgu olumsuz çıkarsa hangi seçenekler kalır?",
+    content: `Superbox 5G'nin adresinizde kullanılıp kullanılamayacağını, başvuru sırasında yapılan adres sorgusu belirler. Operatörün Superbox başvuru ekranına il, ilçe, mahalle, sokak ve bina bilgilerinizi girersiniz; sistem o adreste hizmetin uygun olup olmadığını gösterir. Telefonunuzda 5G simgesi görmeniz tek başına yeterli değildir; belirleyici olan bu sorgunun sonucudur.
+
+## Superbox nasıl çalışır?
+
+Superbox, sabit hat yerine mobil şebekeyi kullanan bir ev interneti modemidir. Fiber ya da bakır kablo gerekmez; modem prize takılır ve baz istasyonuna bağlanır. Operatörün açıklamasına göre hizmet, 5G ve 4.5G hizmet kalitesinin uygun olduğu yerlerde kullanılabilir. Hız; kapsama alanına, şebeke yoğunluğuna ve kullanılan cihaza göre değişir. Paket seçerken sabit bir hız değeri beklemeyin.
+
+## Adres sorgusu adım adım
+
+- Operatörün resmi sitesinde ya da uygulamasında Superbox başvuru ekranını açın.
+- Adresi eksiksiz girin: il, ilçe, mahalle, sokak, bina ve daire. Yan binanın sonucu sizin binanız için geçerli değildir.
+- Sonuç ekranında adresinize sunulan paketleri ve kota seçeneklerini not edin.
+- Sorgu olumsuzsa ya da adresiniz listede çıkmıyorsa sonucu operatörün müşteri hizmetlerine teyit ettirin; yeni binalar sisteme geç işlenebilir.
+
+## Telefon 5G çekiyor ama sorgu olumsuz çıkıyorsa
+
+Adres sorgusu, telefonunuzun o an gösterdiği sinyalle aynı şey değildir. Telefon 5G'ye bağlanırken sorgunun olumsuz sonuç verdiği durumlar olabilir. Bu durumda yapılacak şey sonucu operatöre sormaktır.
+
+## Kapsama var, peki hız yeterli olur mu?
+
+Sorgunun olumlu çıkması, evin her odasında aynı hızı alacağınız anlamına gelmez.
+
+- Aynı operatörün hattını kullanan bir telefonla evin farklı noktalarında [hız testi](/hiz-testi) yapın. Sonuç fikir verir; modemin alacağı değer farklı olabilir.
+- Testi akşam saatlerinde de tekrarlayın. Mobil şebekede yoğun saatlerde hız düşebilir.
+- Modemi pencereye yakın ve yüksek bir noktaya koymak sinyali iyileştirebilir.
+- Teslimattan sonra hızdan memnun kalmazsanız hangi koşullarda vazgeçebileceğinizi başvurudan önce sorun.
+
+## Sorguladığınız adres neden önemli?
+
+Turkcell'in kampanya koşullarına göre Superbox 5G Evinde paketleri, satın alırken beyan ettiğiniz hizmet adresinde kullanım içindir; başka bir adreste geçici kullanım için ayrı bir ek paket sunulur. Koşullar kampanyaya göre değişebilir; başvurmadan önce güncel koşulu teyit edin. Taşınacaksanız yeni adres için sorguyu yeniden yapın ve adres değişikliğinin nasıl işlediğini operatöre sorun. Kota tarafını [Superbox kotası bitince ne olur](/blog/superbox-kotasi-bitince-ne-olur) yazısında anlattık.
+
+## Sorgu olumsuzsa seçenekleriniz
+
+- Adresinizde sabit altyapı olup olmadığına bakın. Adımlar [altyapı sorgulama rehberinde](/blog/altyapi-sorgulama-nasil-yapilir) yer alıyor.
+- Fiber varsa iki seçeneği [Superbox mı fiber mi](/blog/superbox-mi-fiber-mi) yazısındaki ölçütlerle karşılaştırın.
+- Diğer altyapısız seçenekler için [kablosuz internet paketlerine](/internet/kablosuz) bakın.
+
+Güncel Superbox paketleri ve fiyatları [Superonline paketleri sayfasında](/internet/superonline) listelenir. Koşullar kampanyaya göre değişir; başvurudan önce operatörün güncel metnini okuyun.`,
+  },
+  {
+    title: "Superbox Kotası Bitince Ne Olur?",
+    slug: "superbox-kotasi-bitince-ne-olur",
+    category: "Rehber",
+    excerpt:
+      "Kotalı Superbox paketinde kota dolunca internet kullanımı durur. Ek paket seçenekleri, kotayı takip etme ve ay sonunu getirmenin yolları.",
+    content: `Turkcell'in Superbox paket sayfalarında, kotalı paketlerde kota dolduğunda internet kullanımının durduğu ve devam etmek için ek paket gerektiği belirtiliyor. Koşullar pakete ve kampanyaya göre değişebildiği için kendi paketinizin koşullarını operatörün sayfasından ya da uygulamasından kontrol edin. Kota dolduğunda yapabilecekleriniz ek paket almak, yeni fatura dönemini beklemek ya da paketi yükseltmektir.
+
+## Kota dolunca seçenekler
+
+- Ek paket almak: Operatörün sayfalarında Superbox için ayrı ek paketler listeleniyor; satın alma kanalı olarak operatörün uygulaması ve müşteri hizmetleri gösteriliyor.
+- Yeni dönemi beklemek: Kotanın hangi tarihte yenilendiğini faturanızdan ya da uygulamadan öğrenin.
+- Paketi yükseltmek: Kotayı her ay aşıyorsanız daha yüksek kotalı pakete geçmek, her ay ek paket almaktan daha hesaplı olabilir. Taahhüt içindeyseniz paket değişikliğinin taahhüdü nasıl etkilediğini sorun.
+
+Ek paketlerin fiyatı ve içeriği sık değişir. Bu yüzden burada rakam vermiyoruz; güncel tutarı satın almadan önce operatörün ekranında görürsünüz.
+
+## Kota neden beklenenden hızlı biter?
+
+Ev internetinde kullanım, telefondaki mobil internetten çok daha yüksektir. Kotayı en çok şunlar tüketir:
+
+- Televizyonda yüksek çözünürlüklü video. Çözünürlük arttıkça saatlik tüketim katlanır.
+- Oyun konsolu ve bilgisayar güncellemeleri. Tek bir oyun güncellemesi onlarca GB olabilir.
+- Bulut yedekleme. Telefonların fotoğraf yedeği Wi-Fi'a bağlanınca kendiliğinden başlar.
+- Güvenlik kameraları. Sürekli buluta kayıt yapan kamera gün boyu veri gönderir.
+
+## Kotayı ay sonuna yetirmek için
+
+- Kalan kotayı operatörün uygulamasından düzenli izleyin. Kota azaldığında gelen bilgilendirme mesajlarını kapatmayın.
+- Yayın uygulamalarında video kalitesini otomatik yerine sabit bir düzeye alın.
+- Otomatik güncellemeleri ve bulut yedeklemeyi kapatın ya da elle başlatın.
+- Wi-Fi şifrenizi güçlü tutun. Tanımadığınız cihaz kotanızı tüketebilir; adımlar [modem arayüzü rehberinde](/blog/modem-arayuzu-wifi-sifresi-degistirme) yer alıyor.
+
+## Hangi kota size yeter?
+
+Bunu tahminle değil ölçümle belirleyin. Mevcut bağlantınızın modem arayüzünde ya da operatör uygulamasında son ayların toplam kullanımı görünür. Kullanım geçmişiniz yoksa ilk ay kalan kotayı haftada bir not edin ve dört haftalık toplamı çıkarın.
+
+Evde birkaç kişi her akşam video izliyorsa kotalı paket sizi sürekli ek pakete itebilir. Adresinizde sabit altyapı varsa kotasız [fiber paketleri](/internet/fiber) toplamda daha uygun olabilir. İki seçeneğin farklarını [Superbox mı fiber mi](/blog/superbox-mi-fiber-mi) yazısında ölçütleriyle anlattık.
+
+## Kota bitti ama internet yavaş da olsa çalışıyorsa
+
+Bu, paketinizin koşullarının operatörün sayfalarında belirtilenden farklı olabileceğini gösterir. Fatura sürprizi yaşamamak için aşım durumunda ücret doğup doğmadığını operatöre sorun ve yanıtı yazılı isteyin.
+
+Güncel kota seçenekleri ve fiyatlar için [kablosuz internet paketleri](/internet/kablosuz) sayfasına bakabilirsiniz.`,
+  },
+  {
+    title: "Yazlık ve Kısa Süreli İnternet Seçenekleri",
+    slug: "yazlik-ve-kisa-sureli-internet-secenekleri",
+    category: "Rehber",
+    excerpt:
+      "Yazlıkta ya da birkaç ay kalacağınız adreste internet için üç yol var: taahhütsüz sabit internet, kablosuz modem ve mobil hat. Hangisi ne zaman mantıklı?",
+    content: `Yılın yalnız birkaç ayı kullanacağınız bir adres için üç yol vardır: taahhütsüz sabit internet, altyapı gerektirmeyen kablosuz ev interneti ve mobil hattınızın internetini paylaşmak. Kısa süreli kullanımda belirleyici olan aylık fiyat değil, toplam maliyet ve çıkış koşullarıdır. On iki aylık taahhüde girip üç ay kullanmak çoğu zaman en pahalı yoldur.
+
+## 1. Taahhütsüz sabit internet
+
+Adreste fiber ya da VDSL altyapısı varsa [taahhütsüz paketler](/internet/taahhutsuz) istediğiniz ay sonlandırılabilir.
+
+- Aylık ücret taahhütlü pakete göre genellikle daha yüksektir.
+- Kurulum için teknisyen randevusu gerekir; yazlık bölgelerinde sezon başında randevular uzayabilir. Başvuruyu gitmeden önce yapın.
+- Kurulum, aktivasyon ya da modem ücreti alınıp alınmadığını sorun. Kısa kullanımda bu tek seferlik kalemler toplamı belirgin biçimde artırır.
+- Sezon sonunda aboneliği iptal etmeyi unutmayın. Adımlar [internet iptali rehberinde](/blog/internet-iptali-adimlar-ve-e-devlet) yer alıyor.
+
+## 2. Kablosuz ev interneti
+
+Mobil şebeke üzerinden çalışan modemler kurulum gerektirmez; prize takılır. Altyapısı olmayan yazlık sitelerinde çoğu zaman tek ev interneti seçeneği budur.
+
+- Hizmetin adresinizde sunulup sunulmadığını başvurudan önce sorgulayın. Adımlar [Superbox kapsama ve adres sorgulama](/blog/superbox-5g-kapsama-ve-adres-sorgulama) yazısında.
+- Paketlerin çoğu kotalıdır ve bir kısmı taahhütlüdür. Taahhüt süresini ve kota dolunca ne olduğunu sözleşmeden okuyun.
+- Turkcell'in kampanya koşullarına göre Superbox evde kullanım paketleri beyan edilen hizmet adresi içindir; başka adreste kullanım için ayrı bir ek paket sunulur. Modemi kışın evinize götürmeyi düşünüyorsanız başvurmadan önce güncel koşulu teyit edin.
+- Yazlık bölgelerinde nüfus sezonda katlanır; akşam saatlerinde hız düşebilir.
+
+Güncel seçenekler [kablosuz internet paketleri](/internet/kablosuz) sayfasında listelenir.
+
+## 3. Mobil hattın internetini paylaşmak
+
+Kısa tatiller ve hafif kullanım için ayrı bir abonelik açmadan telefonunuzun internetini paylaşabilirsiniz.
+
+- Tarifenizdeki internet miktarı yetmiyorsa ek paket alın ya da tarifenizi geçici olarak yükseltin.
+- Tarifenizde internet paylaşımına ilişkin bir sınır olup olmadığını kontrol edin.
+- Telefon sürekli modem olarak çalışırken ısınır ve pili hızlı tükenir; şarjda tutun.
+
+Tarifeleri [mobil tarifeler](/mobil-tarifeler) sayfasında karşılaştırabilirsiniz.
+
+## Hangisi ne zaman mantıklı?
+
+- Bir iki hafta, hafif kullanım: mobil hat paylaşımı.
+- İki dört ay, altyapı var, evden çalışma ya da kalabalık aile: taahhütsüz sabit internet.
+- Altyapı yok ya da kurulum beklemek istemiyorsunuz: kablosuz ev interneti.
+- Her yaz aynı adrese gidiyorsunuz: aboneliği sezon dışında dondurma seçeneği olup olmadığını operatöre sorun. Koşullar ve ücret operatöre göre değişir.
+
+## Toplam maliyeti hesaplayın
+
+Her seçenek için aynı hesabı yapın: aylık ücret × kalacağınız ay sayısı + tek seferlik ücretler + varsa erken çıkış bedeli. Taahhütlü bir pakete girecekseniz erken çıkışta ne ödeyeceğinizi [cayma bedeli rehberinden](/blog/cayma-bedeli-nedir-nasil-hesaplanir) hesaplayın.
+
+Kararı vermeden önce adresteki mobil sinyali ve varsa komşu bağlantısını [hız testi](/hiz-testi) ile ölçmek, hangi seçeneğin gerçekten çalışacağını gösterir.`,
+  },
+  {
+    title: "Taahhüdü Biten Abone Ne Yapmalı?",
+    slug: "taahhudu-biten-abone-ne-yapmali",
+    category: "Rehber",
+    excerpt:
+      "Taahhüt bitince abonelik sürer ama fiyat taahhütsüz tarifeye döner. Bitiş tarihini öğrenme, yenileme teklifi isteme ve operatör değiştirme adımları.",
+    content: `Taahhüt süreniz dolduğunda aboneliğiniz kendiliğinden sona ermez; hizmet devam eder, ancak yeni bir taahhüt vermediyseniz taahhütsüz fiyat üzerinden faturalanırsınız. Yapmanız gereken, bitiş tarihinden önce üç seçeneği karşılaştırmaktır: aynı operatörde yeni taahhüt, başka operatöre geçiş ya da taahhütsüz devam. Taahhüt bittikten sonra ayrılırsanız cayma bedeli doğmaz.
+
+## Mevzuat ne diyor?
+
+Elektronik Haberleşme Sektörüne İlişkin Tüketici Hakları Yönetmeliği'nin taahhütlü aboneliklere ilişkin hükümlerinde, taahhüt süresi sonunda başka bir taahhüde kayıt yaptırmayan abonenin; taahhüdün sona erdiği ve taahhütsüz fiyatlar üzerinden hizmet almaya devam edeceği konusunda kısa mesaj ya da arama yoluyla bilgilendirilmesi öngörülüyor. Güncel metni Yönetmelikten ya da operatörünüzden teyit edin. Bu bilgilendirmeyi beklemeyin; bitiş tarihini kendiniz takip edin.
+
+## 1. Bitiş tarihini öğrenin
+
+- Tarih sözleşmenizde, operatörün uygulamasında ve çevrimiçi işlem ekranında yazar.
+- e-Devlet'teki abonelik fesih başvurusu hizmetinde, abonelik sorgulandığında taahhüt bitiş tarihi de görüntülenebilir.
+- Takviminize bitişten bir ay öncesine hatırlatma koyun.
+
+## 2. Taahhüt sonrası fiyatı öğrenin
+
+Operatöre şu soruyu sorun: "Taahhüdüm bitince aynı paket için aylık ne ödeyeceğim?" Yanıtı yazılı isteyin. Bu tutar, karşılaştırmanın taban değeridir.
+
+## 3. Yenileme teklifi isteyin
+
+Operatörler mevcut abonelere yenileme kampanyası sunabilir. Teklifi alırken şunları not edin:
+
+- Aylık ücret ve bu ücretin kaç ay geçerli olduğu
+- Yeni taahhüt süresi
+- Hız ve varsa kota değişikliği
+- Modem ya da ek hizmet için ayrı ücret alınıp alınmadığı
+
+Teklifi hemen kabul etmek zorunda değilsiniz. Taahhüt telefonda da verilebilir; koşulları dinlemeden ve yazılı istemeden onay vermeyin.
+
+## 4. Diğer operatörlerle karşılaştırın
+
+Adresinizde hangi operatörlerin hangi altyapıyla hizmet verdiğine bakın; adımlar [altyapı sorgulama rehberinde](/blog/altyapi-sorgulama-nasil-yapilir). Ardından yeni müşteri fiyatlarını [ev interneti paketleri karşılaştırma](/paket-karsilastir) sayfasında yan yana görün. Karşılaştırırken yalnız aylık ücrete değil, taahhüt süresi boyunca ödenecek toplam tutara ve kurulum ücretine bakın.
+
+## 5. Kararı verin
+
+- Aynı adreste uzun süre kalacaksanız: yenileme teklifi ile başka operatörün teklifinden toplamı düşük olanı seçin.
+- Bir yıl içinde taşınma ihtimaliniz varsa: [taahhütsüz paketler](/internet/taahhutsuz) esneklik sağlar. Ayrıntılı hesap [taahhütlü mü taahhütsüz mü](/blog/taahhutlu-mu-taahhutsuz-mu-internet) yazısında.
+- Hızınız ihtiyacınızdan yüksekse: daha düşük hızlı pakete geçmek faturayı düşürür. Önce [hız testi](/hiz-testi) ile gerçek kullanımınızı ölçün.
+
+## Operatör değiştirecekseniz
+
+- Yeni aboneliğin kurulum tarihini netleştirmeden eskisini iptal etmeyin; arada bağlantısız kalırsınız.
+- Eski aboneliği yazılı kanaldan ya da e-Devlet üzerinden sonlandırın. Adımlar [internet iptali rehberinde](/blog/internet-iptali-adimlar-ve-e-devlet) yer alıyor.
+- Modem operatöre aitse iade edin ve teslim belgesini saklayın.
+- Taahhüt kapsamında taksitle alınmış bir cihaz varsa kalan taksitleri sorun; taahhüdün bitmesi cihaz borcunu kendiliğinden kapatmaz.
+
+⚖️ Bu yazı genel bilgilendirme amaçlıdır; sözleşmeniz ve mevzuatın güncel metni esastır.`,
+  },
+  {
+    title: "İnternet Nakil: Nasıl Yapılır, Yeni Adreste Altyapı Yoksa Ne Olur?",
+    slug: "internet-nakil-ucret-sure-altyapi-yoksa",
+    category: "Rehber",
+    excerpt:
+      "İnternet nakil talebi nasıl verilir, operatöre neler sorulmalı? Yeni adreste aynı hizmet verilemiyorsa cayma bedeli ödemeden fesih koşulları.",
+    content: `İnternet nakli, mevcut aboneliğinizin yeni adresinize taşınmasıdır. Operatörünüz yeni adreste hizmet verebiliyorsa taahhüdünüz kaldığı yerden devam eder. Yeni adreste hizmet aynı nitelikte sunulamıyorsa, bunu belgelemek kaydıyla taahhütlü aboneliğinizi cayma bedeli ödemeden sonlandırabilirsiniz. Nakil ücreti ve süresi operatöre göre değişir; ikisi için de talep vermeden önce operatörünüzden yazılı teyit alın.
+
+## Nakil talebi adımları
+
+- Yeni adreste altyapı sorgusu yapın. Adımlar [altyapı sorgulama rehberinde](/blog/altyapi-sorgulama-nasil-yapilir) yer alıyor.
+- Operatörün çevrimiçi işlem ekranından, uygulamasından ya da müşteri hizmetlerinden nakil talebi oluşturun. Talep numarasını ve tarihini not edin.
+- Nakil ücretini, yeni adreste verilecek hızı ve aylık ücretin değişip değişmeyeceğini sorun.
+- Kurulum randevusunu taşınma gününe göre ayarlayın. Modemi ve adaptörünü yanınızda götürün.
+
+## Ücret
+
+Nakil ücreti operatöre ve kampanyaya göre değişir; bu yazıda tutar vermiyoruz. Faturanıza yansıyacak tutarı talep sırasında sorun ve yanıtı yazılı alın.
+
+## Süre
+
+Naklin kaç günde tamamlanacağı operatöre ve yeni adresteki altyapıya göre değişir. Elektronik Haberleşme Sektörüne İlişkin Tüketici Hakları Yönetmeliği'nde nakil taleplerine ilişkin hükümler bulunur; Bilgi Teknolojileri ve İletişim Kurumu'nun "Süresinde Yapılmayan Nakil İşlemleri" başlıklı bir Kurul Kararı da vardır (20.05.2024, 2024/İK-THD/226). Sizin için geçerli süreyi Yönetmeliğin güncel metninden ya da operatörünüzden yazılı teyit edin ve talep tarihini belgeleyin. Verilen süre aşılırsa önce operatöre yazılı başvurun, sonuç alamazsanız Kurumun tüketici şikâyet kanalını kullanın.
+
+## Yeni adreste altyapı yoksa
+
+Aynı Yönetmeliğin taahhütlü aboneliklere ilişkin hükümlerinde şu düzenlemeler yer alıyor. Fesihten önce güncel metni ve operatörünüzün yanıtını yazılı teyit edin:
+
+- Yerleşim yeriniz değişir ve taahhüde konu hizmet yeni adreste aynı nitelikte sunulamazsa, bu durumu belgelemeniz kaydıyla aboneliği cayma bedeli ödemeden feshedebilirsiniz.
+- Taahhüt kapsamında size bir cihaz verildiyse ve cihaz sizde kalacaksa, cihazın kalan bedeli istenebilir.
+- Yeni adreste hizmet farklı nitelikte (örneğin daha düşük hızda) verilebiliyorsa, kalan taahhüdün yeni adresteki hizmetin bedeli üzerinden sürdürülmesi onayınıza bağlıdır.
+
+## Hangi belgeler işe yarar?
+
+- Yeni adresinizi gösteren belge: e-Devlet'ten alınan yerleşim yeri belgesi, kira sözleşmesi ya da yeni adrese ait fatura.
+- Operatörün yeni adreste hizmet veremediğini gösteren yanıt: altyapı sorgusunun ekran görüntüsü ya da nakil talebinize verilen olumsuz yanıt.
+- Fesih talebiniz ve tarihi.
+
+Yalnızca taşınmış olmak yeterli değildir; operatörün yeni adreste aynı hizmeti sunamadığının da ortaya konması gerekir.
+
+## Nakil mi, yeni abonelik mi?
+
+Yeni adreste başka bir operatör daha uygun altyapı sunuyorsa iki yolu toplam maliyetle karşılaştırın. Karar ölçütlerini [nakil mi yeni abonelik mi](/blog/tasinirken-internet-nakil-mi-yeni-abonelik-mi) yazısında, erken çıkışın maliyetini [cayma bedeli rehberinde](/blog/cayma-bedeli-nedir-nasil-hesaplanir) bulabilirsiniz. Yeni adresteki seçenekleri [paket karşılaştırma](/paket-karsilastir) sayfasında görebilirsiniz.
+
+Kurulum gecikirse arayı [kablosuz internet](/internet/kablosuz) ile kapatmak mümkündür.
+
+⚖️ Bu yazı genel bilgilendirme amaçlıdır; sözleşmeniz ve mevzuatın güncel metni esastır.`,
+  },
+  {
+    title: "İnternet İptali Nasıl Yapılır? Adımlar ve e-Devlet",
+    slug: "internet-iptali-adimlar-ve-e-devlet",
+    category: "Rehber",
+    excerpt:
+      "İnternet aboneliği yazılı başvuruyla ya da e-Devlet üzerinden iptal edilir. Başvuru adımları, işletmecinin uyması gereken süreler ve son fatura.",
+    content: `İnternet aboneliğinizi iki yoldan iptal edebilirsiniz: operatöre yazılı fesih bildirimi vererek ya da e-Devlet Kapısı'ndaki abonelik fesih başvurusu hizmetini kullanarak. Sıra şöyledir: taahhüdünüzü kontrol edin, başvuruyu yapın, başvuru numarasını ve tarih ile saatini saklayın, modemi iade edin, son faturayı inceleyin. Mevzuat, operatöre fesih talebini işleme alması ve sonuçlandırması için süre sınırı getirir. Güncel süreleri Elektronik Haberleşme Sektörüne İlişkin Tüketici Hakları Yönetmeliği'nden ya da operatörünüzden teyit edin.
+
+## İptalden önce kontrol edin
+
+- Taahhüdünüz sürüyor mu? Sürüyorsa cayma bedeli doğabilir. Tutarı [cayma bedeli rehberindeki](/blog/cayma-bedeli-nedir-nasil-hesaplanir) yöntemle hesaplayın ve operatörden yazılı isteyin.
+- Taşınıyorsanız iptal yerine nakil mümkün olabilir. Yeni adreste hizmet verilemiyorsa cayma bedeli ödemeden fesih koşulları [internet nakil rehberinde](/blog/internet-nakil-ucret-sure-altyapi-yoksa) yer alıyor.
+- Modem kime ait? Operatöre aitse iade etmeniz gerekir.
+- Yeni aboneliğiniz hazır mı? Kurulum tarihi netleşmeden iptal ederseniz bağlantısız kalırsınız.
+
+## Yol 1: e-Devlet üzerinden
+
+Ekranlar zamanla değişebilir; genel akış şöyledir:
+
+- e-Devlet Kapısı'na giriş yapın ve arama kutusuna "abonelik fesih" yazın.
+- Bilgi Teknolojileri ve İletişim Kurumu'nun abonelik fesih başvurusu hizmetini açın.
+- Listeden operatörünüzü seçin ve aboneliklerinizi sorgulayın.
+- İptal etmek istediğiniz aboneliğin yanındaki fesih başvurusu bağlantısına tıklayın, nedeni seçip başvuruyu gönderin.
+- Başvuru ekranını, başvuru numarasını, tarihini ve saatini kaydedin.
+
+Her işletmeci bu hizmette listelenmeyebilir. Operatörünüz listede yoksa yazılı başvuru yolunu kullanın. Hizmet, e-Devlet şifresi yerine e-imza, mobil imza ya da internet bankacılığı gibi bir giriş yöntemi isteyebilir.
+
+## Yol 2: Yazılı başvuru
+
+- Operatörün fesih formunu ya da kendi yazdığınız, imzalı bir fesih dilekçesini hazırlayın. Abone adı, T.C. kimlik numarası, hizmet numarası ve fesih talebi yer alsın.
+- Dilekçeyi operatörün belirttiği kanaldan iletin. Geçerli kanalları (mağaza, posta, faks, kayıtlı elektronik posta) operatörün sitesinden ya da müşteri hizmetlerinden öğrenin.
+- Gönderim belgesini saklayın. Talebin operatöre ulaştığı tarihi ve saati gösteren belge, sürelerin hesabında dayanağınızdır.
+
+Müşteri hizmetlerini aramak tek başına fesih sayılmayabilir. Telefonda size sunulan vazgeçirme tekliflerini kabul etmek zorunda değilsiniz.
+
+## Başvurudan sonra
+
+- Talebin alındığına dair bir bilgilendirme gelmezse beklemeyin; operatöre başvuru numaranızla yazılı olarak sorun.
+- Feshin tamamlandığına ilişkin bildirimi saklayın. Bildirim gelmediyse operatörden yazılı teyit isteyin.
+- Modemi iade edin ve teslim belgesi alın. İade edilmeyen cihazın bedeli faturaya yansıyabilir.
+- Son faturayı inceleyin. Kullandığınız günlerin ücreti, varsa cayma bedeli ve cihaz bedeli burada görünür.
+- Otomatik ödeme talimatını son fatura ödendikten sonra kaldırın.
+
+## Faturada beklenmeyen tutar varsa
+
+Önce operatöre yazılı itiraz edin. Sonuç alamazsanız Bilgi Teknolojileri ve İletişim Kurumu'nun tüketici şikâyet kanalına ya da tüketici hakem heyetine başvurabilirsiniz. Başvuruda fesih talebinizin tarihi ve gönderim belgesi en önemli kanıttır.
+
+## İptal yerine paket değişikliği
+
+İptal nedeniniz fiyatsa, aynı operatörde daha düşük paket ya da başka operatörün teklifi daha kolay bir çözüm olabilir. Seçenekleri [paket karşılaştırma](/paket-karsilastir) sayfasında, taahhüt istemeyenleri [taahhütsüz paketler](/internet/taahhutsuz) sayfasında görebilirsiniz.
+
+⚖️ Bu yazı genel bilgilendirme amaçlıdır; sözleşmeniz ve mevzuatın güncel metni esastır.`,
+  },
+  {
+    title: "Superbox mı Fiber mi? Hangi Durumda Hangisi Mantıklı",
+    slug: "superbox-mi-fiber-mi",
+    category: "Rehber",
+    excerpt:
+      "Superbox mobil şebekeden, fiber kablodan çalışır. Altyapı, kota, hız kararlılığı, kurulum ve taşınma ölçütleriyle hangisinin size uyduğunu belirleyin.",
+    content: `Adresinizde fiber varsa ve aynı adreste uzun süre kalacaksanız fiber çoğu kullanım için daha uygundur: hız kararlıdır ve paketlerin çoğunda kota yoktur. Fiber yoksa, kurulum bekleyemiyorsanız ya da kısa süre kalacaksanız Superbox mantıklı hâle gelir. Karar beş ölçüte bakar: altyapı, kota, hız kararlılığı, kurulum süresi ve taşınma ihtimali.
+
+## Temel fark
+
+Fiber internet evinize optik kabloyla gelir. Superbox ise mobil şebekeye (5G ya da 4.5G) bağlanan bir modemdir; kablo gerekmez. Bu fark diğer bütün farkların kaynağıdır.
+
+## Ölçüt 1: Adresinizde ne var?
+
+İlk adım iki sorgudur. Fiber için [altyapı sorgulama](/blog/altyapi-sorgulama-nasil-yapilir), Superbox için [kapsama ve adres sorgulama](/blog/superbox-5g-kapsama-ve-adres-sorgulama) yapın. Yalnız biri olumlu çıkıyorsa karar verilmiştir.
+
+## Ölçüt 2: Kota
+
+- Fiber paketlerin çoğu kotasızdır.
+- Sitede listelenen Superbox paketleri kotalıdır. Turkcell'in paket sayfalarında kota dolduğunda kullanımın durduğu ve ek paket gerektiği belirtiliyor; kendi paketinizin koşulunu teyit edin. Ayrıntılar [Superbox kotası bitince ne olur](/blog/superbox-kotasi-bitince-ne-olur) yazısında.
+
+Evde her akşam televizyondan video izleniyor, oyun indiriliyor ya da birkaç kişi evden çalışıyorsa kota belirleyici ölçüttür.
+
+## Ölçüt 3: Hız ve kararlılık
+
+- Fiberde hız gün içinde az değişir, gecikme düşüktür.
+- Superbox'ta hız, operatörün açıklamasına göre kapsama alanına, şebeke yoğunluğuna ve cihaza bağlıdır. Yoğun saatlerde düşüş olabilir.
+
+Çevrimiçi oyun, görüntülü toplantı ve canlı yayın gibi gecikmeye duyarlı işler kararlı bağlantıdan yararlanır. Mevcut bağlantınızın değerlerini [hız testi](/hiz-testi) ile ölçebilirsiniz.
+
+## Ölçüt 4: Kurulum
+
+- Fiber için teknisyen randevusu gerekir; boş port yoksa beklersiniz.
+- Superbox prize takılarak çalışır.
+
+Taşındığınız ilk haftalarda ya da port beklerken bu fark önem kazanır.
+
+## Ölçüt 5: Taşınma
+
+- Fiber aboneliği taşınırken nakil gerekir; yeni adreste altyapı olmayabilir. Ayrıntılar [internet nakil rehberinde](/blog/internet-nakil-ucret-sure-altyapi-yoksa).
+- Superbox modemi fiziksel olarak taşınabilir. Ancak Turkcell'in kampanya koşullarına göre evde kullanım paketleri beyan edilen hizmet adresi içindir ve başka adreste kullanım için ayrı bir ek paket sunulur. Başvurmadan önce güncel koşulu teyit edin; taşınırken yeni adres için sorguyu yeniden yapın.
+
+## Maliyeti nasıl karşılaştırmalı?
+
+Aylık ücretlere tek başına bakmayın. Her iki seçenek için şunu hesaplayın: aylık ücret × kalacağınız ay + kurulum ve cihaz ücretleri + Superbox için olası ek paketler + erken çıkarsanız cayma bedeli. Güncel fiyatlar [fiber paketleri](/internet/fiber) ve [kablosuz internet paketleri](/internet/kablosuz) sayfalarında yan yana durur.
+
+## Kısa karar listesi
+
+- Fiber var, bir yıldan uzun kalacaksınız, kullanım yoğun: fiber.
+- Fiber yok ya da yalnız düşük hızlı bakır hat var, mobil kapsama uygun: Superbox.
+- Kısa süre kalacaksınız ya da kurulum bekleyemiyorsunuz: Superbox; taahhüt süresine dikkat edin.
+- Tek kişilik ev, hafif kullanım: ikisi de iş görür; toplam maliyete bakın.
+- Fiber için port bekliyorsunuz: arayı kablosuz çözümle kapatıp fibere sonra geçebilirsiniz. Taahhüde girmeden önce çıkış koşulunu sorun.
+
+Teknolojiler arasındaki genel farklar için [fiber mi kablosuz internet mi](/blog/fiber-mi-kablosuz-internet-mi) yazısına da bakabilirsiniz.`,
+  },
+  {
+    title: "Superonline mı Türk Telekom mu? Karşılaştırma Ölçütleri",
+    slug: "superonline-mi-turk-telekom-mu",
+    category: "Rehber",
+    excerpt:
+      "Superonline ile Türk Telekom arasında seçim adrese göre değişir. Altyapı türü, toplam maliyet, taahhüt ve çıkış koşullarıyla karşılaştırma yöntemi.",
+    content: `Bu sorunun herkes için geçerli tek bir yanıtı yoktur; yanıt adresinize göre değişir. Önce iki operatörün adresinize hangi altyapıyla ve hangi hızla hizmet verebildiğine bakın, sonra aynı hızdaki paketlerin taahhüt süresi boyunca toplam maliyetini karşılaştırın. Adresinize yalnız biri fiber verebiliyorsa belirleyici olan çoğu zaman budur.
+
+## Adım 1: Adresinizde kim, ne veriyor?
+
+Her iki operatörün sitesinde tam adresinizle altyapı sorgusu yapın. Sonuçlar farklı çıkabilir: aynı adrese bir operatör eve kadar fiber sunarken diğeri bakır hat üzerinden daha düşük hız sunabilir. Bir operatör, bazı adreslerde hizmeti başka bir işletmecinin şebekesi üzerinden de verebilir; bu durumda sunulabilecek en yüksek hız o şebekeye bağlıdır.
+
+Sorgu sonucundaki kısaltmaların (FTTH, FTTB, VDSL) anlamı [altyapı sorgulama rehberinde](/blog/altyapi-sorgulama-nasil-yapilir) açıklanıyor.
+
+## Adım 2: Aynı hızı karşılaştırın
+
+Farklı hızdaki paketleri yan yana koymak yanıltır. İhtiyacınız olan hızı belirleyin ([kaç Mbps yeterli](/blog/kac-mbps-internet-yeterli) yazısı yardımcı olur), sonra iki operatörün o hızdaki paketlerine bakın. Güncel paketler ve fiyatlar şu sayfalarda listelenir:
+
+- [Superonline paketleri](/internet/superonline)
+- [Türk Telekom paketleri](/internet/turk-telekom)
+
+## Adım 3: Toplam maliyeti hesaplayın
+
+Her paket için şu kalemleri toplayın:
+
+- Kampanyalı aylık ücret × kampanyanın geçerli olduğu ay sayısı
+- Kampanya taahhütten kısa sürüyorsa kalan aylar × kampanya sonrası ücret
+- Kurulum ya da aktivasyon ücreti
+- Modem ücreti ya da kirası
+- Paketle birlikte gelen ve sonradan ücretli hâle gelen ek hizmetler
+
+Aylık ücreti düşük görünen paket, bu toplamda daha pahalı çıkabilir.
+
+## Adım 4: Taahhüt ve çıkış koşulları
+
+- Taahhüt süresi kaç ay?
+- Taahhütsüz seçenek var mı, farkı ne kadar? [Taahhütsüz paketler](/internet/taahhutsuz) sayfasında görebilirsiniz.
+- Erken çıkışta ne ödenir? Hesap yöntemi mevzuatla belirlenmiştir ve iki operatör için de aynıdır; ayrıntılar [cayma bedeli rehberinde](/blog/cayma-bedeli-nedir-nasil-hesaplanir).
+- Taahhüt bitince fiyat ne olur? Bunu şimdiden sorun.
+
+## Adım 5: Sözleşmede bakılacak ayrıntılar
+
+- Yükleme hızı: Paket adındaki değer indirme hızıdır. Bulut yedekleme, görüntülü toplantı ve canlı yayın yapıyorsanız yükleme hızını ayrıca sorun.
+- Modem: Kendi modeminizi kullanıp kullanamayacağınızı ve verilen modemin özelliklerini öğrenin.
+- Nakil: Taşınma ihtimaliniz varsa hangi operatörün gideceğiniz bölgede altyapısı olduğuna bakın.
+- Mobil hatla birleşik indirim: Evdeki mobil hatlar aynı gruptaysa sunulan indirimleri sorun, ama hesabı ev interneti ve mobil hat için ayrı ayrı yapın. Hat tarafını [mobil tarifeler](/mobil-tarifeler) sayfasında karşılaştırabilirsiniz.
+
+## Adresinizde fiber yoksa
+
+Superonline'ın mobil şebeke üzerinden çalışan Superbox ürünü, sabit altyapısı olmayan adresler için bir seçenektir; kotalıdır ve hız kapsamaya göre değişir. Ölçütler [Superbox mı fiber mi](/blog/superbox-mi-fiber-mi) yazısında yer alıyor. Türk Telekom tarafında adresinize sunulan altyapıyı ve hızı sorgu sonucu gösterir.
+
+## Hizmet kalitesini nasıl öngörebilirsiniz?
+
+Genel yorumlar adresinizdeki deneyimi göstermez; kalite binaya, hatta daireye göre değişir.
+
+- Aynı binada o operatörü kullanan bir komşunuz varsa akşam saatinde [hız testi](/hiz-testi) yapmasını rica edin.
+- Arıza durumunda teknisyen randevusunun ne kadar sürede verildiğini sorun.
+- Emin değilseniz önce taahhütsüz başlamak, memnun kalmadığınızda maliyetsiz çıkış sağlar.
+
+Tüm operatörleri aynı tabloda görmek için [paket karşılaştırma](/paket-karsilastir) sayfasını kullanabilirsiniz.`,
+  },
+  {
+    title: "Altyapısız Ev, Köy ve Şantiye İçin İnternet Seçenekleri",
+    slug: "altyapisiz-ev-koy-santiye-interneti",
+    category: "Rehber",
+    excerpt:
+      "Fiber ya da bakır hat gelmeyen adreste internet için seçenekler: mobil şebekeli ev interneti, mobil hat paylaşımı ve uydu. Seçim ölçütleri ve adımlar.",
+    content: `Adresinize sabit hat gelmiyorsa interneti mobil şebeke ya da uydu üzerinden alırsınız. Çoğu durumda ilk bakılacak seçenek, mobil şebekeye bağlanan ev interneti modemidir; onun da çalışmadığı yerde mobil hat paylaşımı ya da uydu interneti kalır. Hangisinin işe yarayacağını o noktadaki mobil sinyal belirler; bu yüzden karar ölçümle başlar.
+
+## Önce gerçekten altyapı yok mu, kontrol edin
+
+"Buraya internet gelmiyor" bilgisi eskimiş olabilir. Birden fazla operatörde tam adresle sorgu yapın; adımlar [altyapı sorgulama rehberinde](/blog/altyapi-sorgulama-nasil-yapilir). Köylerde ve yeni yapılarda adres sistemde çıkmayabilir; bu durumda operatöre sorun.
+
+## Seçenek 1: Mobil şebekeli ev interneti
+
+Mobil şebekeye bağlanan ve Wi-Fi yayını yapan modemlerdir. Kurulum gerekmez; elektrik ve yeterli sinyal yeterlidir.
+
+- Hizmetin o adreste sunulup sunulmadığı başvuruda sorgulanır. Örnek adımlar [Superbox kapsama ve adres sorgulama](/blog/superbox-5g-kapsama-ve-adres-sorgulama) yazısında.
+- Paketlerin çoğu kotalıdır. Kota dolunca ne olduğunu sözleşmeden okuyun.
+- Hız, baz istasyonuna uzaklığa ve yoğunluğa göre değişir.
+- Turkcell'in kampanya koşullarına göre Superbox evde kullanım paketleri beyan edilen hizmet adresi içindir; başka adreste kullanım için ayrı bir ek paket sunulur. Şantiye gibi yer değiştiren kullanımlarda başvurmadan önce güncel koşulu teyit edin.
+
+Güncel paketler [kablosuz internet](/internet/kablosuz) sayfasında listelenir.
+
+## Seçenek 2: Mobil hat ve taşınabilir modem
+
+Bir mobil hattın internetini telefondan ya da SIM kart takılan taşınabilir bir modemden paylaşabilirsiniz.
+
+- Adrese bağlı değildir; şantiye, bağ evi ve geçici konaklama için esnektir.
+- İnternet miktarı tarifeyle sınırlıdır. Tarifenizde paylaşıma ilişkin sınır olup olmadığını kontrol edin.
+- Aynı noktada operatörlerin sinyali çok farklı olabilir. Hat almadan önce o noktada sinyali deneyin.
+
+Tarifeleri [mobil tarifeler](/mobil-tarifeler) sayfasında karşılaştırabilirsiniz.
+
+## Seçenek 3: Uydu interneti
+
+Mobil sinyalin de zayıf olduğu yerlerde uydu üzerinden internet hizmeti veren işletmeciler bulunur.
+
+- Çanak anten kurulumu ve gökyüzünü açık gören bir konum gerekir.
+- Donanım ve kurulum maliyeti diğer seçeneklerden yüksektir; paketler çoğunlukla kotalıdır.
+- Hizmet koşulları işletmeciye göre değişir. Başvurmadan önce kota, aşım koşulu, taahhüt ve donanım iadesini yazılı öğrenin.
+
+## Karar için yerinde ölçüm yapın
+
+- Farklı operatörlerin hattını kullanan telefonlarla o noktada [hız testi](/hiz-testi) yapın. Komşulardan ya da çalışma arkadaşlarından yardım isteyin.
+- Testi bina içinde, pencere önünde ve dışarıda tekrarlayın. Kalın duvarlar ve metal çatı sinyali zayıflatır.
+- Gündüz ve akşam ölçün; yoğun saatte hız düşebilir.
+- En kararlı sonucu veren operatörle ilerleyin.
+
+## Sinyal zayıfsa
+
+- Modemi pencere önüne, yüksek bir noktaya koyun.
+- Modeminiz destekliyorsa harici anten sinyali iyileştirebilir. Anten girişinin olup olmadığını cihazı almadan önce kontrol edin.
+- Elektrik kesintisi olan yerlerde modemi kesintisiz güç kaynağına bağlayın.
+
+## Şantiye ve geçici kullanım için ek notlar
+
+- Süre belirsizse taahhütsüz seçenekleri tercih edin; taahhütlü pakette erken çıkış maliyeti [cayma bedeli rehberindeki](/blog/cayma-bedeli-nedir-nasil-hesaplanir) yöntemle hesaplanır.
+- Abonelik bir şirket adına açılacaksa kurumsal tarifeler ve koşullar bireysel olanlardan farklıdır; operatörün kurumsal kanalına sorun.
+- Kamera ve uzaktan izleme gibi sürekli veri gönderen cihazlar kotayı hızla tüketir; kotayı buna göre seçin.
+
+## Yazlık ve dönemlik kullanım
+
+Adresi yalnız yılın bir bölümünde kullanıyorsanız toplam maliyet hesabı değişir. Ayrıntılar [yazlık ve kısa süreli internet seçenekleri](/blog/yazlik-ve-kisa-sureli-internet-secenekleri) yazısında yer alıyor.`,
+  },
+  {
+    title: "Öğrenci Evi İnterneti: 9 Aylık Toplam Maliyet Nasıl Hesaplanır?",
+    slug: "ogrenci-evi-interneti-9-aylik-maliyet",
+    category: "Rehber",
+    excerpt:
+      "Öğrenci evinde internet dokuz ay kullanılır, taahhütler on iki aydır. Taahhütsüz, taahhütlü ve kablosuz seçenekler için toplam maliyet formülü.",
+    content: `Öğrenci evinde internet çoğunlukla dokuz ay kullanılır, taahhütler ise genellikle on iki aydır. Bu yüzden doğru karşılaştırma aylık fiyatla değil, dokuz ayın toplam maliyetiyle yapılır: aylık ücret × 9 + tek seferlik ücretler + taahhütlüyse erken çıkış bedeli. Aylık ücreti düşük olan taahhütlü paket, haziranda iptal edildiğinde taahhütsüz paketten pahalıya gelebilir.
+
+## Gerekli veriler
+
+Her aday paket için şunları not edin:
+
+- Taahhütlü aylık ücret (T)
+- Aynı paketin taahhütsüz aylık ücreti (L)
+- Taahhüt süresi (ay)
+- Kurulum, aktivasyon ve modem ücretleri (K)
+- Taahhüt kapsamında verilen cihaz ya da ek avantajların bedeli
+
+Güncel fiyatları [paket karşılaştırma](/paket-karsilastir) sayfasından alabilirsiniz. Fiyatlar değiştiği için bu yazıda rakam vermiyoruz; formülü kendi rakamlarınızla doldurun.
+
+## Senaryo A: Taahhütsüz paket, dokuz ay
+
+Toplam = 9 × L + K
+
+Haziranda aboneliği sonlandırırsınız, ek bedel doğmaz. Seçenekler [taahhütsüz paketler](/internet/taahhutsuz) sayfasında.
+
+## Senaryo B: On iki ay taahhüt, dokuzuncu ayda iptal
+
+Toplam = 9 × T + K + cayma bedeli
+
+Mevzuata göre cayma bedeli şu iki tutardan düşük olanı aşamaz:
+
+- O güne kadar aldığınız indirim: 9 × (L − T), varsa cihaz ve ek avantaj bedelleriyle birlikte
+- Kalan ayların ücreti: 3 × T
+
+Hesabın ayrıntısı [cayma bedeli rehberinde](/blog/cayma-bedeli-nedir-nasil-hesaplanir). Cayma bedeli indirim tutarına eşit çıkarsa ve başka avantaj yoksa toplam 9 × L + K olur; yani taahhüdün sağladığı indirimi geri vermiş olursunuz.
+
+## Senaryo C: On iki ay taahhüt, sonuna kadar ödeme
+
+Toplam = 12 × T + K
+
+Yaz aylarında ev boş olsa da ödersiniz. 12 × T tutarı 9 × L tutarından düşükse bu yol taahhütsüz paketten ucuza gelir. Ertesi yıl aynı evde kalacaksanız çoğu zaman en mantıklı yol budur, çünkü eylülde yeniden kurulum beklemezsiniz.
+
+## Senaryo D: Taahhütlü paket ve yazın nakil
+
+Haziranda aboneliği iptal etmek yerine başka bir adrese nakil ettirebilirsiniz. Operatör yeni adreste hizmet verebiliyorsa taahhüt devam eder ve cayma bedeli doğmaz. Nakil ücretini ve koşullarını [internet nakil rehberinden](/blog/internet-nakil-ucret-sure-altyapi-yoksa) okuyun.
+
+## Senaryo E: Kablosuz ev interneti
+
+Kurulum beklemeden başlar; altyapısı olmayan eski binalarda işe yarar. Öğrenci evinde dikkat edilecek nokta kotadır: birkaç kişinin video izlediği evde kota hızlı biter ve ek paketler toplamı artırır. Bu paketlerin bir kısmı da taahhütlüdür; aynı formülü uygulayın. Seçenekler [kablosuz internet](/internet/kablosuz) sayfasında.
+
+## Karşılaştırma tablosunu kurun
+
+Bir kâğıda ya da hesap tablosuna her paket için A, B ve C toplamlarını yazın. Sonra şu soruları yanıtlayın:
+
+- Gelecek yıl aynı evde kalma ihtimaliniz yüksek mi? Yüksekse C'ye, düşükse A ve B'ye bakın.
+- Ev arkadaşlarından biri yazın evde kalacak mı? Kalacaksa on iki aylık kullanım söz konusudur.
+- Evde kaç kişi var ve kullanım ne kadar yoğun? Hız seçimi için [kaç Mbps yeterli](/blog/kac-mbps-internet-yeterli) yazısına bakın; gereğinden yüksek hız toplamı boşuna artırır.
+
+## Abonelik kimin adına olacak?
+
+- Sözleşme tek kişi adına yapılır ve fatura ile cayma bedelinden o kişi sorumludur. Ev arkadaşlarıyla paylaşımı baştan yazılı kararlaştırın.
+- Abone olan kişi evden ayrılırsa aboneliğin devri mümkün olabilir; koşulları operatöre sorun.
+- Modem operatöre aitse yıl sonunda iade edin ve teslim belgesini saklayın.
+
+## Yıl sonunda
+
+İptal edecekseniz adımlar [internet iptali rehberinde](/blog/internet-iptali-adimlar-ve-e-devlet) yer alıyor. Taahhüdünüz yaz aylarında doluyorsa [taahhüdü biten abone ne yapmalı](/blog/taahhudu-biten-abone-ne-yapmali) yazısındaki adımları izleyin.
+
+⚖️ Bu yazı genel bilgilendirme amaçlıdır; cayma bedeli için sözleşmeniz ve mevzuatın güncel metni esastır.`,
+  },
 ];
 
 export type SeedPost = (typeof SEED_POSTS)[number];
