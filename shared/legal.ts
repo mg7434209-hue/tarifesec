@@ -23,7 +23,6 @@ export type LegalSection = { heading: string; paragraphs: string[] };
 export type LegalDoc = {
   slug: string;
   title: string;
-  description: string;
   intro: string;
   sections: LegalSection[];
 };
@@ -39,8 +38,6 @@ const OLCUM_KOSULLU =
 export const KVKK: LegalDoc = {
   slug: "kvkk",
   title: "KVKK Aydınlatma Metni",
-  description:
-    "6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında kişisel verilerinizin nasıl işlendiğine dair aydınlatma metni.",
   intro:
     `Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("KVKK") 10. maddesi ` +
     `uyarınca, ${veriSorumlusu} tarafından veri sorumlusu sıfatıyla hazırlanmıştır.`,
@@ -101,8 +98,6 @@ export const KVKK: LegalDoc = {
 export const GIZLILIK: LegalDoc = {
   slug: "gizlilik",
   title: "Gizlilik Politikası",
-  description:
-    "tarifesec.net.tr olarak kişisel verilerinizi nasıl koruduğumuzu ve hangi bilgileri sakladığımızı açıklıyoruz.",
   intro:
     "Bu politika, siteyi kullanırken hangi bilgilerin toplandığını, nasıl korunduğunu ve haklarınızı sade bir dille açıklar.",
   sections: [
@@ -148,8 +143,6 @@ export const GIZLILIK: LegalDoc = {
 export const CEREZ: LegalDoc = {
   slug: "cerez-politikasi",
   title: "Çerez Politikası",
-  description:
-    "tarifesec.net.tr'de kullanılan çerezler, ne işe yaradıkları ve nasıl yönetebileceğiniz.",
   intro:
     "Çerez, siteyi ziyaret ettiğinizde tarayıcınıza kaydedilen küçük bir metin dosyasıdır. Bu sitede zorunlu teknik bir çerez kullanılır; ölçüm çerezleri ise yalnızca onay verirseniz kullanılır.",
   sections: [

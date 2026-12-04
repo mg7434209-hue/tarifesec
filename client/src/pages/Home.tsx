@@ -13,7 +13,8 @@ import { FAQ } from "@shared/faq";
 import { useAllPackages, useAllMobile } from "@/lib/landing";
 import { HOME, homeMobileText, homePackagesText, operatorsOf } from "@shared/copy";
 import { fullName, homeFeatured, pathIndex, tl } from "@shared/pages";
-import { speedTextLong } from "@shared/format";
+import KartBilgileri from "@/components/KartBilgileri";
+import { cardFeatures, pkgCardFacts } from "@shared/cards";
 import { checkedLabel } from "@shared/freshness";
 
 // Operatör şeridi veriden türetilir (yalnız listede paketi/tarifesi olanlar);
@@ -178,9 +179,10 @@ export default function Home() {
               <li key={p.id} className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col">
                 <h3 className="font-semibold text-gray-900 mb-1">{fullName(p.operator, p.name)}</h3>
                 <p className="text-sm text-gray-600 mb-2">
-                  <strong className="text-gray-900">{tl(p.priceMonthly)}/ay</strong> · {speedTextLong(p.downloadSpeed)}
-                  {p.commitmentMonths ? ` · ${p.commitmentMonths} ay taahhüt` : ""}
+                  <strong className="text-gray-900">{tl(p.priceMonthly)}/ay</strong>
                 </p>
+                {/* SSR homeContent → pkgRow ile AYNI bilgi satırları (shared/cards.ts) */}
+                <KartBilgileri facts={pkgCardFacts(p)} features={cardFeatures(p)} />
                 <p className="text-xs text-gray-400 mt-auto">
                   {checkedLabel(p)}
                   {detailPaths.has(p.id) && (

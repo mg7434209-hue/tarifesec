@@ -214,7 +214,7 @@ test("bayrak: kapalı araç 404 döner ve sitemap'te yoktur; açık araç 200 ve
     if (YAYINDA[key]) {
       assert.equal(out.status, 200, path);
       assert.equal(inMap.length, 1, `${path}: sitemap'te tek satır olmalı`);
-      assert.equal(inMap[0].lastmod, "2026-12-05");
+      assert.equal(inMap[0].lastmod, "2026-12-04");
     } else {
       assert.equal(out.status, 404, `${path}: kapalı araç 404 olmalı`);
       assert.match(out.html, /noindex/);

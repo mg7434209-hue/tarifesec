@@ -137,7 +137,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </p>
           </div>
           <div>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Sayfalar</h3>
+            {/* Sütun adları başlık DEĞİLDİR (<p>): içerik H1'den sonra H3'e atlamasın */}
+            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Sayfalar</p>
             <ul className="space-y-2 text-sm text-blue-100">
               {NAV.map((item) => (
                 <li key={item.href}>
@@ -147,7 +148,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </ul>
             {popular.length > 0 && (
               <>
-                <h3 className="font-semibold mt-6 mb-3 text-sm uppercase tracking-wide text-blue-300">Popüler listeler</h3>
+                <p className="font-semibold mt-6 mb-3 text-sm uppercase tracking-wide text-blue-300">Popüler listeler</p>
                 <ul className="space-y-2 text-sm text-blue-100">
                   {hasPackages && (
                     <li>
@@ -170,7 +171,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             {/* Kendi yönlendirmelerimiz: görünür "Reklam" etiketi + sponsored + UTM */}
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Reklam</h3>
+            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Reklam</p>
             <ul className="space-y-2 text-sm text-blue-100 mb-5">
               {SISTER_SITES.map((site) => (
                 <li key={site.id}>
@@ -186,7 +187,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </li>
               ))}
             </ul>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Kurumsal</h3>
+            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Kurumsal</p>
             <ul className="space-y-2 text-sm text-blue-100 mb-5">
               <li><Link href="/hakkimizda" className="hover:text-white transition-colors">Hakkımızda</Link></li>
               <li><Link href="/iletisim" className="hover:text-white transition-colors">İletişim</Link></li>
@@ -196,7 +197,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </li>
               ))}
             </ul>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Hakkımızda</h3>
+            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Hakkımızda</p>
             <p className="text-sm text-blue-100 mb-2">
               {HOME.footerAbout}
             </p>

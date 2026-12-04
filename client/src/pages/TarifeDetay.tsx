@@ -28,7 +28,7 @@ export default function TarifeDetay() {
   const liveHistory = useLiveHistory();
   const landing = useOperatorLanding("mobil", op);
 
-  useSeo({ title: meta?.title ?? mevcutBaslik(), description: meta?.description, canonicalPath: path });
+  useSeo({ title: meta?.title, description: meta?.description, canonicalPath: path });
 
   if (q.isLoading) return <Yukleniyor />;
   if (q.isError) return <YuklenemediMesaji />;

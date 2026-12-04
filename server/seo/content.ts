@@ -17,7 +17,7 @@ import { checkedLabel, checkedAt, STALE_AFTER_DAYS } from "../../shared/freshnes
 import { parsePost, readingMinutes, type Inline } from "../../shared/blog-format";
 import { relatedFor } from "../../shared/blog-related";
 import { ABOUT_INTRO, ABOUT_SECTIONS } from "../../shared/about";
-import { speedText, speedTextLong } from "../../shared/format";
+import { cardFeatures, mobileCardFacts, pkgCardFacts } from "../../shared/cards";
 import { SITE_INFO } from "../../shared/site";
 import { LANDINGS, landingSummary, type Landing, type LandingKind } from "../../shared/landings";
 import { PRICES_PATH, monthLabel, homeFeatured, pathIndex, officialLink, OFFICIAL_REL } from "../../shared/pages";
@@ -116,39 +116,23 @@ const officialA = (row: { officialUrl?: string | null; operator: string }) => {
  */
 type CardHeading = "h2" | "h3";
 
-const pkgRow = (p: Pkg, paths?: DetailPaths, official = false, h: CardHeading = "h2") => {
-  const feats = (() => {
-    try {
-      const arr = JSON.parse(p.features ?? "[]");
-      return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
-    } catch {
-      return [];
-    }
-  })();
+const factsLine = (facts: string[]) => facts.map((f) => ` · ${esc(f)}`).join("");
+const featureList = (feats: string[]) =>
+  feats.length ? `<ul>${feats.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : "";
 
-  return `<li>
+// Bilgi satırları ve özellik listesi shared/cards.ts'ten — istemci kartları
+// (KartBilgileri) AYNI dizileri AYNI sırayla basar.
+const pkgRow = (p: Pkg, paths?: DetailPaths, official = false, h: CardHeading = "h2") => `<li>
     <${h}>${esc(fullName(p.operator, p.name))}</${h}>
-    <p><strong>${tl(p.priceMonthly)}/ay</strong> · ${esc(speedTextLong(p.downloadSpeed))}${
-      p.uploadSpeed ? ` · ${esc(p.uploadSpeed)} Mbps yükleme` : ""
-    } · ${esc(p.dataLimit ?? "Limitsiz")}${
-      p.commitmentMonths ? ` · ${esc(p.commitmentMonths)} ay taahhüt` : ""
-    }${p.priceNoCommitment ? ` · taahhütsüz ${tl(p.priceNoCommitment)}${
-      p.priceNoCommitment > p.priceMonthly ? ` (+${tl(p.priceNoCommitment - p.priceMonthly)})` : ""
-    }` : ""}${
-      p.modemIncluded ? " · modem dahil" : ""
-    }</p>
-    ${feats.length ? `<ul>${feats.map((f: string) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+    <p><strong>${tl(p.priceMonthly)}/ay</strong>${factsLine(pkgCardFacts(p))}</p>
+    ${featureList(cardFeatures(p))}
     <p><small>${esc(checkedLabel(p))}</small>${detailLink(p.id, fullName(p.operator, p.name), paths)}${official ? officialA(p) : ""}</p>
   </li>`;
-};
 
 const mobileRow = (t: Mobile, paths?: DetailPaths) => `<li>
     <h2>${esc(fullName(t.operator, t.name))}</h2>
-    <p><strong>${tl(t.priceMonthly)}/ay</strong> · ${
-      t.gbLimit ? `${esc(t.gbLimit)} GB internet` : "Sınırsız internet"
-    } · ${t.minuteLimit ? `${esc(t.minuteLimit)} dakika` : "sınırsız dakika"} · ${
-      t.isContract ? "faturalı" : "faturasız"
-    } hat</p>
+    <p><strong>${tl(t.priceMonthly)}/ay</strong>${factsLine(mobileCardFacts(t))}</p>
+    ${featureList(cardFeatures(t))}
     <p><small>${esc(checkedLabel(t))}</small>${detailLink(t.id, fullName(t.operator, t.name), paths)}${officialA(t)}</p>
   </li>`;
 
@@ -298,8 +282,8 @@ ${
 const inlineHtml = (parts: Inline[]) =>
   parts.map((x) => ("href" in x ? `<a href="${esc(x.href)}">${esc(x.text)}</a>` : esc(x.text))).join("");
 
-export function postBodyHtml(content: string): string {
-  return parsePost(content)
+export function postBodyHtml(content: string, livePostSlugs?: Iterable<string> | null): string {
+  return parsePost(content, livePostSlugs)
     .map((b) =>
       b.type === "p"
         ? `<p>${inlineHtml(b.parts)}</p>`
@@ -311,7 +295,11 @@ export function postBodyHtml(content: string): string {
 }
 
 /** Tek blog yazısı */
-export function postContent(post: Post): string {
+/**
+ * @param livePostSlugs Yayındaki yazı slug'ları — verilirse yayında olmayan
+ *   /blog/<slug> iç bağlantıları düz metne iner (istemci Blog.tsx AYNI kural).
+ */
+export function postContent(post: Post, livePostSlugs?: Iterable<string> | null): string {
   const trd = longDate; // istemciyle (Blog.tsx) AYNI biçim: "4 Aralık 2026"
   const updated = new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 864e5;
   const toc = parsePost(post.content).filter((b) => b.type === "h2") as { text: string; id: string }[];
@@ -331,7 +319,7 @@ export function postContent(post: Post): string {
           .join("")}</ol></nav>`
       : ""
   }
-  ${postBodyHtml(post.content)}
+  ${postBodyHtml(post.content, livePostSlugs)}
 </article>
 <aside><h2>İlgili sayfalar</h2><ul>${related
     .map((r) => `<li><a href="${esc(r.href)}">${esc(r.label)}</a></li>`)

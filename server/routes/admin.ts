@@ -11,7 +11,7 @@ import { schedulerStatus, triggerScrape } from "../scheduler";
 import { checkedAt, STALE_AFTER_DAYS } from "../../shared/freshness";
 import { SOURCES } from "../../scraper/sources";
 import { healthReport, dataSummary } from "../health";
-import { recordPrice } from "../priceHistory";
+import { recordPrice, priceChangeFields } from "../priceHistory";
 import { invalidateData } from "../seo/data";
 
 const router = Router();
@@ -51,6 +51,8 @@ router.post("/confirm-price/:table/:id", async (req, res) => {
       priceChangeDirection: "none",
     }).where(eq(tbl.id, Number(id)));
 
+    // Rozet SSR ve API önbelleğinde 5 dk kalmasın
+    invalidateData();
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: "Hata" });
@@ -66,16 +68,11 @@ router.put("/package/:id", async (req, res) => {
       Object.entries(req.body ?? {}).filter(([k]) => ALLOWED.includes(k))
     );
 
-    // Fiyat değişiyorsa previousPrice kaydet
     if (clean.priceMonthly) {
       const current = await db.select().from(packages)
         .where(eq(packages.id, Number(req.params.id)));
-      if (current.length && current[0].priceMonthly !== Number(clean.priceMonthly)) {
-        const direction = Number(clean.priceMonthly) > current[0].priceMonthly ? "up" : "down";
-        clean.previousPrice = current[0].priceMonthly;
-        clean.priceChanged = true;
-        clean.priceChangeDirection = direction;
-      }
+      // Ortak kural (server/priceHistory.ts) — PUT /api/... uçlarıyla AYNI
+      if (current.length) Object.assign(clean, priceChangeFields(current[0].priceMonthly, clean.priceMonthly) ?? {});
     }
 
     clean.updatedAt = new Date();
@@ -110,12 +107,8 @@ router.put("/mobile/:id", async (req, res) => {
     if (clean.priceMonthly) {
       const current = await db.select().from(mobileTariffs)
         .where(eq(mobileTariffs.id, Number(req.params.id)));
-      if (current.length && current[0].priceMonthly !== Number(clean.priceMonthly)) {
-        const direction = Number(clean.priceMonthly) > current[0].priceMonthly ? "up" : "down";
-        clean.previousPrice = current[0].priceMonthly;
-        clean.priceChanged = true;
-        clean.priceChangeDirection = direction;
-      }
+      // Ortak kural (server/priceHistory.ts) — PUT /api/... uçlarıyla AYNI
+      if (current.length) Object.assign(clean, priceChangeFields(current[0].priceMonthly, clean.priceMonthly) ?? {});
     }
 
     clean.updatedAt = new Date();

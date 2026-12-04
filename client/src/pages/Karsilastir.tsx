@@ -25,7 +25,7 @@ export default function Karsilastir() {
   const meta = m ? compareMeta(m) : null;
   const path = m ? comparePath(m.a.slug, m.b.slug) : undefined;
 
-  useSeo({ title: meta?.title ?? mevcutBaslik(), description: meta?.description, canonicalPath: path });
+  useSeo({ title: meta?.title, description: meta?.description, canonicalPath: path });
 
   if (q.isLoading) return <Yukleniyor />;
   if (q.isError) return <YuklenemediMesaji />;

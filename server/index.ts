@@ -124,6 +124,29 @@ if (isDev) {
   });
 }
 
+// ─── Bozuk %-kodlu adres (ör. /blog/%E0%A4%A, /%ff) ──────────────────────────
+// Express parametre çözerken URIError fırlatır ve istek son çare yakalayıcıda
+// 500'e düşerdi. Böyle bir adres hiçbir sayfaya karşılık gelmez: 400 + noindex.
+app.use((req, res, next) => {
+  try {
+    decodeURIComponent(req.path);
+    return next();
+  } catch {
+    res.status(400);
+    res.setHeader("X-Robots-Tag", "noindex");
+    res.setHeader("Cache-Control", "no-store");
+    if (req.path.startsWith("/api/")) return res.json({ error: "Geçersiz adres" });
+    return res.type("html").send(
+      "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\">" +
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
+        "<meta name=\"robots\" content=\"noindex, follow\">" +
+        "<title>Geçersiz adres | tarifesec.net.tr</title></head><body>" +
+        "<h1>Geçersiz adres</h1><p>Bu adres çözümlenemedi.</p>" +
+        "<p><a href=\"/\">Ana sayfa</a></p></body></html>"
+    );
+  }
+});
+
 // ─── SEO / AEO uçları (statikten ÖNCE: canlı veriden üretilir) ───────────────
 app.use(seoRouter);
 app.use(adsRouter); // /ads.txt (ADS_TXT env)
@@ -312,6 +335,18 @@ if (serveSite) {
 app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(`[hata] ${req.method} ${req.path}:`, err.message);
   if (res.headersSent) return;
+
+  // İstemci kaynaklı hata (bozuk URI, bozuk JSON gövdesi…) 500 DEĞİLDİR
+  const status = Number((err as any).status ?? (err as any).statusCode);
+  if (err instanceof URIError || (status >= 400 && status < 500)) {
+    const code = err instanceof URIError ? 400 : status;
+    res.status(code).setHeader("X-Robots-Tag", "noindex");
+    if (req.path.startsWith("/api/")) return void res.json({ error: "Geçersiz istek" });
+    return void res.type("html").send(
+      "<!doctype html><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Geçersiz istek</title>" +
+        "<p>İstek işlenemedi.</p><p><a href=\"/\">Ana sayfa</a></p>"
+    );
+  }
 
   if (req.path.startsWith("/api/")) {
     res.status(500).json({ error: "Sunucu hatası" });

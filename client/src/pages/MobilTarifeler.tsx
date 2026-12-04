@@ -3,7 +3,9 @@ import { Link } from "wouter";
 import { Phone, ExternalLink } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
 import AdSlot from "@/components/AdSlot";
-import { useRouteSeo, parseFeatures } from "@/lib/hooks";
+import { useRouteSeo } from "@/lib/hooks";
+import KartBilgileri from "@/components/KartBilgileri";
+import { cardFeatures, mobileCardFacts } from "@shared/cards";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
@@ -26,12 +28,6 @@ const OPERATOR_COLORS: Record<string, string> = {
   turkcell: "#FFD700",
   vodafone: "#e60000",
   "turk-telekom": "#002d72",
-};
-
-const OPERATOR_TEXT: Record<string, string> = {
-  turkcell: "#000",
-  vodafone: "#fff",
-  "turk-telekom": "#fff",
 };
 
 export default function MobilTarifeler() {
@@ -104,41 +100,20 @@ export default function MobilTarifeler() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {tariffs.map((t: any) => {
           const bgColor = OPERATOR_COLORS[t.operatorSlug] ?? "#666";
-          const txtColor = OPERATOR_TEXT[t.operatorSlug] ?? "#fff";
-          const features = parseFeatures(t.features);
           return (
             <div
               key={t.id}
               className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow"
             >
-              <div className="flex items-center justify-between mb-3">
-                <span
-                  className="text-xs font-bold uppercase tracking-wide px-2 py-0.5 rounded"
-                  style={{ backgroundColor: bgColor, color: txtColor }}
-                >
-                  {t.operator}
-                </span>
-                <span className="text-xs bg-gray-100 text-gray-500 rounded-full px-2 py-0.5">
-                  {t.isContract ? "Faturalı" : "Faturasız"}
-                </span>
-              </div>
-              <h2 className="font-semibold text-gray-900 mb-1">{t.name}</h2>
+              {/* Başlık SSR ile AYNI: operatör + tarife adı (fullName). Renkli şerit yalnız süs. */}
+              <span className="block w-8 h-1 rounded-full mb-2" style={{ backgroundColor: bgColor }} aria-hidden="true" />
+              <h2 className="font-semibold text-gray-900 mb-1">{fullName(t.operator, t.name)}</h2>
               <div className="flex items-baseline gap-1 mb-3">
                 <span className="text-2xl font-bold text-gray-900">{tl(t.priceMonthly)}</span>
                 <span className="text-xs text-gray-400">/ay</span>
               </div>
-              <div className="flex items-center gap-3 text-sm text-gray-600 mb-3">
-                <span className="flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-[#0097a7]" />
-                  {t.gbLimit ? `${t.gbLimit} GB` : "Sınırsız"}
-                </span>
-                {!t.minuteLimit && <span>Sınırsız Dakika</span>}
-              </div>
-              {features.length > 0 && (
-                <ul className="text-xs text-gray-500 space-y-1 mb-4 flex-1">
-                  {features.map((f: string) => <li key={f}>✓ {f}</li>)}
-                </ul>
-              )}
+              {/* Bilgi satırları + özellikler: shared/cards.ts (SSR mobileRow ile AYNI metin ve sıra) */}
+              <KartBilgileri facts={mobileCardFacts(t)} features={cardFeatures(t)} icon={Phone} grow />
               <p className="text-xs text-gray-400 mb-3">
                 {checkedLabel(t)}
                 {paths.has(t.id) && (

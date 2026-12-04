@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Wifi, ExternalLink, SlidersHorizontal, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react";
 import PartnerCard from "@/components/PartnerCard";
-import { useRouteSeo, parseFeatures } from "@/lib/hooks";
+import { useRouteSeo } from "@/lib/hooks";
+import KartBilgileri from "@/components/KartBilgileri";
+import { cardFeatures, pkgCardFacts } from "@shared/cards";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
 import { checkedLabel, checkedAt, STALE_AFTER_DAYS } from "@shared/freshness";
 import AdSlot from "@/components/AdSlot";
-import { speedText } from "@shared/format";
 import { OFFICIAL_REL, PRICES_PATH, fullName, monthLabel, officialLink, pathIndex, tl, typeLabel } from "@shared/pages";
 import {
   PACKAGES_H1, officialLabel, operatorsOf, packageTypes, packagesIntro, packagesSummaryText, sortPackages, speedOptions,
@@ -164,7 +165,6 @@ export default function PaketKarsilastirma() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {pkgs.map((pkg: any) => {
           const color = OP_COLORS[pkg.operatorSlug] ?? "#666";
-          const features = parseFeatures(pkg.features);
           const borderClass = pkg.priceChanged
             ? pkg.priceChangeDirection === "up"
               ? "border-red-300 ring-1 ring-red-200"
@@ -173,15 +173,15 @@ export default function PaketKarsilastirma() {
 
           return (
             <div key={pkg.id} className={`bg-white border rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow ${borderClass}`}>
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex flex-col gap-1">
+              {pkg.priceChanged && (
+                <div className="mb-2">
                   <PriceBadge pkg={pkg} />
                 </div>
-                <span className="text-xs bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">{pkg.type}</span>
-              </div>
+              )}
 
-              <span className="text-xs font-bold uppercase tracking-wide mb-1" style={{ color }}>{pkg.operator}</span>
-              <h2 className="font-semibold text-gray-900 mb-2">{pkg.name}</h2>
+              {/* Başlık SSR ile AYNI: operatör + paket adı (fullName). Renkli şerit yalnız süs. */}
+              <span className="block w-8 h-1 rounded-full mb-2" style={{ backgroundColor: color }} aria-hidden="true" />
+              <h2 className="font-semibold text-gray-900 mb-2">{fullName(pkg.operator, pkg.name)}</h2>
 
               <div className="flex items-baseline gap-2 mb-1">
                 <span className={`text-2xl font-bold ${pkg.priceChangeDirection === "up" ? "text-red-600" : pkg.priceChangeDirection === "down" ? "text-green-600" : "text-gray-900"}`}>
@@ -199,16 +199,8 @@ export default function PaketKarsilastirma() {
                 </p>
               )}
 
-              <div className="flex items-center gap-3 text-sm text-gray-600 mb-3">
-                <span className="flex items-center gap-1"><Wifi className="w-3.5 h-3.5 text-[#0097a7]" />{speedText(pkg.downloadSpeed)}</span>
-                <span>{pkg.dataLimit ?? "Limitsiz"}</span>
-              </div>
-
-              {features.length > 0 && (
-                <ul className="text-xs text-gray-500 space-y-1 mb-4 flex-1">
-                  {features.map((f: string) => <li key={f}>✓ {f}</li>)}
-                </ul>
-              )}
+              {/* Bilgi satırları + özellikler: shared/cards.ts (SSR pkgRow ile AYNI metin ve sıra) */}
+              <KartBilgileri facts={pkgCardFacts(pkg)} features={cardFeatures(pkg)} icon={Wifi} grow />
 
               <div className="text-xs text-gray-400 mb-3">
                 {checkedLabel(pkg)}

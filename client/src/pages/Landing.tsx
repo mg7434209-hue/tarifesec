@@ -2,8 +2,9 @@ import { Link, useLocation } from "wouter";
 import { ExternalLink, Wifi, Phone, ChevronRight } from "lucide-react";
 import { landingByPath, filterPackages, filterMobile, landingSummary } from "@shared/landings";
 import { checkedLabel } from "@shared/freshness";
-import { speedText } from "@shared/format";
-import { useSeo, parseFeatures } from "@/lib/hooks";
+import KartBilgileri from "@/components/KartBilgileri";
+import { cardFeatures, mobileCardFacts, pkgCardFacts } from "@shared/cards";
+import { useSeo } from "@/lib/hooks";
 import { useAllPackages, useAllMobile } from "@/lib/landing";
 import LandingLinks from "@/components/LandingLinks";
 import PartnerCard from "@/components/PartnerCard";
@@ -12,7 +13,7 @@ import Sss from "@/components/Sss";
 import NotFound from "./NotFound";
 import VeriHatasi from "@/components/VeriHatasi";
 import { OFFICIAL_REL, fullName, officialLink, pathIndex, tl } from "@shared/pages";
-import { NOT_FOUND, officialLabel } from "@shared/copy";
+import { officialLabel } from "@shared/copy";
 import { TAAHHUT_LANDING_LINK, TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "@shared/tools/taahhut";
 
 
@@ -31,20 +32,23 @@ export default function Landing() {
   const mobQ = useAllMobile();
   const q = isNet ? pkgQ : mobQ;
 
-  useSeo({
-    title: landing?.title ?? NOT_FOUND.title,
-    description: landing?.description,
-    canonicalPath: landing?.path,
-  });
-
-  if (!landing) return <NotFound />;
-
-  const rows: any[] = isNet
+  const rows: any[] = !landing
+    ? []
+    : isNet
     ? filterPackages(landing, pkgQ.data?.data ?? [])
     : filterMobile(landing, mobQ.data?.data ?? []);
+  // Tanımsız yol ya da veri geldi ve liste boş → sunucu da 404 veriyor
+  const yok = !landing || (!q.isLoading && !q.isError && rows.length === 0);
 
-  // Veri geldi ve liste boş → sunucu da 404 veriyor
-  if (!q.isLoading && !q.isError && rows.length === 0) return <NotFound />;
+  // 404 durumunda açılışın başlığı/açıklaması YAZILMAZ (title: null → kanca boş):
+  // NotFound kendi başlığını yazar; açılış başlığı onu ezmesin.
+  useSeo({
+    title: yok ? null : landing!.title,
+    description: yok ? undefined : landing!.description,
+    canonicalPath: yok ? undefined : landing!.path,
+  });
+
+  if (yok || !landing) return <NotFound />;
 
   // Detay yolları tablonun TAM listesinden (sunucuyla aynı slug)
   const paths = pathIndex(landing.kind, (isNet ? pkgQ.data?.data : mobQ.data?.data) ?? []);
@@ -146,33 +150,15 @@ function Kontrol({ r, detay }: { r: any; detay?: string }) {
 }
 
 function PkgCard({ p, detay }: { p: any; detay?: string }) {
-  const features = parseFeatures(p.features);
-  const fark = p.priceNoCommitment && p.priceNoCommitment > p.priceMonthly ? p.priceNoCommitment - p.priceMonthly : 0;
   return (
     <li className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow">
-      <span className="text-xs font-bold uppercase tracking-wide text-[#0097a7] mb-1">{p.operator}</span>
       <h2 className="font-semibold text-gray-900 mb-2">{fullName(p.operator, p.name)}</h2>
       <div className="flex items-baseline gap-2 mb-2">
         <span className="text-2xl font-bold text-gray-900">{tl(p.priceMonthly)}</span>
         <span className="text-xs text-gray-400">/ay</span>
       </div>
-      <p className="text-sm text-gray-600 mb-3 flex flex-wrap gap-x-3 gap-y-1">
-        <span className="inline-flex items-center gap-1"><Wifi className="w-3.5 h-3.5 text-[#0097a7]" />{speedText(p.downloadSpeed)}</span>
-        {p.uploadSpeed ? <span>{p.uploadSpeed} Mbps yükleme</span> : null}
-        <span>{p.dataLimit ?? "Limitsiz"}</span>
-        {p.commitmentMonths ? <span>{p.commitmentMonths} ay taahhüt</span> : null}
-        {p.modemIncluded ? <span>modem dahil</span> : null}
-      </p>
-      {p.priceNoCommitment ? (
-        <p className="text-xs text-gray-500 mb-3">
-          Taahhütsüz: {tl(p.priceNoCommitment)}/ay{fark ? ` (+${tl(fark)})` : ""}
-        </p>
-      ) : null}
-      {features.length > 0 && (
-        <ul className="text-xs text-gray-500 space-y-1 mb-4">
-          {features.map((f) => <li key={f}>✓ {f}</li>)}
-        </ul>
-      )}
+      {/* SSR pkgRow ile AYNI bilgi satırları ve özellikler (shared/cards.ts) */}
+      <KartBilgileri facts={pkgCardFacts(p)} features={cardFeatures(p)} icon={Wifi} />
       <Kontrol r={p} detay={detay} />
       <ResmiSayfa row={p} />
     </li>
@@ -182,24 +168,13 @@ function PkgCard({ p, detay }: { p: any; detay?: string }) {
 function MobileCard({ t, detay }: { t: any; detay?: string }) {
   return (
     <li className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col hover:shadow-md transition-shadow">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-bold uppercase tracking-wide text-[#0097a7]">{t.operator}</span>
-        <span className="text-xs bg-gray-100 text-gray-500 rounded-full px-2 py-0.5">
-          {t.isContract ? "Faturalı" : "Faturasız"}
-        </span>
-      </div>
       <h2 className="font-semibold text-gray-900 mb-2">{fullName(t.operator, t.name)}</h2>
       <div className="flex items-baseline gap-1 mb-3">
         <span className="text-2xl font-bold text-gray-900">{tl(t.priceMonthly)}</span>
         <span className="text-xs text-gray-400">/ay</span>
       </div>
-      <p className="text-sm text-gray-600 mb-4 flex flex-wrap gap-x-3">
-        <span className="inline-flex items-center gap-1">
-          <Phone className="w-3.5 h-3.5 text-[#0097a7]" />
-          {t.gbLimit ? `${t.gbLimit} GB internet` : "Sınırsız internet"}
-        </span>
-        <span>{t.minuteLimit ? `${t.minuteLimit} dakika` : "Sınırsız dakika"}</span>
-      </p>
+      {/* SSR mobileRow ile AYNI bilgi satırları ve özellikler (shared/cards.ts) */}
+      <KartBilgileri facts={mobileCardFacts(t)} features={cardFeatures(t)} icon={Phone} />
       <Kontrol r={t} detay={detay} />
       <ResmiSayfa row={t} />
     </li>

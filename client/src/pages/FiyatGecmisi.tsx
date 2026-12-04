@@ -34,7 +34,7 @@ export default function FiyatGecmisi() {
   const meta = ready && real.length ? historyMeta(operatorName, real.length) : null;
   const path = historyPath(op);
 
-  useSeo({ title: meta?.title ?? mevcutBaslik(), description: meta?.description, canonicalPath: path });
+  useSeo({ title: meta?.title, description: meta?.description, canonicalPath: path });
 
   if (!ready) return <Yukleniyor />;
   if (pkgQ.isError || mobQ.isError || hQ.isError) return <YuklenemediMesaji />;

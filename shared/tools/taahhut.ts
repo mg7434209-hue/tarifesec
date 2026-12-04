@@ -125,7 +125,7 @@ export function taahhutBitince(g: TaahhutGirdi): Sonuc<TaahhutSonuc> {
 export const TAAHHUT_YAYINDA = true;
 
 /** Elle tutulan içerik tarihi (sitemap lastmod) */
-export const ARAC_ICERIK_TARIHI = "2026-12-05";
+export const ARAC_ICERIK_TARIHI = "2026-12-04";
 
 export const ARAC_UYARI =
   "Bu hesaplama bilgilendirme amaçlıdır; kesin tutar için operatörünüzün fatura/taahhütname bilgisi esastır.";

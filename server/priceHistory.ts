@@ -29,6 +29,22 @@ export type PriceEvent = {
   changedAt?: Date;
 };
 
+/**
+ * Fiyat değişince satıra yazılacak rozet alanları — admin uçları
+ * (/api/admin/package|mobile) ve genel PUT uçları (/api/packages|mobile/:id)
+ * AYNI kuralı kullanır. Fiyat verilmemişse, geçersizse ya da AYNIYSA null:
+ * alanlara dokunulmaz ve price_history kaydı yazılmaz.
+ */
+export function priceChangeFields(
+  currentPrice: number,
+  nextPrice: unknown
+): { previousPrice: number; priceChanged: true; priceChangeDirection: "up" | "down" } | null {
+  if (nextPrice == null || nextPrice === "") return null;
+  const next = Number(nextPrice);
+  if (!Number.isFinite(next) || !Number.isFinite(currentPrice) || next === currentPrice) return null;
+  return { previousPrice: currentPrice, priceChanged: true, priceChangeDirection: next > currentPrice ? "up" : "down" };
+}
+
 /** Fiyat olayını yazar. Başarısızsa günlüğe yazar ve false döner; fırlatmaz. */
 export async function recordPrice(e: PriceEvent): Promise<boolean> {
   try {

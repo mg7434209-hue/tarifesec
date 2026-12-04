@@ -94,10 +94,16 @@ export function BlogYazisi() {
     enabled: Boolean(slug),
   });
 
+  // Yayındaki yazı listesi (liste sayfasıyla aynı sorgu/önbellek): gövdedeki
+  // yayında olmayan /blog/<slug> bağlantıları düz metne iner — SSR ile AYNI kural.
+  // Liste gelmediyse bağlantılara dokunulmaz.
+  const listQ = useQuery<Post[]>({ queryKey: ["blog"], queryFn: fetchBlogPosts });
+  const liveSlugs = listQ.data ? listQ.data.map((x) => x.slug) : null;
+
   useSeo({
     // Uzun başlıkta sonek kısalır/düşer (≤ 75) — SSR (render.ts) AYNI işlevi çağırır
     // Veri yokken (yükleniyor / API hatası) sunucunun bastığı başlık KORUNUR.
-    title: post ? titleWithSite(post.title) : mevcutBaslik(),
+    title: post ? titleWithSite(post.title) : null,
     description: post?.excerpt ?? undefined,
     canonicalPath: slug ? `/blog/${slug}` : undefined,
   });
@@ -116,7 +122,7 @@ export function BlogYazisi() {
   }
   if (isError || !post) return <NotFound />;
 
-  const blocks = parsePost(post.content);
+  const blocks = parsePost(post.content, liveSlugs);
   const toc = blocks.filter((b) => b.type === "h2") as { text: string; id: string }[];
   const updated = new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 864e5;
   const related = relatedFor(post.slug, post.title);

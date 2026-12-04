@@ -3,6 +3,7 @@ import { FileText } from "lucide-react";
 import { legalBySlug, LEGAL_DOCS } from "@shared/legal";
 import { SITE_INFO } from "@shared/site";
 import { useSeo } from "@/lib/hooks";
+import { byPath } from "@shared/routes";
 import NotFound from "./NotFound";
 
 /** KVKK / Gizlilik / Çerez metinleri — ortak şablon */
@@ -10,9 +11,11 @@ export default function Yasal() {
   const [, params] = useRoute("/:slug");
   const doc = legalBySlug(params?.slug ?? "");
 
+  // Başlık ve açıklama SSR ile AYNI kayıttan: shared/routes.ts (tek kaynak)
+  const meta = doc ? byPath(`/${doc.slug}`) : undefined;
   useSeo({
-    title: doc ? `${doc.title} | ${SITE_INFO.name}` : "Yasal",
-    description: doc?.description,
+    title: doc ? meta?.title ?? `${doc.title} | ${SITE_INFO.name}` : null,
+    description: meta?.description,
     canonicalPath: doc ? `/${doc.slug}` : undefined,
   });
 

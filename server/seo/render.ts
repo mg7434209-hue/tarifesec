@@ -395,6 +395,9 @@ registerRoute<{ slug: string }>({
   async render({ slug }) {
     const post = await getPostBySlug(slug);
     if (!post || !post.isPublished) return null;
+    // Yayındaki yazılar: gövdede taslağa çekilmiş yazıya giden iç bağlantı düz
+    // metne iner (shared/blog-format.ts). Liste okunamazsa bağlantılara dokunulmaz.
+    const liveSlugs = await getPosts().then((ps) => ps.map((x) => x.slug)).catch(() => null);
 
     const canonical = `${SITE}/blog/${post.slug}`;
     const description =
@@ -428,7 +431,7 @@ registerRoute<{ slug: string }>({
         ),
         ld.article(post),
       ],
-      html: content.postContent(post),
+      html: content.postContent(post, liveSlugs),
     };
   },
 });

@@ -55,6 +55,16 @@ const day = (d: Date | string | null | undefined): string | undefined => {
   return Number.isFinite(t.getTime()) ? t.toISOString().slice(0, 10) : undefined;
 };
 
+/**
+ * lastmod üst sınırı: min(tarih, bugün). "YYYY-AA-GG" metinleri sözlük sırasıyla
+ * karşılaştırılır; bugün UTC günüdür (day() ile aynı ölçü).
+ */
+export function capLastmod(lastmod: string | undefined, now: Date = new Date()): string | undefined {
+  if (!lastmod) return lastmod;
+  const today = now.toISOString().slice(0, 10);
+  return lastmod.slice(0, 10) > today ? today : lastmod;
+}
+
 export async function sitemapEntries(): Promise<SitemapEntry[]> {
   const [posts, pkgs, mob, live] = await Promise.all([getPosts(), getPackages(), getMobile(), liveLandings()]);
 
@@ -120,5 +130,6 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     }
   }
 
-  return out;
+  // lastmod GELECEKTE olamaz: elle tutulan tarih ileri yazılmışsa bugüne çekilir
+  return out.map((e) => ({ ...e, lastmod: capLastmod(e.lastmod) }));
 }

@@ -3,7 +3,7 @@ import { db } from "../../drizzle/db";
 import { packages } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
-import { recordPrice } from "../priceHistory";
+import { recordPrice, priceChangeFields } from "../priceHistory";
 import { invalidateData, getPackages } from "../seo/data";
 import { publicRow, sendDataError } from "./publicData";
 import { sortPackages } from "../../shared/copy";
@@ -99,24 +99,28 @@ router.put("/:id", requireAdmin, async (req, res) => {
       Object.entries(req.body ?? {}).filter(([k]) => ALLOWED.includes(k))
     );
     clean.updatedAt = new Date();
-    // Fiyat geçmişi için güncelleme öncesi fiyat
+    // Fiyat değiştiyse rozet alanları (previousPrice / priceChanged / yön) admin
+    // ucuyla AYNI kuralla yazılır (server/priceHistory.ts priceChangeFields);
+    // fiyat aynıysa bu alanlara dokunulmaz ve geçmişe kayıt düşülmez.
     const [before] =
       clean.priceMonthly != null
         ? await db.select().from(packages).where(eq(packages.id, Number(req.params.id)))
         : [];
+    const change = before ? priceChangeFields(before.priceMonthly, clean.priceMonthly) : null;
+    if (change) Object.assign(clean, change);
     const result = await db
       .update(packages)
       .set(clean)
       .where(eq(packages.id, Number(req.params.id)))
       .returning();
-    if (before && result[0] && result[0].priceMonthly !== before.priceMonthly) {
+    if (change && result[0]) {
       await recordPrice({
         table: "packages",
         itemId: result[0].id,
         operatorSlug: result[0].operatorSlug,
         name: result[0].name,
         price: result[0].priceMonthly,
-        previousPrice: before.priceMonthly,
+        previousPrice: change.previousPrice,
         source: "admin",
       });
     }

@@ -19,7 +19,7 @@ export default function EvInternetiFiyatlari() {
   const liveHistory = useLiveHistory();
   const meta = pkgs.length ? pricesMeta(pkgs) : null;
 
-  useSeo({ title: meta?.title ?? mevcutBaslik(), description: meta?.description, canonicalPath: PRICES_PATH });
+  useSeo({ title: meta?.title, description: meta?.description, canonicalPath: PRICES_PATH });
 
   if (q.isLoading) return <Yukleniyor />;
   if (q.isError) return <YuklenemediMesaji />;
