@@ -16,6 +16,17 @@ import { speedTextLong } from "../../shared/format";
 import { CHECK_FREQUENCY_TEXT } from "../../shared/freshness";
 import { PRICES_PATH, comparePairs, comparePath, historyPath, monthLabel, operatorSummaries, pathIndex } from "../../shared/pages";
 import { liveHistoryOperators } from "./pages/sources";
+import { TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "../../shared/tools/taahhut";
+import { CAYMA_SAYFA, CAYMA_YAYINDA } from "../../shared/tools/cayma";
+
+/** Yayındaki hesaplama araçları — bayrağı kapalı araç LİSTELENMEZ (sayfası 404'tür) */
+const toolLines = (): string[] =>
+  [
+    TAAHHUT_YAYINDA ? TAAHHUT_SAYFA : null,
+    CAYMA_YAYINDA ? CAYMA_SAYFA : null,
+  ]
+    .filter((s): s is NonNullable<typeof s> => !!s)
+    .map((s) => `- [${s.h1}](${SITE}${s.path}): ${s.description}`);
 
 /**
  * Veriden üretilen sayfa tipleri (server/seo/pages) — yalnız YAYINDAKİ
@@ -78,7 +89,7 @@ ${m ? `- Mobil tarife: ${m.count} tarife, operatörler ${m.operators.join(", ")}
 - [Mobil tarifeler](${SITE}/mobil-tarifeler): faturalı ve faturasız hat tarifeleri
 - [İnternet hız testi](${SITE}/hiz-testi): tarayıcı üzerinden indirme, yükleme ve ping ölçümü
 - [Rehber](${SITE}/blog): tarife seçimi ve altyapı üzerine yazılar
-${landingLines ? `\n## Operatöre ve türe göre listeler\n${landingLines}\n` : ""}${dataPages}
+${toolLines().map((l) => l + "\n").join("")}${landingLines ? `\n## Operatöre ve türe göre listeler\n${landingLines}\n` : ""}${dataPages}
 ## Reklam bağlantıları
 Sitede "Reklam" etiketiyle gösterilen yönlendirmeler; karşılaştırma verisinin parçası değildir.
 ${SISTER_SITES.map((x) => `- [${x.name}](${withUtm(x.url, "site-geneli", "llms")}): ${x.tagline}`).join("\n")}

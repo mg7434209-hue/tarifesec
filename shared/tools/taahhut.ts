@@ -194,3 +194,15 @@ export const TAAHHUT_SAYFA = {
     },
   ] satisfies AracSss[],
 } as const;
+
+/**
+ * /internet/taahhutsuz açılış sayfasındaki tek cümlelik araç bağlantısı.
+ * Sunucu (content.ts landingContent) ve istemci (Landing.tsx) AYNI sabiti basar.
+ * Yalnız TAAHHUT_YAYINDA açıkken gösterilir.
+ */
+export const TAAHHUT_LANDING_LINK = {
+  landingPath: "/internet/taahhutsuz",
+  once: "Taahhüdünüz bitmek üzereyse, taahhüt sonrası faturanızı ",
+  metin: "taahhüt bitince ne öderim hesaplama",
+  sonra: " aracıyla görebilirsiniz.",
+} as const;

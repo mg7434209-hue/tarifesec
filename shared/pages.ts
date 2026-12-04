@@ -145,6 +145,15 @@ export function pathIndex(
   return out;
 }
 
+/**
+ * Ana sayfadaki "Öne çıkan paketler" — en ucuz N paket. Sunucu (homeContent)
+ * ve istemci (Home.tsx) AYNI işlevi çağırır; eşit fiyatta sıra id ile sabitlenir
+ * (API ve SSR sorgularının sıralaması farklı olduğu için burada yeniden sıralanır).
+ */
+export function homeFeatured<T extends { id: number; priceMonthly: number }>(pkgs: T[], n = 6): T[] {
+  return [...pkgs].sort((a, b) => a.priceMonthly - b.priceMonthly || a.id - b.id).slice(0, n);
+}
+
 export function findByPath<T extends { id: number; operator: string; operatorSlug: string; name: string }>(
   kind: ItemKind,
   rows: T[],

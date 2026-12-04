@@ -42,13 +42,8 @@ export const config = {
     intervalHours: Number(process.env.SCRAPE_INTERVAL_HOURS ?? 12),
     /** Dağıtım sonrası ilk turu geciktir (yeniden başlatma fırtınasını önler) */
     startupDelayMinutes: Number(process.env.SCRAPE_STARTUP_DELAY_MIN ?? 5),
-    /**
-     * Bu süreden eski veri "bayat" sayılır; admin panelinde uyarı çıkar ve
-     * karşılaştırma sayfasındaki tazelik satırı uyarı tonuna geçer.
-     * Tarama 12 saatte bir çalıştığı için 48 saat, üst üste birkaç turun
-     * sessizce başarısız olduğu anlamına gelir.
-     */
-    staleAfterHours: Number(process.env.STALE_AFTER_HOURS ?? 48),
+    // "Bayat" eşiği burada DEĞİL: shared/freshness.ts STALE_AFTER_DAYS (son
+    // kontrol = tarama VEYA doğrulama). Eski STALE_AFTER_HOURS artık okunmuyor.
   },
 
   /** Hız testi parametreleri */

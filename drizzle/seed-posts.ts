@@ -671,7 +671,7 @@ Elektronik Haberleşme Sektörüne İlişkin Tüketici Hakları Yönetmeliği'ni
 
 ## 2. Taahhüt sonrası fiyatı öğrenin
 
-Operatöre şu soruyu sorun: "Taahhüdüm bitince aynı paket için aylık ne ödeyeceğim?" Yanıtı yazılı isteyin. Bu tutar, karşılaştırmanın taban değeridir.
+Operatöre şu soruyu sorun: "Taahhüdüm bitince aynı paket için aylık ne ödeyeceğim?" Yanıtı yazılı isteyin. Bu tutar, karşılaştırmanın taban değeridir. Aldığınız rakamla yıllık farkı [Taahhüt bitince ne öderim hesaplama](/taahhut-bitince-ne-oderim) aracında görebilirsiniz.
 
 ## 3. Yenileme teklifi isteyin
 

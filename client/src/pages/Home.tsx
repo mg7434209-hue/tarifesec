@@ -9,6 +9,10 @@ import { useRouteSeo } from "@/lib/hooks";
 import LandingLinks from "@/components/LandingLinks";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
+import { useAllPackages } from "@/lib/landing";
+import { fullName, homeFeatured, pathIndex, tl } from "@shared/pages";
+import { speedTextLong } from "@shared/format";
+import { checkedLabel } from "@shared/freshness";
 
 const OPERATORS = [
   { name: "Superonline", color: "#0097a7" },
@@ -44,6 +48,12 @@ const FEATURES = [
 
 export default function Home() {
   useRouteSeo("/");
+
+  // Öne çıkan paketler — sunucudaki homeContent ile AYNI seçim ve AYNI detay
+  // bağlantıları (yollar tablonun TAM listesinden hesaplanır)
+  const allPkgs: any[] = useAllPackages().data?.data ?? [];
+  const featured = homeFeatured(allPkgs);
+  const detailPaths = pathIndex("internet", allPkgs);
 
   return (
     <div>
@@ -132,6 +142,32 @@ export default function Home() {
           </div>
         ))}
       </section>
+
+      {/* Öne çıkan paketler — SSR'daki listeyle aynı; veri yokken hiç çizilmez */}
+      {featured.length > 0 && (
+        <section className="max-w-5xl mx-auto px-4 pb-10">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Öne çıkan paketler</h2>
+          <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {featured.map((p) => (
+              <li key={p.id} className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col">
+                <h3 className="font-semibold text-gray-900 mb-1">{fullName(p.operator, p.name)}</h3>
+                <p className="text-sm text-gray-600 mb-2">
+                  <strong className="text-gray-900">{tl(p.priceMonthly)}/ay</strong> · {speedTextLong(p.downloadSpeed)}
+                  {p.commitmentMonths ? ` · ${p.commitmentMonths} ay taahhüt` : ""}
+                </p>
+                <p className="text-xs text-gray-400 mt-auto">
+                  {checkedLabel(p)}
+                  {detailPaths.has(p.id) && (
+                    <Link href={detailPaths.get(p.id)!} className="ml-2 text-[#0097a7] font-medium hover:underline">
+                      Detay<span className="sr-only"> — {fullName(p.operator, p.name)}</span>
+                    </Link>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Operatöre ve türe göre listeler — iç bağlantı ağı */}
       <section className="max-w-5xl mx-auto px-4 pb-16">

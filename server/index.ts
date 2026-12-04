@@ -19,10 +19,12 @@ import historyRouter from "./routes/history";
 // Veriden üretilen sayfa tipleri (paket/tarife detay, fiyat özeti, fiyat geçmişi,
 // karşılaştırma) — içe aktarım rotaları ve sitemap kaynağını kaydeder.
 import "./seo/pages";
+// Hesaplama araçları (yalnız yayın bayrağı açık olanlar rota + sitemap kaydı alır)
+import "./seo/tools";
 import { renderRoute } from "./seo/render";
 import { config } from "./config";
 import { startScheduler } from "./scheduler";
-import { bootstrap } from "./bootstrap";
+import { bootstrap, bootstrapSchema } from "./bootstrap";
 
 dotenv.config();
 
@@ -301,6 +303,24 @@ app.use((err: Error, req: express.Request, res: express.Response, _next: express
     );
   }
 });
+
+/**
+ * Şema adımı dinlemeden ÖNCE beklenir: yeni sütunlar eklenmeden gelen ilk
+ * istekler (ör. /api/packages) 500 vermesin. Yalnız hızlı şema adımı öne
+ * alındı; veri yükleme/güncelleme adımları eskisi gibi dinleme SONRASI çalışır.
+ * Süre sınırı: veritabanı yanıt vermezse Railway sağlık denetimi zaman aşımına
+ * düşmesin diye en çok SCHEMA_WAIT_MS beklenir, sonra yine dinlenir (şema adımı
+ * arka planda sürer; step() hatayı yutar, süreç çökmez).
+ */
+const SCHEMA_WAIT_MS = 20_000;
+{
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([
+    bootstrapSchema().catch(() => {}),
+    new Promise<void>((resolve) => (timer = setTimeout(resolve, SCHEMA_WAIT_MS))),
+  ]);
+  clearTimeout(timer);
+}
 
 app.listen(PORT, async () => {
   console.log(`🚀 ${config.site.name} ${PORT} portunda çalışıyor`);

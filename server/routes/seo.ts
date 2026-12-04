@@ -39,6 +39,7 @@ router.get("/robots.txt", (_req, res) => {
    * Sayfanın render için çektiği OKUMA uçları açık kalır. Googlebot sayfayı
    * JS ile çizerken /api/packages'e erişemezse, React SSR içeriğini
    * "Yükleniyor…" ile değiştirir ve Google'ın gördüğü son hâl boş liste olur.
+   * /api/history: detay ve fiyat geçmişi sayfaları geçmişi buradan çeker.
    * Uçların kendisi X-Robots-Tag: noindex taşır (server/index.ts), dizine
    * girmez. En uzun eşleşen kural kazanır: Allow /api/packages > Disallow /api/.
    */
@@ -46,6 +47,7 @@ router.get("/robots.txt", (_req, res) => {
 Allow: /api/packages
 Allow: /api/mobile
 Allow: /api/blog
+Allow: /api/history
 Disallow: /api/
 Disallow: /admin`;
 

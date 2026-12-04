@@ -12,6 +12,7 @@ import AdSlot from "@/components/AdSlot";
 import Sss from "@/components/Sss";
 import NotFound from "./NotFound";
 import { pathIndex } from "@shared/pages";
+import { TAAHHUT_LANDING_LINK, TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "@shared/tools/taahhut";
 
 const tl = (n: number) => `${Number(n).toLocaleString("tr-TR")} ₺`;
 const fullName = (op: string, nm: string) =>
@@ -90,6 +91,15 @@ export default function Landing() {
         </Link>{" "}
         sayfasına bakın.
       </p>
+
+      {/* SSR ile AYNI cümle: content.ts landingContent */}
+      {TAAHHUT_YAYINDA && landing.path === TAAHHUT_LANDING_LINK.landingPath && (
+        <p className="text-sm text-gray-500 mt-3">
+          {TAAHHUT_LANDING_LINK.once}
+          <Link href={TAAHHUT_SAYFA.path} className="text-[#0097a7] font-medium">{TAAHHUT_LANDING_LINK.metin}</Link>
+          {TAAHHUT_LANDING_LINK.sonra}
+        </p>
+      )}
 
       <LandingLinks kind={landing.kind} exclude={landing.path} />
 

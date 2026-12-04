@@ -308,8 +308,12 @@ test("liste sayfaları: kartlarda Detay bağlantısı ve fiyat özeti bağlantı
   assert.match(html, /href="\/internet\/turknet\/sahane-giga-fiber-1000">Detay/);
   assert.match(html, /href="\/ev-interneti-fiyatlari"/);
   assert.match(mobileContent(MOBILE, new Set(), pathIndex("mobil", MOBILE)), /href="\/mobil-tarifeler\/turk-telekom\/sil-supur-10-gb">Detay/);
-  // Ana sayfa istemcide Detay bağlantısı göstermez → sunucu da basmaz
-  assert.ok(!homeContent(PKGS, MOBILE, new Set()).includes(">Detay"));
+  // Ana sayfa: "Öne çıkan paketler" istemcide (Home.tsx) ve sunucuda AYNI
+  // seçim (homeFeatured) ve AYNI detay yollarıyla (pathIndex) basılır
+  const home = homeContent(PKGS, MOBILE, new Set());
+  const { homeFeatured } = await import("../shared/pages");
+  const paths = pathIndex("internet", PKGS);
+  for (const p of homeFeatured(PKGS)) assert.ok(home.includes(`href="${paths.get(p.id)}">Detay`), `ana sayfa: ${p.name}`);
   assert.ok(!packagesContent([], new Set()).includes("/ev-interneti-fiyatlari"), "veri yokken bağlantı yok");
 });
 

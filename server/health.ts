@@ -8,10 +8,9 @@
 import { db } from "../drizzle/db";
 import { packages, mobileTariffs, scrapeLog, settings } from "../drizzle/schema";
 import { eq, desc, and, max } from "drizzle-orm";
-import { config } from "./config";
 import { SOURCES, ROUND_STATE_KEY, type RoundState } from "../scraper/sources";
 import { SKIPPED_KEY, type SkippedUpdate } from "./bootstrap";
-import { CHECK_EVERY_DAYS, STALE_AFTER_DAYS } from "../shared/freshness";
+import { CHECK_EVERY_DAYS, STALE_AFTER_DAYS, checkedAt } from "../shared/freshness";
 
 export type OperatorHealth = {
   operatorSlug: string;
@@ -29,6 +28,9 @@ export type OperatorHealth = {
 
 export type HealthReport = {
   ok: boolean;
+  /** Bayat eşiği (gün) — shared/freshness.ts STALE_AFTER_DAYS */
+  staleAfterDays: number;
+  /** Geriye uyum (eski izleme betikleri): staleAfterDays × 24 */
   staleAfterHours: number;
   checkedAt: string;
   totals: { packages: number; stale: number; operators: number; staleOperators: number };
@@ -41,7 +43,11 @@ const hoursAgo = (d: Date | string | null) =>
   d === null ? Infinity : (Date.now() - new Date(d).getTime()) / 36e5;
 
 export async function healthReport(): Promise<HealthReport> {
-  const staleAfter = config.scrape.staleAfterHours;
+  // "Bayat" ölçütü: son KONTROL (tarama VEYA doğrulama rutini → checkedAt) +
+  // STALE_AFTER_DAYS. Eskiden yalnız last_scraped_at + STALE_AFTER_HOURS'a
+  // bakılıyordu; rutinle doğrulanan veri tarayıcı çalışmadığı için "bayat"
+  // görünüyor, /api/health/data sürekli 503 veriyordu.
+  const staleAfter = STALE_AFTER_DAYS * 24;
   const rows = await db.select().from(packages).where(eq(packages.isActive, true));
 
   const operators: OperatorHealth[] = [];
@@ -64,9 +70,9 @@ export async function healthReport(): Promise<HealthReport> {
       .limit(1);
 
     const stamps = own
-      .map((p) => p.lastScrapedAt)
+      .map((p) => checkedAt(p))
       .filter(Boolean)
-      .map((d) => new Date(d as Date).getTime());
+      .map((d) => (d as Date).getTime());
     const lastChecked = stamps.length ? new Date(Math.max(...stamps)) : null;
 
     operators.push({
@@ -83,15 +89,16 @@ export async function healthReport(): Promise<HealthReport> {
     });
   }
 
-  const stalePackages = rows.filter((p) => hoursAgo(p.lastScrapedAt) > staleAfter);
+  const stalePackages = rows.filter((p) => hoursAgo(checkedAt(p)) > staleAfter);
   const staleOperators = operators.filter((o) => o.stale);
 
   const summary = staleOperators.length
-    ? `${staleOperators.map((o) => o.label).join(", ")} ${staleAfter} saatten uzun süredir güncellenmedi.`
+    ? `${staleOperators.map((o) => o.label).join(", ")} ${STALE_AFTER_DAYS} günden uzun süredir kontrol edilmedi (tarama ya da doğrulama).`
     : "Tüm otomatik operatörler güncel.";
 
   return {
     ok: staleOperators.length === 0,
+    staleAfterDays: STALE_AFTER_DAYS,
     staleAfterHours: staleAfter,
     checkedAt: new Date().toISOString(),
     totals: {

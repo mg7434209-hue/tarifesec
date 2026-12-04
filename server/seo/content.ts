@@ -21,7 +21,8 @@ import { ABOUT_INTRO, ABOUT_SECTIONS } from "../../shared/about";
 import { speedText, speedTextLong } from "../../shared/format";
 import { SITE_INFO } from "../../shared/site";
 import { LANDINGS, landingSummary, type Landing, type LandingKind } from "../../shared/landings";
-import { PRICES_PATH, monthLabel } from "../../shared/pages";
+import { PRICES_PATH, monthLabel, homeFeatured, pathIndex } from "../../shared/pages";
+import { TAAHHUT_LANDING_LINK, TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "../../shared/tools/taahhut";
 
 const faqBlock = (items: Faq[]) =>
   !items.length
@@ -164,7 +165,7 @@ ${tl(m.minPrice)} ile ${tl(m.maxPrice)} arasında. En uygun tarife:
   <li><a href="/blog">Rehber yazıları</a> — taahhüt, altyapı ve paket seçimi üzerine bağımsız içerikler.</li>
 </ul>
 
-${s ? `<h2>Öne çıkan paketler</h2><ul>${pkgs.slice(0, 6).map((p) => pkgRow(p)).join("")}</ul>` : ""}
+${s ? `<h2>Öne çıkan paketler</h2><ul>${homeFeatured(pkgs).map((p) => pkgRow(p, pathIndex("internet", pkgs))).join("")}</ul>` : ""}
 ${landingLinks("internet", live)}
 ${landingLinks("mobil", live)}
 ${houseAdBlock("anasayfa", "/")}
@@ -268,6 +269,11 @@ ${summary ? `<p><strong>${esc(summary)}</strong></p>` : ""}
 ${freshnessLine(rows)}
 <ol>${rows.map((r) => (isNet ? pkgRow(r as Pkg, paths) : mobileRow(r as Mobile, paths))).join("")}</ol>
 ${back}
+${
+  TAAHHUT_YAYINDA && l.path === TAAHHUT_LANDING_LINK.landingPath
+    ? `<p>${esc(TAAHHUT_LANDING_LINK.once)}<a href="${esc(TAAHHUT_SAYFA.path)}">${esc(TAAHHUT_LANDING_LINK.metin)}</a>${esc(TAAHHUT_LANDING_LINK.sonra)}</p>`
+    : ""
+}
 ${landingLinks(l.kind, live, l.path)}
 ${houseAdBlock("landing", l.path)}
 ${faqBlock(l.faq)}`;

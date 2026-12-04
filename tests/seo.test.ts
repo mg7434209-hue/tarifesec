@@ -14,6 +14,8 @@ import { LANDINGS } from "../shared/landings";
 import { SEED_POSTS } from "../drizzle/seed-posts";
 import { parsePost, plainText } from "../shared/blog-format";
 import { relatedFor } from "../shared/blog-related";
+import { TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "../shared/tools/taahhut";
+import { CAYMA_SAYFA, CAYMA_YAYINDA } from "../shared/tools/cayma";
 
 after(() => setTimeout(() => process.exit(0), 50).unref());
 
@@ -68,6 +70,9 @@ const KNOWN = new Set([
   ...ROUTES.map((r) => r.path),
   ...LANDINGS.map((l) => l.path),
   ...SEED_POSTS.map((p) => `/blog/${p.slug}`),
+  // Yalnız YAYINDAKİ araç sayfaları (bayrağı kapalı araca bağlantı kırık sayılır)
+  ...(TAAHHUT_YAYINDA ? [TAAHHUT_SAYFA.path] : []),
+  ...(CAYMA_YAYINDA ? [CAYMA_SAYFA.path] : []),
 ]);
 
 test("rehber yazıları: özet, slug, iç bağlantılar", () => {

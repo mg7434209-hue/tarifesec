@@ -7,6 +7,7 @@ import { LEGAL_DOCS } from "@shared/legal";
 import { LANDINGS } from "@shared/landings";
 import { useLiveLandings, useAllPackages } from "@/lib/landing";
 import { PRICES_PATH } from "@shared/pages";
+import { TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "@shared/tools/taahhut";
 import { SISTER_SITES, SISTER_REL } from "@shared/site";
 import { CerezTercihleriButonu } from "@/components/CerezBilgisi";
 
@@ -154,6 +155,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   {hasPackages && (
                     <li>
                       <Link href={PRICES_PATH} className="hover:text-white transition-colors">Ev İnterneti Fiyatları</Link>
+                    </li>
+                  )}
+                  {TAAHHUT_YAYINDA && (
+                    <li>
+                      <Link href={TAAHHUT_SAYFA.path} className="hover:text-white transition-colors">Taahhüt Bitince Ne Öderim?</Link>
                     </li>
                   )}
                   {popular.map((l) => (

@@ -175,6 +175,8 @@ export const PAGE_DEFAULTS: Record<string, string> = {
   anasayfa: "gespaenerji",
   "paket-liste": "internetbasvuru",
   "paket-detay": "internetbasvuru",
+  // Yol ipucu ("/mobil-tarifeler/…") zaten goksoylar'a eşleşir; ipucu yoksa da aynı kalsın
+  "tarife-detay": "goksoylar",
   landing: "internetbasvuru",
   "hiz-testi": "internetbasvuru",
   "mobil-liste": "goksoylar",

@@ -75,6 +75,7 @@ test("pickHouseAd: eşleşme yoksa sayfa türü varsayılanı", () => {
     anasayfa: "gespaenerji",
     "paket-liste": "internetbasvuru",
     "paket-detay": "internetbasvuru",
+    "tarife-detay": "goksoylar",
     landing: "internetbasvuru",
     "hiz-testi": "internetbasvuru",
     "mobil-liste": "goksoylar",
@@ -132,4 +133,26 @@ test("PARTNERS: tanıtım metninde doğrulanamayan iddia yok (yeni eklenenler)",
     const p = byId(id)!;
     assert.doesNotMatch(p.description + " " + p.cta, /en ucuz|garanti|kampanya|indirim|ücretsiz|₺|\bTL\b|%/i, id);
   }
+});
+
+test("PAGE_DEFAULTS: kodda kullanılan her sayfa türü tabloda (SSR + istemci)", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const used = new Set<string>();
+  const walk = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.tsx?$/.test(e.name)) {
+        const src = fs.readFileSync(p, "utf8");
+        for (const m of src.matchAll(/houseAdBlock\("([a-z0-9-]+)"|pageType="([a-z0-9-]+)"/g)) used.add(m[1] ?? m[2]);
+      }
+    }
+  };
+  walk("server/seo");
+  walk("client/src");
+  assert.ok(used.has("tarife-detay") && used.has("paket-detay"), "tarama sayfa türlerini bulamadı");
+  for (const t of used) assert.ok(PAGE_DEFAULTS[t], `sayfa türü PAGE_DEFAULTS'ta yok: ${t}`);
+  // Mobil tarife detayı ipucu olmadan da mobil ortağa gider
+  assert.equal(pickHouseAd("tarife-detay", "icerik-alti")?.id, "goksoylar");
 });

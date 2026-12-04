@@ -24,6 +24,10 @@ const TarifeDetay = lazy(() => import("./pages/TarifeDetay"));
 const EvInternetiFiyatlari = lazy(() => import("./pages/EvInternetiFiyatlari"));
 const FiyatGecmisi = lazy(() => import("./pages/FiyatGecmisi"));
 const Karsilastir = lazy(() => import("./pages/Karsilastir"));
+// Hesaplama araçları — shared/tools/* (SSR: server/seo/tools.ts). Yayın bayrağı
+// kapalı araç (cayma) kendi içinde NotFound çizer; sunucu da 404 verir.
+const TaahhutBitince = lazy(() => import("./pages/araclar/TaahhutBitince"));
+const CaymaBedeli = lazy(() => import("./pages/araclar/CaymaBedeli"));
 const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -53,6 +57,8 @@ export default function App() {
             <Route path="/ev-interneti-fiyatlari" component={EvInternetiFiyatlari} />
             <Route path="/fiyat-gecmisi/:op" component={FiyatGecmisi} />
             <Route path="/karsilastir/:pair" component={Karsilastir} />
+            <Route path="/taahhut-bitince-ne-oderim" component={TaahhutBitince} />
+            <Route path="/cayma-bedeli-hesaplama" component={CaymaBedeli} />
             <Route path="/hiz-testi" component={HizTesti} />
             <Route path="/blog" component={BlogListesi} />
             <Route path="/blog/:slug" component={BlogYazisi} />

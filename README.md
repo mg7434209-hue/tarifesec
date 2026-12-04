@@ -123,7 +123,6 @@ bağlı alternatiftir; ikisini birlikte kullanmayın).
 | `AUTO_SCRAPE` | `true` | `false` ile kapatılır |
 | `SCRAPE_INTERVAL_HOURS` | `12` | Tarama sıklığı |
 | `SCRAPE_STARTUP_DELAY_MIN` | `5` | Açılıştan sonraki ilk tur gecikmesi |
-| `STALE_AFTER_HOURS` | `48` | Bu süreden eski veri "bayat" sayılır |
 
 ### Tarama sağlığı — sessiz bozulmayı görünür kılmak
 

@@ -8,7 +8,7 @@ import { packages, mobileTariffs, scrapeLog, leads } from "../../drizzle/schema"
 import { eq, desc } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
 import { schedulerStatus, triggerScrape } from "../scheduler";
-import { config } from "../config";
+import { checkedAt, STALE_AFTER_DAYS } from "../../shared/freshness";
 import { SOURCES } from "../../scraper/sources";
 import { healthReport, dataSummary } from "../health";
 import { recordPrice } from "../priceHistory";
@@ -88,6 +88,8 @@ router.put("/package/:id", async (req, res) => {
         previousPrice: clean.previousPrice, source: "admin",
       });
     }
+    // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
+    void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/paket-karsilastir", "/ev-interneti-fiyatlari"])).catch(() => {});
     res.json(result[0]);
   } catch (err) {
     res.status(500).json({ error: "Güncellenemedi" });
@@ -123,6 +125,8 @@ router.put("/mobile/:id", async (req, res) => {
         previousPrice: clean.previousPrice, source: "admin",
       });
     }
+    // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
+    void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/mobil-tarifeler"])).catch(() => {});
     res.json(result[0]);
   } catch (err) {
     res.status(500).json({ error: "Güncellenemedi" });
@@ -152,16 +156,20 @@ router.get("/status", async (_req, res) => {
   try {
     const health = await healthReport();
     const all = await db.select().from(packages).where(eq(packages.isActive, true));
-    const staleMs = config.scrape.staleAfterHours * 60 * 60 * 1000;
+    // Son kontrol = tarama VEYA doğrulama (shared/freshness.ts checkedAt);
+    // eşik STALE_AFTER_DAYS — /api/health/data ile aynı ölçüt.
+    const staleMs = STALE_AFTER_DAYS * 24 * 60 * 60 * 1000;
     const now = Date.now();
 
-    const stale = all.filter(
-      (p) => !p.lastScrapedAt || now - new Date(p.lastScrapedAt).getTime() > staleMs
-    );
+    const stale = all.filter((p) => {
+      const c = checkedAt(p);
+      return !c || now - c.getTime() > staleMs;
+    });
 
     res.json({
       scheduler: schedulerStatus(),
-      staleAfterHours: config.scrape.staleAfterHours,
+      staleAfterDays: STALE_AFTER_DAYS,
+      staleAfterHours: STALE_AFTER_DAYS * 24,
       health,
       // Doğrulama rutini + tarayıcı tur özeti + atlanan veri güncellemeleri
       veri: await dataSummary(),
@@ -181,6 +189,7 @@ router.get("/status", async (_req, res) => {
         name: p.name,
         priceMonthly: p.priceMonthly,
         lastScrapedAt: p.lastScrapedAt,
+        lastCheckedAt: checkedAt(p),
       })),
     });
   } catch (err) {

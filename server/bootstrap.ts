@@ -432,6 +432,24 @@ async function step(name: string, fn: () => Promise<void>) {
   }
 }
 
+/**
+ * Yalnız ŞEMA adımları (migrate + ensureCoreTables) — hızlı ve idempotent.
+ *
+ * server/index.ts bunu dinlemeye başlamadan ÖNCE (süre sınırıyla) bekler:
+ * yeni sütunlar (last_verified_at, campaign_ends_at) eklenmeden gelen ilk
+ * isteklerde /api/packages 500 vermesin. Söz bir kez üretilir; bootstrap()
+ * aynı sözü bekler, adımlar iki kez ÇALIŞMAZ.
+ */
+let schemaPromise: Promise<void> | null = null;
+export function bootstrapSchema(): Promise<void> {
+  if (!process.env.DATABASE_URL) return Promise.resolve();
+  schemaPromise ??= (async () => {
+    await step("migrate", migrate);
+    await step("tablolar", ensureCoreTables);
+  })();
+  return schemaPromise;
+}
+
 export async function bootstrap(): Promise<void> {
   if (!process.env.DATABASE_URL) {
     console.warn("[bootstrap] DATABASE_URL yok — kurulum atlandı");
@@ -439,8 +457,8 @@ export async function bootstrap(): Promise<void> {
     return;
   }
 
-  await step("migrate", migrate);
-  await step("tablolar", ensureCoreTables);
+  // Şema adımları (çoğunlukla açılışta zaten tamamlandı — bkz. bootstrapSchema)
+  await bootstrapSchema();
   await step("baslangicVerisi", seedIfEmpty);
   await step("rehberYazilari", addMissingPosts);
   await step("rehberGuncelleme", refreshSeedPosts);

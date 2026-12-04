@@ -84,6 +84,8 @@ router.post("/", requireAdmin, async (req, res) => {
         source: "admin",
       });
     }
+    // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
+    void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/paket-karsilastir", "/ev-interneti-fiyatlari"])).catch(() => {});
     res.status(201).json(result[0]);
   } catch (err) {
     console.error(err);
@@ -123,6 +125,8 @@ router.put("/:id", requireAdmin, async (req, res) => {
         source: "admin",
       });
     }
+    // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
+    void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/paket-karsilastir", "/ev-interneti-fiyatlari"])).catch(() => {});
     res.json(result[0]);
   } catch (err) {
     res.status(500).json({ error: "Güncellenemedi" });
