@@ -100,8 +100,8 @@ koda sayı gömmeyin.
 | `POST/PUT /api/packages` | 🔒 admin | Paket ekle/güncelle |
 | `GET /api/mobile` | açık | Mobil tarifeler |
 | `PUT /api/mobile/:id` | 🔒 admin | Tarife güncelle |
-| `POST /api/leads` | açık (hız sınırlı) | Teklif formu — TR telefon doğrulaması + honeypot |
-| `GET /api/leads` | 🔒 admin | **Kişisel veri** — yalnızca admin |
+| `POST /api/leads` | kapalı (410) | Teklif formu kaldırıldı; site telefon/başvuru toplamaz |
+| `GET /api/leads` | 🔒 admin | **Kişisel veri** (eski kayıtlar) — yalnızca admin |
 | `GET /api/blog[/:slug]` | açık | Yayınlanmış yazılar |
 | `/robots.txt` `/sitemap.xml` | açık | Canlı veriden üretilir |
 | `/llms.txt` `/llms-full.txt` | açık | Yapay zekâ motorları için özet/tam veri |
@@ -123,7 +123,6 @@ bağlı alternatiftir; ikisini birlikte kullanmayın).
 | `AUTO_SCRAPE` | `true` | `false` ile kapatılır |
 | `SCRAPE_INTERVAL_HOURS` | `12` | Tarama sıklığı |
 | `SCRAPE_STARTUP_DELAY_MIN` | `5` | Açılıştan sonraki ilk tur gecikmesi |
-| `STALE_AFTER_HOURS` | `48` | Bu süreden eski veri "bayat" sayılır |
 
 ### Tarama sağlığı — sessiz bozulmayı görünür kılmak
 
@@ -172,11 +171,14 @@ nofollow` basar. Şifre `ADMIN_SECRET`; yalnızca `sessionStorage`'da tutulur.
 - Bayat veri uyarısı, tarama durumu ve son tur özeti
 - "Şimdi tara" ile elle tetikleme
 
-## Grup Siteleri (üst şerit)
+## Reklam şeridi (üst şerit ve footer)
 
 `shared/site.ts` → `SISTER_SITES` (GESPA Enerji, Göksoylar). Her sayfanın en
-üstündeki şerit, footer "Grup Sitelerimiz" sütunu, SSR çıktısı ve llms.txt
-buradan okur. Kendi sitelerimiz olduğu için `rel="sponsored"` taşımaz.
+üstündeki şerit, footer "Reklam" sütunu, SSR çıktısı ve llms.txt buradan okur.
+Bağlantılar görünür **"Reklam"** etiketi, `rel="sponsored noopener"` ve UTM
+(`withUtm(url, "site-geneli", "ust-serit" | "footer")`) taşır; sahiplik
+bildiren ifade ("grup sitelerimiz") kullanılmaz. Site anonimdir: unvan, adres,
+telefon hiçbir sayfaya/şemaya yazılmaz, tek iletişim kanalı e-postadır.
 
 ## Fiyat Güncelliği
 
@@ -205,9 +207,11 @@ eklenir. Kartlar `PartnerCard` ile basılır.
   gelse bile sayfa zıplamaz (CLS = 0).
 - Yerleşimler: ana sayfa, paket/mobil listelerinin altı, hız testi sonucu ve
   ayrıca footer şeridi. ("Size en uygun tarifeyi bulalım" teklif formu 01.10.2026'da kaldırıldı;
-  `/api/leads` ucu ve admin paneldeki eski kayıtlar duruyor.)
-- Aynı bağlantılar sunucu tarafı içeriğe de basılır — kullanıcının gördüğüyle
-  botun gördüğü **aynıdır** (cloaking yok).
+  `POST /api/leads` 410 döner, admin paneldeki eski kayıtlar duruyor.)
+- Sunucu tarafı içerik bağlama göre TEK reklam basar: `pickHouseAd(sayfaTürü,
+  "icerik-alti")` (`server/seo/content.ts` → `houseAdBlock`). İstemci aynı
+  çağrıyı yapmalıdır — kullanıcının gördüğüyle botun gördüğü **aynıdır**
+  (cloaking yok).
 
 **Şeffaflık:** footer'daki "hiçbir operatörle ticari ilişkimiz yok" ifadesi,
 sponsorlu bağlantıların varlığını açıkça belirtecek biçimde güncellenmiştir.
@@ -304,7 +308,12 @@ kendiliğinden açılır). Yeni sayfa = listeye bir kayıt.
   sosyal ağlar SVG göstermez. SVG kaynak değişirse `node tools/og-gorsel.mjs`.
 - **lastmod / dateModified:** verinin gerçek değişim tarihi (paket
   `updatedAt`/`lastScrapedAt`); kurumsal sayfalar `shared/site.ts`
-  `contentUpdatedAt`. Her istekte "bugün" yazılmaz.
+  `contentUpdatedAt`. Her istekte "bugün" yazılmaz; tarih bilinmiyorsa
+  sitemap'te `<lastmod>` hiç yazılmaz.
+- **Yeni sayfa tipi:** `registerRoute` (`server/seo/render.ts`, örnek dosya
+  başında) + `registerSitemapSource` (`server/seo/sitemap.ts`).
+- **/blog:** yayınlanmış yazı yokken `noindex` ve sitemap dışı; yazı varken
+  ItemList JSON-LD ile indekslenir.
 - **İş ortağı bağlantıları** (`affiliateUrl`) `rel="sponsored"` taşır.
 - WebSite şemasında **SearchAction yok** — sitede `?q=` araması yok.
 
@@ -324,6 +333,8 @@ kendiliğinden açılır). Yeni sayfa = listeye bir kayıt.
 - `INDEXNOW_KEY` — 8–128 harf/rakam. Anahtar dosyası `/<anahtar>.txt`'te
   yayımlanır; açılışta fiyat veya yazı değiştiyse 2 dk sonra tüm sitemap
   adresleri Bing/Yandex'e bildirilir. Durum: `/api/health` → `kurulum.indexNow`.
+  `pingIndexNow(paths?)` her yerden çağrılabilir; 10 dakikada en çok bir
+  bildirim gider, sınıra takılan adresler biriktirilip sonra gönderilir.
 - `BING_SITE_VERIFICATION`, `YANDEX_VERIFICATION` — Webmaster doğrulama meta
   etiketleri. Google'ınki `client/index.html`'de.
 
@@ -331,7 +342,10 @@ kendiliğinden açılır). Yeni sayfa = listeye bir kayıt.
 
 `tests/seo.test.ts` (`npm test` içinde): her sayfada tek `<h1>`, başlık
 20–75 / açıklama 50–170 karakter, mutlak canonical, geçerli JSON-LD, gerçek
-404, yazılarda kırık iç bağlantı ve ince içerik kontrolü.
+404, yazılarda kırık iç bağlantı ve ince içerik kontrolü. Ayrıca: dış
+bağlantılarda "Reklam" + `sponsored` + UTM, sayfalarda telefon/form/lead
+ifadesi olmaması, yasal metinlerin teklif formunu anlatmaması, boş `/blog`
+noindex, `POST /api/leads` 410.
 
 ### Yeni rota eklerken
 

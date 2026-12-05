@@ -14,6 +14,19 @@
  *    eski paketi satıştan kaldırdı). "Fiyat arttı/düştü" rozeti ve üstü çizili
  *    eski fiyat gösterilmez; farklı ürünü kıyaslamak yanıltıcı olurdu.
  *
+ * DOĞRULAMA TARİHİ ("Son kontrol" etiketi → last_verified_at):
+ *  - `set` kaydında `verifiedAt: "YYYY-MM-DD"` verilirse o satırın doğrulama
+ *    tarihi de yazılır (satır zaten güncelse de yazılır).
+ *  - Fiyat DEĞİŞMEDİYSE toplu doğrulama kaydı eklenir (`verify`): eşleşen
+ *    AKTİF satırların yalnız last_verified_at'i yazılır; fiyat, rozet ve
+ *    updatedAt'e dokunulmaz (sitemap lastmod şişmez). Örnek:
+ *      { id: "2026-12-07-dogrulama", verify: { table: "all" },
+ *        verifiedAt: "2026-12-07", source: "resmi sayfalar — değişiklik yok" }
+ *    O turda doğrulanaMAYAN satırlar `exclude` ile dışarıda bırakılır.
+ *  - `set.campaignEndsAt: "YYYY-MM-DD"` → satırdaki fiyat kampanya fiyatıdır
+ *    ve o gün (dahil) bitiyor; tarih geçince satır listelerden gizlenir
+ *    (shared/campaign.ts). `null` tarihi temizler.
+ *
  * 3 GÜNDE BİR güncelleme rutini bu dosyaya yeni `id`'li kayıtlar ekler.
  * `match` + `expectPrice` her zaman seed-data.ts'teki GÜNCEL değerlerle
  * yazılır; uygulanan düzeltme seed-data.ts'e de işlenir (yeni kurulum güncel
@@ -32,6 +45,8 @@ export type PackageSet = Partial<{
   features: string[];
   officialUrl: string;
   isActive: boolean;
+  /** "YYYY-MM-DD" (bitiş günü dahil) ya da temizlemek için null */
+  campaignEndsAt: string | null;
 }>;
 
 export type MobileSet = Partial<{
@@ -44,6 +59,8 @@ export type MobileSet = Partial<{
   features: string[];
   officialUrl: string;
   isActive: boolean;
+  /** "YYYY-MM-DD" (bitiş günü dahil) ya da temizlemek için null */
+  campaignEndsAt: string | null;
 }>;
 
 type Base = {
@@ -51,11 +68,13 @@ type Base = {
   /** Satır yalnızca bu fiyattaysa güncellenir */
   expectPrice: number;
   replaces?: boolean;
+  /** Fiyatın resmi kaynakta doğrulandığı gün, "YYYY-MM-DD" (isteğe bağlı) */
+  verifiedAt?: string;
   /** Kaynak ve doğrulama tarihi — kod incelemesi için */
   source: string;
 };
 
-export type DataUpdate =
+export type SetUpdate =
   | (Base & {
       table: "packages";
       match: { operatorSlug: string; name: string };
@@ -66,6 +85,28 @@ export type DataUpdate =
       match: { operatorSlug: string; name: string };
       set: MobileSet;
     });
+
+/**
+ * Fiyat değiştirmeyen toplu "doğrulandı" kaydı: eşleşen AKTİF satırların
+ * last_verified_at'ini `verifiedAt` gününe taşır (geriye almaz).
+ */
+export type VerifyUpdate = {
+  id: string;
+  verify: {
+    table: "packages" | "mobile" | "all";
+    /** Yalnız bu operatör; verilmezse tablodaki tüm aktif satırlar */
+    operatorSlug?: string;
+    /** O turda doğrulanamayan satırlar */
+    exclude?: { operatorSlug: string; name: string }[];
+  };
+  /** "YYYY-MM-DD" */
+  verifiedAt: string;
+  source: string;
+};
+
+export type DataUpdate = SetUpdate | VerifyUpdate;
+
+export const isVerifyUpdate = (u: DataUpdate): u is VerifyUpdate => "verify" in u;
 
 const SO_ONLINE = "superonline.net 'Online'a Özel Fiber Hızları Kampanyası' (12 ay, modem dahil) — doğrulama 01.10.2026";
 const SB_5G = "superonline.net 'Superbox 5G Evinde Kampanyası' (12 ay, Wi-Fi 7 modem) — doğrulama 01.10.2026";
@@ -404,5 +445,93 @@ export const DATA_UPDATES: DataUpdate[] = [
     source:
       "13.10.2026: Türk Telekom'un kendi sayfaları çelişiyor — 'Online'da 12 Ay Avantaj 500 Mbps' sayfası 1.000 TL, " +
       "daha yeni (19.06.2026) 100 Mbps kampanya sayfasının paket tablosu 500 Mbps için 1.380 TL. Doğrulanana kadar yayından kaldırıldı.",
+  },
+  // ── 16.10.2026 ─────────────────────────────────────────────────────────
+  {
+    id: "2026-10-16-tt-fiber-500-on",
+    table: "packages",
+    match: { operatorSlug: "turk-telekom", name: "Fiber 500 Mbps" },
+    expectPrice: 1000,
+    set: {
+      isActive: true,
+      features: [
+        "Online'da 12 Ay Avantaj Kampanyası",
+        "Kampanya 31.12.2026'ya kadar",
+        "Bağlantı ücreti fiyata dahil",
+        "Modem ücrete dahil değil",
+      ],
+    },
+    source:
+      "bireysel.turktelekom.com.tr/evde-internet/yeni-musteri-kampanyalari/onlineda-12-ay-avantaj-kampanyasi-500-mbps — " +
+      "Kampanya Fiyatı (1-12 Ay) 1.000 TL, 31.12.2026'ya kadar; 13.10'daki 1.380 TL tablo değeri kampanyasız liste fiyatı — doğrulama 16.10.2026",
+  },
+  {
+    id: "2026-10-16-superonline-500-ucret-notu",
+    table: "packages",
+    match: { operatorSlug: "superonline", name: "Fiber 500 Mbps" },
+    expectPrice: 1350,
+    set: {
+      features: [
+        "Taahhütsüz",
+        "500 Mbps'ye kadar",
+        "Modem dahil",
+        "Yeni abonelikte 12 ay boyunca aylık 150 ₺ kurulum/aktivasyon taksidi",
+        "Teklif 01.01.2027'ye kadar",
+      ],
+    },
+    source:
+      "superonline.net/ev-interneti/fiber-internet/taahhutsuz-fiberde-super-teklif/500-mbps-ye-kadar — 1350 TL/ay, 01.01.2027'ye kadar; " +
+      "yeni aktivasyonda kurulum+aktivasyon 12 ay taksitle aylık 150 TL — doğrulama 16.10.2026",
+  },
+  {
+    id: "2026-10-16-turkcell-40gb-ad",
+    table: "mobile",
+    match: { operatorSlug: "turkcell", name: "5G Ultra Dijital 40 GB" },
+    expectPrice: 720,
+    // Ad değişti: yeni kurulumda eski adlı satır yoktur, uyarı basılmasın
+    replaces: true,
+    set: { name: "5G Dijital 40 GB", minuteLimit: 2000 },
+    source:
+      "turkcell.com.tr/turkcellli-olmak/paket-secimi — '5G Dijital 40 GB' 720 TL/ay, 2.000 dk (önceki ad ve dakika hatalıydı) — doğrulama 16.10.2026",
+  },
+  // ── 31.10.2026 ─────────────────────────────────────────────────────────
+  {
+    id: "2026-10-31-turknet-kampanya-bitti",
+    table: "packages",
+    match: { operatorSlug: "turknet", name: "TurkNet 100 Mbps" },
+    expectPrice: 950,
+    set: { features: ["Taahhütsüz", "Liste fiyatı 949,90 ₺/ay"] },
+    source:
+      "turk.net/hiz-isteyene-turknet-kampanyasi — 'ilk 3 ay 749,90 TL' kampanyası 01.09–31.10.2026 arası yeni aboneliklerde geçerliydi; " +
+      "uzatma duyurusu yok, kampanya notu kaldırıldı. Liste fiyatı 949,90 TL değişmedi — doğrulama 31.10.2026",
+  },
+  // ── 05.12.2026 ─────────────────────────────────────────────────────────
+  // Fiyat değişikliği yok. Operatör siteleri bulut ortamından açılamadı; değerler
+  // resmi sayfaların arama motoru alıntılarından okundu (alan adı kısıtlı arama).
+  // Kapsam dışı (doğrulanamadı, "henüz doğrulanmadı" kalır):
+  //  - Superonline Fiber 1000 Mbps: resmi sayfalar çelişiyor (kampanya sayfaları
+  //    950 TL, superonline.net/ev-interneti/1000-mbps "ilk 6 ay 1050 TL").
+  //  - Türk Telekom Fiber 500 Mbps: kampanya sayfası 1.000 TL, yeni müşteri
+  //    kampanya listesi aynı kampanya adıyla 1.450 TL; bitiş tarihi okunamadı.
+  {
+    id: "2026-12-05-dogrulama",
+    verify: {
+      table: "all",
+      exclude: [
+        { operatorSlug: "superonline", name: "Fiber 1000 Mbps" },
+        { operatorSlug: "turk-telekom", name: "Fiber 500 Mbps" },
+      ],
+    },
+    verifiedAt: "2026-12-05",
+    source:
+      "Resmi sayfaların arama alıntıları, 05.12.2026 — değişiklik yok. " +
+      "superonline.net/ev-interneti/online-a-ozel + /fiber-internet/fiber-ile-hiz-soleni-kampanyasi/100-mbps (100 Mbps 950 TL, 01.01.2027'ye kadar); " +
+      "superonline.net/ev-interneti/fiber-internet/taahhutsuz-fiberde-super-teklif/500-mbps-ye-kadar (1350 TL, 01.01.2027'ye kadar); " +
+      "turkcell.com.tr/kampanyalar/ev-interneti-kampanyalari/superbox/superbox-5g-evinde-250-gb (575+215 = 790 TL) ve -500-gb (900 TL), Aralık 2026 sonuna kadar; " +
+      "bireysel.turktelekom.com.tr/…/onlineda-12-ay-avantaj-kampanyasi-100-mbps (1.145 TL, 19.06–31.12.2026); " +
+      "turk.net/tarifelerimiz (949,90 TL, taahhütsüz); vodafone.com.tr (Vodafone Fiber 200, 889 TL/ay, 12 ay sabit); " +
+      "turkcell.com.tr/paket-ve-tarifeler/yeni-musteri-paketleri/5g-ultra-dijital-{5,15,25}-gb (400/500/600 TL) + /turkcellli-olmak/paket-secimi (5G Dijital 40 GB 720 TL); " +
+      "vodafone.com.tr/tarifeler/faturali-tarifeler (5G Online Plus 20/30/50 GB: 465/565/685 TL); " +
+      "bireysel.turktelekom.com.tr/…/faturali-tarifeler/yeni-dijital-lider-{10,20,40}gb (365/465/685 TL)",
   },
 ];

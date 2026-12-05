@@ -8,6 +8,7 @@
  * Yeni rota eklerken: App.tsx + burası. Sitemap ve SSR otomatik kapsar.
  */
 import { YIL } from "./year";
+import { BLOG } from "./copy";
 
 export type RouteMeta = {
   path: string;
@@ -25,7 +26,7 @@ export const ROUTES: RouteMeta[] = [
     label: "Ana Sayfa",
     title: `İnternet Paketleri ve Mobil Tarifeler ${YIL} | tarifesec.net.tr`,
     description:
-      "Superonline, Türk Telekom, Vodafone, Turkcell ve TurkNet ev interneti ve mobil tarifelerini tarafsız karşılaştırın. Güncel fiyatlar, ücretsiz hız testi.",
+      "Ev interneti paketlerini ve mobil hat tarifelerini tek yerde, tarafsız karşılaştırın. Operatör fiyatları, son kontrol bilgisi ve ücretsiz hız testi.",
     changefreq: "daily",
     priority: "1.0",
   },
@@ -34,7 +35,7 @@ export const ROUTES: RouteMeta[] = [
     label: "Ev İnterneti",
     title: `Ev İnterneti Paketleri ve Fiyatları ${YIL} | tarifesec.net.tr`,
     description:
-      "Fiber, kablosuz ve ADSL ev interneti paketlerini hız, aylık ücret ve taahhüt süresine göre filtreleyin. Superonline, Türk Telekom, Vodafone ve TurkNet fiyatları yan yana.",
+      "Ev interneti paketlerini hız, aylık ücret ve taahhüt süresine göre filtreleyin. Operatör fiyatları aylık ücrete göre sıralı, yan yana.",
     changefreq: "daily",
     priority: "0.9",
   },
@@ -43,7 +44,7 @@ export const ROUTES: RouteMeta[] = [
     label: "Mobil Tarifeler",
     title: `Mobil Hat Tarifeleri ve Fiyatları ${YIL} | tarifesec.net.tr`,
     description:
-      "Turkcell, Vodafone ve Türk Telekom mobil hat tarifelerini GB, dakika ve aylık ücrete göre karşılaştırın.",
+      "Operatörlerin mobil hat tarifelerini GB, dakika ve aylık ücrete göre karşılaştırın; liste fiyata göre sıralıdır.",
     changefreq: "daily",
     priority: "0.9",
   },
@@ -105,8 +106,8 @@ export const ROUTES: RouteMeta[] = [
     path: "/blog",
     label: "Rehber",
     title: "İnternet ve Mobil Tarife Rehberi | tarifesec.net.tr",
-    description:
-      "Fiber altyapı, taahhüt şartları, numara taşıma ve doğru paket seçimi üzerine bağımsız rehber yazıları.",
+    // Sayfadaki giriş cümlesiyle AYNI sabit (SSR blogContent + Blog.tsx)
+    description: BLOG.intro,
     changefreq: "weekly",
     priority: "0.7",
   },

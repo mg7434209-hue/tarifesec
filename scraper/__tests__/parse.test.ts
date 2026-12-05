@@ -10,7 +10,9 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extractByProximity, extractFromJsonLd, extractPackages } from "../parse";
+import { extractByProximity, extractFromJsonLd, extractPackages, mergeScraped, parsePrices } from "../parse";
+import { SOURCES, USER_AGENT } from "../sources";
+import { SEED_PACKAGES } from "../../drizzle/seed-data";
 import { matchAndPlan, sanityCheck, type DbRow } from "../match";
 
 // ─── Ayrıştırma ───────────────────────────────────────────────────────────────
@@ -137,4 +139,89 @@ test("hiçbir kayıt eşleşmiyorsa tur iptal edilir", () => {
 
 test("normal tarama geçer", () => {
   assert.equal(sanityCheck([{ speed: 100, price: 720 }], rows).ok, true);
+});
+
+// ─── Kuruşlu fiyat ────────────────────────────────────────────────────────────
+
+test("kuruşlu fiyat: '949,90 TL' 950 okunur ('90 TL' diye elenmez)", () => {
+  const html = `<div class="pkg"><h3>GigaFiber 100 Mbps</h3><span>949,90 TL</span></div>`;
+  assert.deepEqual(extractByProximity(html).map((o) => [o.speed, o.price]), [[100, 950]]);
+});
+
+test("fiyat yazımları: binlik nokta, kuruş virgül, ₺ ve bitişik TL", () => {
+  assert.deepEqual(parsePrices("949,90 TL"), [950]);
+  assert.deepEqual(parsePrices("1.145,00 ₺"), [1145]);
+  assert.deepEqual(parsePrices("950 TL"), [950]);
+  assert.deepEqual(parsePrices("1.350TL"), [1350]);
+  assert.deepEqual(parsePrices("749,5 TL"), [750]);
+  assert.deepEqual(parsePrices("949.90 TL"), [950]);
+  assert.deepEqual(parsePrices("1.145 TL ve 85 ₺"), [1145, 85]);
+  assert.deepEqual(parsePrices("fiyat yok, 100 Mbps"), []);
+});
+
+test("kuruş yuvarlama seed verisiyle aynı: ,49 aşağı ,50 yukarı", () => {
+  assert.deepEqual(parsePrices("999,49 TL"), [999]);
+  assert.deepEqual(parsePrices("999,50 TL"), [1000]);
+});
+
+test("kuruşlu fiyat kartlar arasında kaymaz", () => {
+  const html = `
+    <div><h3>Fiber 100 Mbps</h3><span>1.145,00 TL</span><small>modem 85 TL</small></div>
+    <div><h3>Fiber 500 Mbps</h3><span>999,90 ₺</span></div>`;
+  assert.deepEqual(extractByProximity(html).map((o) => [o.speed, o.price]), [[100, 1145], [500, 1000]]);
+});
+
+test("JSON-LD: Türkçe yazılmış fiyat dizgesi de okunur", () => {
+  const html = `<script type="application/ld+json">
+    [{"@type":"Product","name":"Fiber 100 Mbps","offers":{"price":"949,90"}},
+     {"@type":"Product","name":"Fiber 500 Mbps","offers":{"price":"1.145,00"}},
+     {"@type":"Product","name":"Fiber 1000 Mbps","offers":{"price":1299.9}}]
+  </script>`;
+  assert.deepEqual(
+    extractFromJsonLd(html).map((o) => [o.speed, o.price]),
+    [[100, 950], [500, 1145], [1000, 1300]]
+  );
+});
+
+// ─── Çok sayfalı birleştirme ──────────────────────────────────────────────────
+
+test("sayfalar birleştirilir: her sayfadaki farklı hız korunur", () => {
+  const out = mergeScraped([[{ speed: 100, price: 1145 }], [{ speed: 500, price: 1000 }]]);
+  assert.deepEqual(out.map((o) => [o.speed, o.price]), [[100, 1145], [500, 1000]]);
+});
+
+test("aynı hız iki sayfada aynı fiyatla geçerse tek kayıt olur", () => {
+  const out = mergeScraped([[{ speed: 100, price: 950 }], [{ speed: 100, price: 950 }]]);
+  assert.deepEqual(out.map((o) => [o.speed, o.price]), [[100, 950]]);
+});
+
+test("aynı hız sayfalar arasında çelişirse O HIZ atlanır, diğerleri kalır", () => {
+  const out = mergeScraped([
+    [{ speed: 100, price: 950 }, { speed: 1000, price: 950 }],
+    [{ speed: 100, price: 1350 }],
+  ]);
+  assert.deepEqual(out.map((o) => [o.speed, o.price]), [[1000, 950]]);
+});
+
+test("boş sayfa listesi boş sonuç verir", () => {
+  assert.deepEqual(mergeScraped([]), []);
+  assert.deepEqual(mergeScraped([[], []]), []);
+});
+
+// ─── Kaynak adresleri ─────────────────────────────────────────────────────────
+
+test("Türk Telekom adresleri resmi bireysel alan adında ve seed verisiyle aynı", () => {
+  const tt = SOURCES.find((s) => s.operatorSlug === "turk-telekom")!;
+  assert.ok(tt.urls.length > 0);
+  const official = new Set(
+    SEED_PACKAGES.filter((p) => p.operatorSlug === "turk-telekom").map((p) => p.officialUrl)
+  );
+  for (const u of tt.urls) {
+    assert.equal(new URL(u).hostname, "bireysel.turktelekom.com.tr");
+    assert.ok(official.has(u), `seed-data.ts'te olmayan adres: ${u}`);
+  }
+});
+
+test("tarayıcı kendini gizlemez: UA bot olduğunu söyler", () => {
+  assert.match(USER_AGENT, /TarifeSecBot/);
 });

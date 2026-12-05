@@ -4,7 +4,6 @@
  */
 import { Router } from "express";
 import { SITE } from "../seo/meta";
-import { ROUTES } from "../seo/meta";
 import { sitemapEntries } from "../seo/sitemap";
 import { indexNowKey } from "../seo/indexnow";
 import { llmsTxt, llmsFullTxt } from "../seo/llms";
@@ -15,6 +14,16 @@ const text = (res: any, body: string, type = "text/plain; charset=utf-8") => {
   res.setHeader("Content-Type", type);
   res.setHeader("Cache-Control", "public, max-age=3600");
   res.send(body);
+};
+
+/** Geçici veri hatası: 503 + Retry-After (önbelleğe alınmaz) */
+export const RETRY_AFTER_SECONDS = 120;
+const unavailable = (res: any) => {
+  res.status(503);
+  res.setHeader("Retry-After", String(RETRY_AFTER_SECONDS));
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.send("Geçici olarak kullanılamıyor. Lütfen birkaç dakika sonra yeniden deneyin.\n");
 };
 
 /**
@@ -39,6 +48,7 @@ router.get("/robots.txt", (_req, res) => {
    * Sayfanın render için çektiği OKUMA uçları açık kalır. Googlebot sayfayı
    * JS ile çizerken /api/packages'e erişemezse, React SSR içeriğini
    * "Yükleniyor…" ile değiştirir ve Google'ın gördüğü son hâl boş liste olur.
+   * /api/history: detay ve fiyat geçmişi sayfaları geçmişi buradan çeker.
    * Uçların kendisi X-Robots-Tag: noindex taşır (server/index.ts), dizine
    * girmez. En uzun eşleşen kural kazanır: Allow /api/packages > Disallow /api/.
    */
@@ -46,6 +56,7 @@ router.get("/robots.txt", (_req, res) => {
 Allow: /api/packages
 Allow: /api/mobile
 Allow: /api/blog
+Allow: /api/history
 Disallow: /api/
 Disallow: /admin`;
 
@@ -76,10 +87,19 @@ Sitemap: ${SITE}/sitemap.xml
  *
  * Her istekte "bugün" yazmak, Google'ın lastmod'a güvenmeyi bırakmasına yol
  * açar. Veri sayfaları paketlerin/tarifelerin son güncellemesini, kurumsal
- * ve yasal sayfalar shared/site.ts'teki tarihleri taşır.
+ * ve yasal sayfalar shared/site.ts'teki tarihleri taşır. Değişim tarihi
+ * bilinmeyen sayfada <lastmod> hiç yazılmaz (bkz. seo/sitemap.ts).
  */
 router.get("/sitemap.xml", async (_req, res) => {
-  const urls = await sitemapEntries();
+  let urls: Awaited<ReturnType<typeof sitemapEntries>>;
+  try {
+    urls = await sitemapEntries();
+  } catch (err) {
+    // Veritabanı okunamıyor: yazıları/paketleri eksik bir sitemap yayınlamak,
+    // o adreslerin dizinden düşmesine yol açar. Geçici hata olarak bildirilir.
+    console.warn("[sitemap] üretilemedi:", (err as Error).message);
+    return unavailable(res);
+  }
 
   text(
     res,
@@ -88,8 +108,7 @@ router.get("/sitemap.xml", async (_req, res) => {
 ${urls
   .map(
     (u) => `  <url>
-    <loc>${u.loc}</loc>
-    <lastmod>${u.lastmod}</lastmod>
+    <loc>${u.loc}</loc>${u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : ""}
     <changefreq>${u.changefreq}</changefreq>
     <priority>${u.priority}</priority>
   </url>`
@@ -108,7 +127,15 @@ router.get("/:key.txt", (req, res, next) => {
   text(res, key);
 });
 
-router.get("/llms.txt", async (_req, res) => text(res, await llmsTxt()));
-router.get("/llms-full.txt", async (_req, res) => text(res, await llmsFullTxt()));
+const llms = (fn: () => Promise<string>) => async (_req: any, res: any) => {
+  try {
+    text(res, await fn());
+  } catch (err) {
+    console.warn("[llms] üretilemedi:", (err as Error).message);
+    unavailable(res);
+  }
+};
+router.get("/llms.txt", llms(llmsTxt));
+router.get("/llms-full.txt", llms(llmsFullTxt));
 
 export default router;

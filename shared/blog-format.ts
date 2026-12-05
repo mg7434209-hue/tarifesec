@@ -50,7 +50,39 @@ export function slugify(s: string): string {
     .slice(0, 60);
 }
 
-export function parsePost(content: string): Block[] {
+/** /blog/<slug> hedefli iç bağlantının slug'ı; başka yol → null */
+const blogSlugOf = (href: string): string | null => {
+  const m = /^\/blog\/([^/?#]+)\/?(?:[?#].*)?$/.exec(href);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return m[1];
+  }
+};
+
+/**
+ * Yayında OLMAYAN rehber yazısına giden iç bağlantıyı düz metne indirir
+ * (bağlantı kalkar, metin kalır) — taslağa çekilen yazıya 404 bağlantı kalmasın.
+ * live verilmezse (yayındaki slug listesi elde yok) bağlantıya DOKUNULMAZ.
+ */
+export function dropDeadPostLinks(parts: Inline[], live?: Iterable<string> | null): Inline[] {
+  if (!live) return parts;
+  const set = live instanceof Set ? (live as Set<string>) : new Set(live);
+  return parts.map((x) => {
+    if (!("href" in x)) return x;
+    const slug = blogSlugOf(x.href);
+    return slug !== null && !set.has(slug) ? { text: x.text } : x;
+  });
+}
+
+/**
+ * @param livePostSlugs Yayındaki yazıların slug listesi (SSR: getPosts, istemci:
+ *   /api/blog). Verilirse yayında olmayan /blog/<slug> bağlantıları düz metin olur.
+ */
+export function parsePost(content: string, livePostSlugs?: Iterable<string> | null): Block[] {
+  const live = livePostSlugs ? new Set(livePostSlugs) : null;
+  const inline = (src: string) => dropDeadPostLinks(parseInline(src), live);
   const blocks: Block[] = [];
   const used = new Set<string>();
   const uniq = (base: string) => {
@@ -67,11 +99,11 @@ export function parsePost(content: string): Block[] {
     let para: string[] = [];
     let list: string[] = [];
     const flushPara = () => {
-      if (para.length) blocks.push({ type: "p", parts: parseInline(para.join(" ")) });
+      if (para.length) blocks.push({ type: "p", parts: inline(para.join(" ")) });
       para = [];
     };
     const flushList = () => {
-      if (list.length) blocks.push({ type: "ul", items: list.map(parseInline) });
+      if (list.length) blocks.push({ type: "ul", items: list.map(inline) });
       list = [];
     };
 

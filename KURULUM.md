@@ -147,9 +147,10 @@ Tarama bozulduğunda size **e-posta gelir**. Kurulumu 5 dakika sürer.
 
 ### Ziyaretçi ne görür?
 
-Veri 2 günden eskiyse karşılaştırma sayfasında turuncu bir uyarı çıkar:
-"Fiyatlar son kontrol: 11 Eylül 2026 (3 gün önce) — başvuru öncesi operatör
-sitesinden doğrulayın". Eski fiyatı gizlemek yerine açıkça söylüyoruz;
+Son kontrol 7 günden eskiyse liste sayfalarında turuncu bir uyarı çıkar:
+"Fiyatlar son olarak 11 Eylül 2026 tarihinde (9 gün önce) kontrol edildi.
+Başvuru öncesi güncel fiyatı operatörün resmi sayfasından doğrulayın."
+(`shared/freshness.ts` → `freshnessInfo`). Eski fiyatı gizlemek yerine açıkça söylüyoruz;
 yanlış fiyatla operatöre başvuran kullanıcı siteye bir daha güvenmez.
 
 ## 4. Google'a siteyi tanıtın (isteğe bağlı ama önerilir)

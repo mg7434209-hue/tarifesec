@@ -17,7 +17,8 @@ export function jsonLdScript(data: unknown): string {
   return `<script type="application/ld+json">${json}</script>`;
 }
 
-export const tl = (n: number) => `${Number(n).toLocaleString("tr-TR")} ₺`;
+/** Fiyat biçimi "1.350 ₺" — tek kaynak shared/pages.ts (istemci de onu kullanır) */
+export { tl } from "../../shared/pages";
 
 /** Basit bellek içi önbellek — tarayıcı botları DB'yi yormasın. */
 export function memoize<T>(fn: () => Promise<T>, ttlMs: number) {

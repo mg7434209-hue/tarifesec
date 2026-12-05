@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ROBOTS_INDEX } from "@shared/copy";
 import {
   ShieldCheck, RefreshCw, AlertTriangle, Check, Clock,
   TrendingUp, TrendingDown, Loader2, LogOut, KeyRound, Activity, CheckCircle2, XCircle,
@@ -34,6 +35,7 @@ type Status = {
   scheduler: { enabled: boolean; intervalHours: number; running: boolean;
     lastRun: { at: string; changed: number; error?: string } | null };
   staleAfterHours: number;
+  staleAfterDays?: number;
   health?: { ok: boolean; summary: string; operators: OperatorHealth[] };
   counts: { total: number; stale: number; pendingApproval: number };
   sources: { operatorSlug: string; label: string; mode: string }[];
@@ -287,9 +289,11 @@ export default function Admin() {
   useEffect(() => {
     document.title = "Yönetim Paneli — tarifesec.net.tr";
     const meta = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    const prev = meta?.content ?? null;
     if (meta) meta.content = "noindex, nofollow";
-    return () => { if (meta && prev !== null) meta.content = prev; };
+    // Çıkışta "önceki değer" DEĞİL varsayılan indeksli değer yazılır (NotFound ile
+    // aynı): /admin doğrudan açıldıysa önceki değer sunucunun noindex'idir ve
+    // SPA ile gidilen normal sayfada kalırdı.
+    return () => { if (meta) meta.content = ROBOTS_INDEX; };
   }, []);
 
   const load = useCallback(async () => {
@@ -378,7 +382,7 @@ export default function Admin() {
           {[
             { label: "Toplam paket", value: status.counts.total, tone: "ok" as const },
             { label: "Onay bekleyen", value: status.counts.pendingApproval, tone: status.counts.pendingApproval ? "warn" as const : "ok" as const },
-            { label: `Bayat (${status.staleAfterHours}s+)`, value: status.counts.stale, tone: status.counts.stale ? "warn" as const : "ok" as const },
+            { label: `Bayat (${status.staleAfterDays ?? Math.round(status.staleAfterHours / 24)} gün+)`, value: status.counts.stale, tone: status.counts.stale ? "warn" as const : "ok" as const },
             { label: "Otomatik tarama", value: status.scheduler.enabled ? `${status.scheduler.intervalHours} saatte bir` : "kapalı", tone: status.scheduler.enabled ? "ok" as const : "bad" as const },
           ].map((c) => (
             <div key={c.label} className="bg-white border border-gray-200 rounded-xl p-4">

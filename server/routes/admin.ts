@@ -8,9 +8,11 @@ import { packages, mobileTariffs, scrapeLog, leads } from "../../drizzle/schema"
 import { eq, desc } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth";
 import { schedulerStatus, triggerScrape } from "../scheduler";
-import { config } from "../config";
+import { checkedAt, STALE_AFTER_DAYS } from "../../shared/freshness";
 import { SOURCES } from "../../scraper/sources";
-import { healthReport } from "../health";
+import { healthReport, dataSummary } from "../health";
+import { recordPrice, priceChangeFields } from "../priceHistory";
+import { invalidateData } from "../seo/data";
 
 const router = Router();
 
@@ -41,14 +43,25 @@ router.get("/price-changes", async (_req, res) => {
 router.post("/confirm-price/:table/:id", async (req, res) => {
   try {
     const { table, id } = req.params;
+    // Bilinmeyen tablo adı sessizce "packages" sayılmaz (yanlış satır onaylanmasın)
+    if (table !== "packages" && table !== "mobile") {
+      return res.status(400).json({ error: 'Geçersiz tablo: "packages" ya da "mobile" olmalı' });
+    }
+    const rowId = Number(id);
+    if (!Number.isInteger(rowId) || rowId <= 0) return res.status(400).json({ error: "Geçersiz id" });
     const tbl = table === "mobile" ? mobileTariffs : packages;
 
-    await db.update(tbl).set({
+    const updated = await db.update(tbl).set({
       priceChanged: false,
       previousPrice: null,
       priceChangeDirection: "none",
-    }).where(eq(tbl.id, Number(id)));
+      // Fiyat onayı gerçek bir doğrulamadır → "Son kontrol" (shared/freshness.ts)
+      lastVerifiedAt: new Date(),
+    }).where(eq(tbl.id, rowId)).returning({ id: tbl.id });
+    if (!updated.length) return res.status(404).json({ error: "Kayıt bulunamadı" });
 
+    // Rozet SSR ve API önbelleğinde 5 dk kalmasın
+    invalidateData();
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: "Hata" });
@@ -64,21 +77,31 @@ router.put("/package/:id", async (req, res) => {
       Object.entries(req.body ?? {}).filter(([k]) => ALLOWED.includes(k))
     );
 
-    // Fiyat değişiyorsa previousPrice kaydet
     if (clean.priceMonthly) {
       const current = await db.select().from(packages)
         .where(eq(packages.id, Number(req.params.id)));
-      if (current.length && current[0].priceMonthly !== Number(clean.priceMonthly)) {
-        const direction = Number(clean.priceMonthly) > current[0].priceMonthly ? "up" : "down";
-        clean.previousPrice = current[0].priceMonthly;
-        clean.priceChanged = true;
-        clean.priceChangeDirection = direction;
-      }
+      // Ortak kural (server/priceHistory.ts) — PUT /api/... uçlarıyla AYNI
+      if (current.length) Object.assign(clean, priceChangeFields(current[0].priceMonthly, clean.priceMonthly) ?? {});
     }
 
     clean.updatedAt = new Date();
+    // "Son kontrol" yalnız fiyat GERÇEKTEN değiştiyse ilerler (shared/freshness.ts);
+    // aynı fiyat ya da fiyat dışı düzenleme (isFeatured, ad…) tarihi bugüne çekmez.
+    if (clean.priceChangeDirection) clean.lastVerifiedAt = new Date();
     const result = await db.update(packages).set(clean)
       .where(eq(packages.id, Number(req.params.id))).returning();
+    // Fiyat gerçekten değiştiyse geçmişe yaz (previousPrice yukarıda dolduruldu)
+    if (result[0] && clean.priceChangeDirection) {
+      await recordPrice({
+        table: "packages", itemId: result[0].id, operatorSlug: result[0].operatorSlug,
+        name: result[0].name, price: result[0].priceMonthly,
+        previousPrice: clean.previousPrice, source: "admin",
+      });
+    }
+    // SSR önbelleği (liste + fiyat geçmişi) hemen yenilensin — istemciyle aynı fiyat
+    invalidateData();
+    // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
+    void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/paket-karsilastir", "/ev-interneti-fiyatlari"])).catch(() => {});
     res.json(result[0]);
   } catch (err) {
     res.status(500).json({ error: "Güncellenemedi" });
@@ -96,17 +119,27 @@ router.put("/mobile/:id", async (req, res) => {
     if (clean.priceMonthly) {
       const current = await db.select().from(mobileTariffs)
         .where(eq(mobileTariffs.id, Number(req.params.id)));
-      if (current.length && current[0].priceMonthly !== Number(clean.priceMonthly)) {
-        const direction = Number(clean.priceMonthly) > current[0].priceMonthly ? "up" : "down";
-        clean.previousPrice = current[0].priceMonthly;
-        clean.priceChanged = true;
-        clean.priceChangeDirection = direction;
-      }
+      // Ortak kural (server/priceHistory.ts) — PUT /api/... uçlarıyla AYNI
+      if (current.length) Object.assign(clean, priceChangeFields(current[0].priceMonthly, clean.priceMonthly) ?? {});
     }
 
     clean.updatedAt = new Date();
+    // "Son kontrol" yalnız fiyat GERÇEKTEN değiştiyse ilerler (shared/freshness.ts);
+    // aynı fiyat ya da fiyat dışı düzenleme (isFeatured, ad…) tarihi bugüne çekmez.
+    if (clean.priceChangeDirection) clean.lastVerifiedAt = new Date();
     const result = await db.update(mobileTariffs).set(clean)
       .where(eq(mobileTariffs.id, Number(req.params.id))).returning();
+    if (result[0] && clean.priceChangeDirection) {
+      await recordPrice({
+        table: "mobile", itemId: result[0].id, operatorSlug: result[0].operatorSlug,
+        name: result[0].name, price: result[0].priceMonthly,
+        previousPrice: clean.previousPrice, source: "admin",
+      });
+    }
+    // SSR önbelleği (liste + fiyat geçmişi) hemen yenilensin — istemciyle aynı fiyat
+    invalidateData();
+    // Değişen liste sayfalarını Bing/Yandex'e bildir (IndexNow) — yanıtı bekletmez, hata fırlatmaz
+    void import("../seo/indexnow").then((m) => m.pingIndexNow(["/", "/mobil-tarifeler"])).catch(() => {});
     res.json(result[0]);
   } catch (err) {
     res.status(500).json({ error: "Güncellenemedi" });
@@ -136,17 +169,23 @@ router.get("/status", async (_req, res) => {
   try {
     const health = await healthReport();
     const all = await db.select().from(packages).where(eq(packages.isActive, true));
-    const staleMs = config.scrape.staleAfterHours * 60 * 60 * 1000;
+    // Son kontrol = tarama VEYA doğrulama (shared/freshness.ts checkedAt);
+    // eşik STALE_AFTER_DAYS — /api/health/data ile aynı ölçüt.
+    const staleMs = STALE_AFTER_DAYS * 24 * 60 * 60 * 1000;
     const now = Date.now();
 
-    const stale = all.filter(
-      (p) => !p.lastScrapedAt || now - new Date(p.lastScrapedAt).getTime() > staleMs
-    );
+    const stale = all.filter((p) => {
+      const c = checkedAt(p);
+      return !c || now - c.getTime() > staleMs;
+    });
 
     res.json({
       scheduler: schedulerStatus(),
-      staleAfterHours: config.scrape.staleAfterHours,
+      staleAfterDays: STALE_AFTER_DAYS,
+      staleAfterHours: STALE_AFTER_DAYS * 24,
       health,
+      // Doğrulama rutini + tarayıcı tur özeti + atlanan veri güncellemeleri
+      veri: await dataSummary(),
       counts: {
         total: all.length,
         stale: stale.length,
@@ -163,6 +202,7 @@ router.get("/status", async (_req, res) => {
         name: p.name,
         priceMonthly: p.priceMonthly,
         lastScrapedAt: p.lastScrapedAt,
+        lastCheckedAt: checkedAt(p),
       })),
     });
   } catch (err) {

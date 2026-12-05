@@ -5,12 +5,14 @@ import {
   Zap, Download, Upload, Activity, RotateCcw, Loader2, Waves, Gauge, Share2, Check,
 } from "lucide-react";
 import { fetchSpeedStats } from "@/lib/api";
-import { useSpeedTest } from "@/lib/useSpeedTest";
+import { useSpeedTest, hizYorumu, hizBaglantilari, HIZ_YORUM } from "@/lib/useSpeedTest";
 import { useRouteSeo } from "@/lib/hooks";
 import SpeedGauge from "@/components/SpeedGauge";
-import PartnerCard from "@/components/PartnerCard";
+import HouseAd from "@/components/HouseAd";
+import AdSlot from "@/components/AdSlot";
 import Sss from "@/components/Sss";
 import { FAQ } from "@shared/faq";
+import { HIZ } from "@shared/copy";
 import { rate, pingRate, type Phase } from "@/lib/speedtest";
 
 const TONE: Record<string, string> = {
@@ -77,10 +79,8 @@ export default function HizTesti() {
         <div className="w-14 h-14 bg-[#e0f7fa] rounded-2xl flex items-center justify-center mx-auto mb-4">
           <Zap className="w-7 h-7 text-[#0097a7]" />
         </div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">İnternet Hız Testi</h1>
-        <p className="text-gray-500">
-          Paralel bağlantılarla gerçek hattınızı ölçer — kurulum ve üyelik gerekmez.
-        </p>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">{HIZ.h1}</h1>
+        <p className="text-gray-500">{HIZ.intro}</p>
       </div>
 
       <div className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 shadow-sm">
@@ -172,26 +172,62 @@ export default function HizTesti() {
       )}
 
       {result && (
-        <div className="mt-6">
-          <PartnerCard context="internet" placement="icerikArasi" />
-        </div>
+        <>
+          {/* Sonucun sade yorumu — eşikler lib/useSpeedTest.ts HIZ_YORUM tablosunda */}
+          <section className="mt-6 bg-white border border-gray-200 rounded-2xl p-5" aria-labelledby="sonuc-yorum">
+            <h2 id="sonuc-yorum" className="font-semibold text-gray-900 mb-2">Bu sonuç ne anlama geliyor?</h2>
+            <ul className="text-sm text-gray-600 space-y-1.5 list-disc pl-5">
+              <li>{hizYorumu(result).download}</li>
+              <li>{hizYorumu(result).upload}</li>
+              <li>{hizYorumu(result).ping}</li>
+            </ul>
+            <p className="text-xs text-gray-400 mt-3">
+              Tek ölçüm anlık durumu gösterir; günün farklı saatlerinde ve kabloyla tekrarlamak daha doğru fikir verir.
+            </p>
+            <h3 className="font-semibold text-gray-900 text-sm mt-4 mb-2">İlgili sayfalar</h3>
+            <ul className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2 text-sm">
+              {hizBaglantilari(result).map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="text-[#0097a7] font-medium underline">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div className="mt-6">
+            <HouseAd
+              pageType="hiz-testi"
+              slot="sonuc"
+              hints={
+                result.download < HIZ_YORUM.limits.slowDownload
+                  ? { text: "yavaş internet altyapısız kablosuz" }
+                  : undefined
+              }
+            />
+          </div>
+          <AdSlot slot="sonuc" className="mt-6" />
+        </>
       )}
 
+      {/* Açıklama bölümleri — SSR (content.ts speedTestContent) ile AYNI metin: shared/copy.ts HIZ */}
       <div className="mt-8 text-sm text-gray-500 space-y-2">
-        <h2 className="font-semibold text-gray-900">Ölçüm nasıl yapılıyor?</h2>
+        <h2 className="font-semibold text-gray-900">{HIZ.nasilBaslik}</h2>
+        {HIZ.nasil.map((p) => <p key={p}>{p}</p>)}
+
+        <h2 className="font-semibold text-gray-900 pt-3">{HIZ.olcerBaslik}</h2>
+        <ul className="list-disc pl-5 space-y-1">
+          {HIZ.olcer.map((o) => (
+            <li key={o.ad}><strong className="text-gray-700">{o.ad}</strong> {o.metin}</li>
+          ))}
+        </ul>
+
+        <h2 className="font-semibold text-gray-900 pt-3">{HIZ.dusukBaslik}</h2>
         <p>
-          Test, kendi sunucumuza <strong>4 paralel bağlantı</strong> açar. Tek bağlantıyla
-          yapılan ölçümler yüksek hızlı hatlarda gerçeğin altında çıkar; paralel akış
-          hattın tamamını doldurur.
-        </p>
-        <p>
-          İlk 0,8 saniye <strong>hesaba katılmaz</strong> (bağlantı kurulumu ve TCP yavaş
-          başlangıcı). Sonuç, kararlı ölçüm pencerelerinin <strong>medyanıdır</strong> —
-          anlık zirve değil, sürekli elde edebildiğiniz hız.
-        </p>
-        <p className="text-xs text-gray-400">
-          En doğru sonuç için kabloyla bağlanın, diğer indirmeleri durdurun ve VPN'i kapatın.
-          Wi-Fi üzerinden yapılan ölçümler mesafe ve duvar sayısına göre düşük çıkabilir.
+          {HIZ.dusuk.once}
+          <Link href={HIZ.dusuk.href} className="text-[#0097a7] font-medium underline">{HIZ.dusuk.metin}</Link>
+          {HIZ.dusuk.sonra}
         </p>
       </div>
 

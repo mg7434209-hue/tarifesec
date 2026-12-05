@@ -8,13 +8,16 @@
  * biçimindeki içeriği doğrudan alıntılar — bu yüzden cevaplar kısa, somut ve
  * kendi başına anlamlı olacak şekilde yazılmıştır.
  */
+import { CHECK_FREQUENCY_TEXT } from "./freshness";
+import { LINKS_NOTE } from "./copy";
+
 export type Faq = { q: string; a: string };
 
 export const FAQ: Record<string, Faq[]> = {
   "/": [
     {
       q: "tarifesec.net.tr nedir?",
-      a: "tarifesec.net.tr, Türkiye'deki ev interneti ve mobil hat tarifelerini tek sayfada karşılaştıran bağımsız bir platformdur. Superonline, Türk Telekom, Vodafone, Turkcell ve TurkNet paketlerini fiyat, hız ve taahhüt süresine göre yan yana görebilirsiniz.",
+      a: "tarifesec.net.tr, Türkiye'deki ev interneti ve mobil hat tarifelerini tek sayfada karşılaştıran bağımsız bir platformdur. Operatörlerin paketlerini fiyat, hız ve taahhüt süresine göre yan yana görebilirsiniz.",
     },
     {
       q: "Karşılaştırma ücretli mi?",
@@ -22,11 +25,13 @@ export const FAQ: Record<string, Faq[]> = {
     },
     {
       q: "Fiyatlar ne sıklıkla güncelleniyor?",
-      a: "Tüm fiyatlar 3 günde bir operatörlerin resmi sayfalarından yeniden kontrol edilir; Superonline, Türk Telekom ve TurkNet sayfaları ayrıca 12 saatte bir otomatik taranır. Her paketin yanında son kontrol tarihi yazar. Fiyatı değişen paketlerde 'fiyat arttı' veya 'fiyat düştü' rozeti gösterilir. Kesin fiyat için başvuru öncesi operatörün resmi sayfasını kontrol etmeniz önerilir.",
+      // Sıklık cümlesi TEK kaynaktan: shared/freshness.ts CHECK_FREQUENCY_TEXT
+      a: `${CHECK_FREQUENCY_TEXT} Fiyatı değişen paketlerde 'fiyat arttı' veya 'fiyat düştü' rozeti gösterilir. Kesin fiyat için başvuru öncesi operatörün resmi sayfasını kontrol etmeniz önerilir.`,
     },
     {
       q: "Hangi operatörlerle çalışıyorsunuz?",
-      a: "Paketler yalnızca fiyat ve teknik özelliklerine göre listelenir; sıralama ücret karşılığı değiştirilmez. Bazı başvuru bağlantıları iş ortaklığı (bayi) bağlantısıdır; bu bağlantılar fiyatı ve sıralamayı etkilemez.",
+      // Bağlantı cümlesi TEK kaynaktan: shared/copy.ts LINKS_NOTE
+      a: `Paketler yalnızca fiyat ve teknik özelliklerine göre listelenir; sıralama ücret karşılığı değiştirilmez. ${LINKS_NOTE}`,
     },
   ],
 
@@ -58,10 +63,6 @@ export const FAQ: Record<string, Faq[]> = {
   ],
 
   "/mobil-tarifeler": [
-    {
-      q: "Faturalı mı faturasız hat mı daha avantajlı?",
-      a: "Faturalı hatlarda GB başına maliyet daha düşüktür ve kampanyalar daha geniştir; ancak taahhüt ve kredi kontrolü gerekir. Faturasız (ön ödemeli) hatlarda taahhüt yoktur, harcama kontrolü kolaydır, fakat aynı GB için genellikle daha fazla ödersiniz.",
-    },
     {
       q: "Numara taşıma ne kadar sürer?",
       a: "Numara taşıma birkaç iş günü içinde tamamlanır; uygulamada çoğunlukla 1 iş günü yeterlidir. İşlem sırasında hattınız kısa süreli kapanabilir. Taşıma için kimlik ve mevcut hattınızın borcunun bulunmaması gerekir.",

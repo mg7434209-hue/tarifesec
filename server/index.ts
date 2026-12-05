@@ -14,10 +14,17 @@ import visitorsRouter from "./routes/visitors";
 import speedTestRouter from "./routes/speedtest";
 import seoRouter from "./routes/seo";
 import setupRouter from "./routes/setup";
+import adsRouter from "./routes/ads";
+import historyRouter from "./routes/history";
+// Veriden üretilen sayfa tipleri (paket/tarife detay, fiyat özeti, fiyat geçmişi,
+// karşılaştırma) — içe aktarım rotaları ve sitemap kaynağını kaydeder.
+import "./seo/pages";
+// Hesaplama araçları (yalnız yayın bayrağı açık olanlar rota + sitemap kaydı alır)
+import "./seo/tools";
 import { renderRoute } from "./seo/render";
 import { config } from "./config";
 import { startScheduler } from "./scheduler";
-import { bootstrap } from "./bootstrap";
+import { bootstrap, bootstrapSchema } from "./bootstrap";
 
 dotenv.config();
 
@@ -117,8 +124,32 @@ if (isDev) {
   });
 }
 
+// ─── Bozuk %-kodlu adres (ör. /blog/%E0%A4%A, /%ff) ──────────────────────────
+// Express parametre çözerken URIError fırlatır ve istek son çare yakalayıcıda
+// 500'e düşerdi. Böyle bir adres hiçbir sayfaya karşılık gelmez: 400 + noindex.
+app.use((req, res, next) => {
+  try {
+    decodeURIComponent(req.path);
+    return next();
+  } catch {
+    res.status(400);
+    res.setHeader("X-Robots-Tag", "noindex");
+    res.setHeader("Cache-Control", "no-store");
+    if (req.path.startsWith("/api/")) return res.json({ error: "Geçersiz adres" });
+    return res.type("html").send(
+      "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\">" +
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
+        "<meta name=\"robots\" content=\"noindex, follow\">" +
+        "<title>Geçersiz adres | tarifesec.net.tr</title></head><body>" +
+        "<h1>Geçersiz adres</h1><p>Bu adres çözümlenemedi.</p>" +
+        "<p><a href=\"/\">Ana sayfa</a></p></body></html>"
+    );
+  }
+});
+
 // ─── SEO / AEO uçları (statikten ÖNCE: canlı veriden üretilir) ───────────────
 app.use(seoRouter);
+app.use(adsRouter); // /ads.txt (ADS_TXT env)
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 // Sayfaların çektiği JSON uçları robots.txt'te taranabilir (render için),
@@ -135,6 +166,7 @@ app.use("/api/setup", setupRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/visitors", visitorsRouter);
 app.use("/api/speedtest", speedTestRouter);
+app.use("/api/history", historyRouter);
 
 /**
  * Sunucu ve bağlantı durumu — tarayıcıdan açılıp okunabilecek teşhis.
@@ -180,6 +212,12 @@ app.get("/api/health", async (_req, res) => {
       out.ziyaretciSayaci = { kalici: false, sorun: (e as Error).message };
     }
     out.kurulum = bootstrapStatus;
+    try {
+      const { dataSummary } = await import("./health");
+      out.veri = await dataSummary();
+    } catch {
+      /* özet teşhisi bozmasın */
+    }
     const { speedTestUsage } = await import("./routes/speedtest");
     out.hizTesti = speedTestUsage();
     try {
@@ -224,6 +262,9 @@ if (serveSite) {
   // Şablon bir kez okunur
   const template = fs.readFileSync(indexFile, "utf8");
 
+  // /index.html doğrudan istenirse ham (boş) SPA kabuğu 200 ile dönmesin: tek adres "/"
+  app.get("/index.html", (req, res) => res.redirect(301, "/" + req.originalUrl.slice(req.path.length)));
+
   // Hash'li varlıklar (dist/client/assets) bir yıl; adı sabit dosyalar
   // (og görseli, logo, favicon) bir gün — değişince eski kopya takılı kalmasın.
   app.use(
@@ -248,15 +289,33 @@ if (serveSite) {
    */
   app.get("*", async (req, res) => {
     try {
-      const { html, status } = await renderRoute(req.path, template);
+      const { html, status, redirect, retryAfter } = await renderRoute(req.path, template);
+      if (redirect) return res.redirect(status, redirect);
       res.status(status);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, must-revalidate");
+      if (status === 503) {
+        // Veritabanı geçici olarak okunamıyor: önbelleğe alınmaz, sonra yeniden denenir
+        if (retryAfter) res.setHeader("Retry-After", String(retryAfter));
+        res.setHeader("Cache-Control", "no-store");
+      } else {
+        res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, must-revalidate");
+      }
       res.send(html);
     } catch (err) {
+      // Beklenmeyen render hatası: ham (gövdesiz) SPA kabuğu 200 ile DÖNMEZ —
+      // arama motoru boş sayfayı geçerli içerik sanmasın. 500 + kısa hata sayfası
+      // (önbelleğe alınmaz; noindex yok: geçici hata, sayfa dizinden düşmesin).
       console.error("[seo] render hatası:", (err as Error).message);
+      res.status(500);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.send(template); // en kötü ihtimalle ham SPA kabuğu
+      res.setHeader("Cache-Control", "no-store");
+      res.send(
+        "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\">" +
+          "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
+          "<title>Sunucu hatası | tarifesec.net.tr</title></head><body>" +
+          "<h1>Sunucu hatası</h1><p>Beklenmeyen bir hata oluştu. Lütfen birazdan tekrar deneyin.</p>" +
+          "<p><a href=\"/\">Ana sayfa</a></p></body></html>"
+      );
     }
   });
 } else if (!isDev) {
@@ -277,6 +336,18 @@ app.use((err: Error, req: express.Request, res: express.Response, _next: express
   console.error(`[hata] ${req.method} ${req.path}:`, err.message);
   if (res.headersSent) return;
 
+  // İstemci kaynaklı hata (bozuk URI, bozuk JSON gövdesi…) 500 DEĞİLDİR
+  const status = Number((err as any).status ?? (err as any).statusCode);
+  if (err instanceof URIError || (status >= 400 && status < 500)) {
+    const code = err instanceof URIError ? 400 : status;
+    res.status(code).setHeader("X-Robots-Tag", "noindex");
+    if (req.path.startsWith("/api/")) return void res.json({ error: "Geçersiz istek" });
+    return void res.type("html").send(
+      "<!doctype html><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Geçersiz istek</title>" +
+        "<p>İstek işlenemedi.</p><p><a href=\"/\">Ana sayfa</a></p>"
+    );
+  }
+
   if (req.path.startsWith("/api/")) {
     res.status(500).json({ error: "Sunucu hatası" });
   } else {
@@ -288,6 +359,24 @@ app.use((err: Error, req: express.Request, res: express.Response, _next: express
   }
 });
 
+/**
+ * Şema adımı dinlemeden ÖNCE beklenir: yeni sütunlar eklenmeden gelen ilk
+ * istekler (ör. /api/packages) 500 vermesin. Yalnız hızlı şema adımı öne
+ * alındı; veri yükleme/güncelleme adımları eskisi gibi dinleme SONRASI çalışır.
+ * Süre sınırı: veritabanı yanıt vermezse Railway sağlık denetimi zaman aşımına
+ * düşmesin diye en çok SCHEMA_WAIT_MS beklenir, sonra yine dinlenir (şema adımı
+ * arka planda sürer; step() hatayı yutar, süreç çökmez).
+ */
+const SCHEMA_WAIT_MS = 20_000;
+{
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([
+    bootstrapSchema().catch(() => {}),
+    new Promise<void>((resolve) => (timer = setTimeout(resolve, SCHEMA_WAIT_MS))),
+  ]);
+  clearTimeout(timer);
+}
+
 app.listen(PORT, async () => {
   console.log(`🚀 ${config.site.name} ${PORT} portunda çalışıyor`);
 
@@ -297,6 +386,13 @@ app.listen(PORT, async () => {
 
   // Şema güncellemesi + ilk veri yüklemesi (elle komut gerektirmez)
   await bootstrap();
+  // Açılış sırasında gelen istekler veri yükleme/güncelleme adımlarından ÖNCEKİ
+  // hâli önbelleğe almış olabilir (SSR ve /api/packages aynı önbelleği okur).
+  try {
+    (await import("./seo/data")).invalidateData();
+  } catch {
+    /* önbellek temizliği açılışı bozmasın */
+  }
 
   if (!process.env.ADMIN_SECRET) {
     const { needsSetup } = await import("./adminAuth");

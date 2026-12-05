@@ -39,7 +39,12 @@ export function useCountUp(target: number, durationMs = 1600, from = 0) {
 }
 
 type SeoOptions = {
-  title: string;
+  /**
+   * null/undefined → kanca HİÇBİR ŞEY yazmaz. Verisi olmayan sayfa <NotFound>
+   * çizerken kullanılır: NotFound'un başlığını (alt bileşen etkisi önce çalışır)
+   * sayfanın kendi başlığı EZMESİN; yüklenirken de sunucunun bastığı başlık kalır.
+   */
+  title: string | null | undefined;
   description?: string;
   canonicalPath?: string;
 };
@@ -84,6 +89,7 @@ function canonicalBase(): string {
  */
 export function useSeo({ title, description, canonicalPath }: SeoOptions) {
   useEffect(() => {
+    if (!title) return;
     document.title = title;
 
     if (description) {

@@ -58,7 +58,7 @@ export const LANDINGS: Landing[] = [
     label: "Superonline İnternet Paketleri",
     title: `Superonline İnternet Paketleri ${YIL} — Fiber ve Superbox Fiyatları`,
     description:
-      "Superonline fiber ve Superbox kablosuz ev interneti paketlerinin güncel aylık fiyatları, hızları ve taahhüt koşulları. Diğer operatörlerle tarafsız karşılaştırın.",
+      "Superonline fiber ve Superbox kablosuz ev interneti paketlerinin aylık fiyatları, hızları ve taahhüt koşulları. Diğer operatörlerle tarafsız karşılaştırın.",
     h1: `Superonline İnternet Paketleri ve Fiyatları (${YIL})`,
     intro: [
       "Superonline, Turkcell grubunun ev interneti markasıdır. Fiber altyapısı olan adreslerde fiber paketler, fiber olmayan adreslerde ise mobil şebeke üzerinden çalışan Superbox kablosuz paketler sunar.",
@@ -82,7 +82,7 @@ export const LANDINGS: Landing[] = [
     label: "Türk Telekom İnternet Paketleri",
     title: `Türk Telekom İnternet Paketleri ${YIL} — Fiber Fiyatları`,
     description:
-      "Türk Telekom ev interneti paketlerinin güncel aylık fiyatları, indirme/yükleme hızları ve taahhüt koşulları. Diğer operatörlerle yan yana karşılaştırın.",
+      "Türk Telekom ev interneti paketlerinin aylık fiyatları, indirme/yükleme hızları ve taahhüt koşulları. Diğer operatörlerle yan yana karşılaştırın.",
     h1: `Türk Telekom İnternet Paketleri ve Fiyatları (${YIL})`,
     intro: [
       "Türk Telekom, Türkiye'nin en geniş sabit internet altyapısına sahip operatörüdür; fiber ve VDSL hizmetini doğrudan kendi altyapısı üzerinden verir.",
@@ -102,7 +102,7 @@ export const LANDINGS: Landing[] = [
     label: "Vodafone Ev İnterneti Paketleri",
     title: `Vodafone Ev İnterneti Paketleri ${YIL} — Güncel Fiyatlar`,
     description:
-      "Vodafone ev interneti (Vodafone Net) paketlerinin güncel aylık fiyatları, hızları ve taahhüt süreleri. Diğer operatörlerin paketleriyle karşılaştırın.",
+      "Vodafone ev interneti (Vodafone Net) paketlerinin aylık fiyatları, hızları ve taahhüt süreleri. Diğer operatörlerin paketleriyle karşılaştırın.",
     h1: `Vodafone Ev İnterneti Paketleri ve Fiyatları (${YIL})`,
     intro: [
       "Vodafone, mobil hatlarının yanında ev interneti paketleri de sunar. Hizmet, adresinizdeki altyapıya göre fiber veya VDSL olarak verilir.",
@@ -122,7 +122,7 @@ export const LANDINGS: Landing[] = [
     label: "TurkNet İnternet Paketleri",
     title: `TurkNet İnternet Paketleri ${YIL} — Fiber Fiyatları`,
     description:
-      "TurkNet ev interneti paketlerinin güncel aylık fiyatları, hızları ve taahhütlü/taahhütsüz seçenekleri. Diğer operatörlerle tarafsız karşılaştırın.",
+      "TurkNet ev interneti paketlerinin aylık fiyatları, hızları ve taahhütlü/taahhütsüz seçenekleri. Diğer operatörlerle tarafsız karşılaştırın.",
     h1: `TurkNet İnternet Paketleri ve Fiyatları (${YIL})`,
     intro: [
       "TurkNet, ev interneti odaklı bir servis sağlayıcıdır; mobil hat hizmeti vermez. Paketleri fiber ve VDSL altyapısı üzerinden sunulur.",
@@ -142,13 +142,13 @@ export const LANDINGS: Landing[] = [
     path: "/internet/fiber",
     kind: "internet",
     label: "Fiber İnternet Paketleri",
-    title: `Fiber İnternet Paketleri ${YIL} — Tüm Operatörlerin Fiyatları`,
+    title: `Fiber İnternet Paketleri ${YIL} — Operatörlere Göre Fiyatlar`,
     description:
-      "Superonline, Türk Telekom, Vodafone ve TurkNet fiber internet paketleri tek listede: aylık ücret, indirme ve yükleme hızı, taahhüt süresi.",
+      "Operatörlerin fiber internet paketleri tek listede, fiyata göre sıralı: aylık ücret, indirme ve yükleme hızı, taahhüt süresi.",
     h1: `Fiber İnternet Paketleri (${YIL})`,
     intro: [
       "Fiber internet, veriyi eve kadar optik kablo ile taşır. Bakır hatlara göre mesafeye bağlı hız kaybı çok düşüktür, gecikme (ping) genellikle 20 ms'in altında kalır ve yüksek hızlarda kararlı çalışır.",
-      "Fiber paket alabilmek için adresinize fiber çekilmiş olması gerekir. Aşağıdaki liste tüm operatörlerin fiber paketlerini aylık ücrete göre sıralar.",
+      "Fiber paket alabilmek için adresinize fiber çekilmiş olması gerekir. Aşağıdaki liste, sitede listelenen operatörlerin fiber paketlerini aylık ücrete göre sıralar.",
     ],
     filter: { type: "fiber" },
     faq: [
@@ -226,12 +226,12 @@ export const LANDINGS: Landing[] = [
     path: "/internet/en-ucuz",
     kind: "internet",
     label: "En Ucuz Ev İnterneti",
-    title: `En Ucuz Ev İnterneti ${YIL} — Aylık Fiyata Göre İlk 10`,
+    title: `En Ucuz Ev İnterneti ${YIL} — Aylık Fiyata Göre Sıralı Liste`,
     description:
-      "Aylık ücrete göre sıralanmış en ucuz ev interneti paketleri: hız, taahhüt ve modem koşullarıyla birlikte. Fiyatlar düzenli olarak güncellenir.",
+      "Aylık ücrete göre sıralanmış en ucuz ev interneti paketleri: hız, taahhüt ve modem koşullarıyla birlikte. Her pakette son kontrol tarihi ya da doğrulanmadı notu yazar.",
     h1: `En Ucuz Ev İnterneti Paketleri (${YIL})`,
     intro: [
-      "Bu liste tüm operatörlerin ev interneti paketlerini aylık ücrete göre sıralar ve en uygun 10 paketi gösterir. Sıralama ücret karşılığı değiştirilmez.",
+      "Bu liste, sitede listelenen operatörlerin ev interneti paketlerini aylık ücrete göre sıralar ve en uygun fiyatlı paketleri gösterir. Sıralama ücret karşılığı değiştirilmez.",
       "En düşük aylık ücret her zaman en düşük toplam maliyet anlamına gelmez: taahhüt süresi, kurulum bedeli ve modem koşullarını da hesaba katın. Adresinizde fiber yoksa listedeki fiber paketler kurulamaz.",
     ],
     filter: { limit: 10 },
@@ -248,13 +248,13 @@ export const LANDINGS: Landing[] = [
     path: "/mobil-tarifeler/faturali",
     kind: "mobil",
     label: "Faturalı Hat Tarifeleri",
-    title: `Faturalı Hat Tarifeleri ${YIL} — Turkcell, Vodafone, Türk Telekom`,
+    title: `Faturalı Hat Tarifeleri ${YIL} — Operatörlerin Güncel Fiyatları`,
     description:
-      "Turkcell, Vodafone ve Türk Telekom faturalı hat tarifeleri: aylık ücret, GB ve dakika bilgisi tek listede, fiyata göre sıralı.",
+      "Operatörlerin faturalı hat tarifeleri: aylık ücret, GB ve dakika bilgisi tek listede, fiyata göre sıralı.",
     h1: `Faturalı Hat Tarifeleri (${YIL})`,
     intro: [
       "Faturalı hatta kullanım bedeli ay sonunda faturalanır. Aynı internet miktarı için GB başına maliyet genellikle faturasız hatlardan düşüktür; buna karşılık tarifeler çoğunlukla taahhütle sunulur.",
-      "Aşağıdaki liste tüm operatörlerin faturalı tarifelerini aylık ücrete göre sıralar.",
+      "Aşağıdaki liste, sitede listelenen operatörlerin faturalı tarifelerini aylık ücrete göre sıralar.",
     ],
     filter: { isContract: true },
     faq: [
@@ -290,7 +290,7 @@ export const LANDINGS: Landing[] = [
     label: "Turkcell Tarifeleri",
     title: `Turkcell Tarifeleri ${YIL} — Faturalı Paket Fiyatları`,
     description:
-      "Turkcell mobil hat tarifelerinin güncel aylık fiyatları, GB ve dakika bilgisi. diğer operatörlerin tarifeleriyle karşılaştırın.",
+      "Turkcell mobil hat tarifelerinin aylık fiyatları, GB ve dakika bilgisi. Diğer operatörlerin tarifeleriyle karşılaştırın.",
     h1: `Turkcell Tarifeleri ve Fiyatları (${YIL})`,
     intro: [
       "Turkcell, abone sayısı bakımından Türkiye'nin en büyük mobil operatörüdür. Aşağıda Turkcell tarifeleri aylık ücrete göre sıralanmıştır.",
@@ -310,7 +310,7 @@ export const LANDINGS: Landing[] = [
     label: "Vodafone Tarifeleri",
     title: `Vodafone Tarifeleri ${YIL} — Faturalı Paket Fiyatları`,
     description:
-      "Vodafone mobil hat tarifelerinin güncel aylık fiyatları, GB ve dakika bilgisi. diğer operatörlerin tarifeleriyle karşılaştırın.",
+      "Vodafone mobil hat tarifelerinin aylık fiyatları, GB ve dakika bilgisi. Diğer operatörlerin tarifeleriyle karşılaştırın.",
     h1: `Vodafone Tarifeleri ve Fiyatları (${YIL})`,
     intro: [
       "Vodafone Türkiye'deki üç mobil operatörden biridir. Aşağıda Vodafone tarifeleri aylık ücrete göre sıralanmıştır.",
@@ -330,7 +330,7 @@ export const LANDINGS: Landing[] = [
     label: "Türk Telekom Mobil Tarifeleri",
     title: `Türk Telekom Mobil Tarifeleri ${YIL} — Faturalı Paket Fiyatları`,
     description:
-      "Türk Telekom mobil hat tarifelerinin güncel aylık fiyatları, GB ve dakika bilgisi. Turkcell ve Vodafone tarifeleriyle karşılaştırın.",
+      "Türk Telekom mobil hat tarifelerinin aylık fiyatları, GB ve dakika bilgisi. Turkcell ve Vodafone tarifeleriyle karşılaştırın.",
     h1: `Türk Telekom Mobil Tarifeleri ve Fiyatları (${YIL})`,
     intro: [
       "Türk Telekom, mobil hatlarını ev interneti hizmetiyle aynı çatı altında sunar. Aşağıda Türk Telekom mobil tarifeleri aylık ücrete göre sıralanmıştır.",

@@ -24,6 +24,37 @@ const MAX_SPEED = 10_000;
 
 const toInt = (s: string) => parseInt(s.replace(/[^\d]/g, ""), 10);
 
+/**
+ * Türkçe yazılmış fiyat: "949,90 TL" · "1.145,00 ₺" · "950 TL" · "1.350TL".
+ * Binlik ayırıcı nokta, kuruş ayırıcı virgül ("949.90" yazımı da tanınır).
+ * Baştaki (?<![\d.,]) koruması sayının ORTASINDAN eşleşmeyi engeller: eski
+ * ifade "949,90 TL"de yalnız "90 TL"yi görüyor, 100'ün altında diye eliyordu.
+ */
+const PRICE_RE = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d{2,5})(?:[.,](\d{1,2}))?(?!\d)\s*(?:TL|₺)/gi;
+
+/** Tam lira + kuruş → en yakın tam lira (949,90 → 950; seed verisiyle aynı kural). */
+const toLira = (whole: string, kurus?: string) => {
+  const lira = parseInt(whole.replace(/\./g, ""), 10);
+  const k = kurus ? parseInt(kurus.padEnd(2, "0"), 10) : 0;
+  return Math.round(lira + k / 100);
+};
+
+/** Metindeki fiyatları sırasıyla döndürür (aralık süzgeci uygulanmaz). */
+export function parsePrices(text: string): number[] {
+  return [...text.matchAll(PRICE_RE)].map((m) => toLira(m[1], m[2])).filter(Number.isFinite);
+}
+
+/** JSON-LD fiyat alanı: sayı, "949.90" ya da "949,90" / "1.145,00" olabilir. */
+function ldPrice(v: unknown): number {
+  if (typeof v === "number") return v;
+  if (typeof v !== "string") return NaN;
+  const t = v.trim();
+  if (/^\d+(\.\d+)?$/.test(t)) return Number(t);
+  // Türkçe yazım: binlik nokta, kuruş virgül
+  if (/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+,\d{1,2}$/.test(t)) return Number(t.replace(/\./g, "").replace(",", "."));
+  return NaN;
+}
+
 const plausible = (r: ScrapedPackage) =>
   Number.isFinite(r.speed) && Number.isFinite(r.price) &&
   r.speed >= MIN_SPEED && r.speed <= MAX_SPEED &&
@@ -71,9 +102,7 @@ export function extractByProximity(html: string, windowChars = 400): ScrapedPack
     const slice = text.slice(start, start + windowChars);
 
     // Penceredeki ilk makul fiyat
-    const priceMatch = [...slice.matchAll(/(\d{2,3}(?:[.,]\d{3})*|\d{3,5})\s*(?:TL|₺)/gi)]
-      .map((p) => toInt(p[1]))
-      .find((p) => p >= MIN_PRICE && p <= MAX_PRICE);
+    const priceMatch = parsePrices(slice).find((p) => p >= MIN_PRICE && p <= MAX_PRICE);
 
     if (priceMatch !== undefined) {
       records.push({ speed, price: priceMatch, raw: slice.slice(0, 120).trim() });
@@ -103,9 +132,7 @@ export function extractFromJsonLd(html: string): ScrapedPackage[] {
       if (!node || typeof node !== "object") return;
       if (Array.isArray(node)) return node.forEach(walk);
 
-      const price = Number(
-        node?.offers?.price ?? node?.offers?.lowPrice ?? node?.price
-      );
+      const price = ldPrice(node?.offers?.price ?? node?.offers?.lowPrice ?? node?.price);
       const nameish = `${node?.name ?? ""} ${node?.description ?? ""}`;
       const speedMatch = nameish.match(/(\d{1,4})\s*(?:mbps|mbit)/i);
 
@@ -127,4 +154,13 @@ export function extractPackages(html: string): ScrapedPackage[] {
   const structured = extractFromJsonLd(html);
   if (structured.length) return structured;
   return extractByProximity(html);
+}
+
+/**
+ * Birden çok sayfadan çıkan kayıtları birleştirir. Aynı hız farklı sayfalarda
+ * FARKLI fiyatla geçiyorsa (ör. taahhütlü ve taahhütsüz sayfa) hangisinin
+ * veritabanındaki satıra ait olduğu bilinemez → o hız tümden atlanır.
+ */
+export function mergeScraped(lists: ScrapedPackage[][]): ScrapedPackage[] {
+  return dedupe(lists.flat().filter(plausible));
 }

@@ -34,6 +34,16 @@ const BY_SLUG: Record<string, RelatedLink[]> = {
   "ping-nasil-dusurulur": [L.hiz, L.fiber, L.paket],
   "tasinirken-internet-nakil-mi-yeni-abonelik-mi": [L.kablosuz, L.taahhutsuz, L.paket],
   "modem-arayuzu-wifi-sifresi-degistirme": [L.hiz, L.paket],
+  "superbox-5g-kapsama-ve-adres-sorgulama": [L.kablosuz, L.hiz, L.fiber],
+  "superbox-kotasi-bitince-ne-olur": [L.kablosuz, L.fiber, L.paket],
+  "yazlik-ve-kisa-sureli-internet-secenekleri": [L.taahhutsuz, L.kablosuz, L.mobil],
+  "taahhudu-biten-abone-ne-yapmali": [L.paket, L.taahhutsuz, L.ucuz],
+  "internet-nakil-ucret-sure-altyapi-yoksa": [L.paket, L.kablosuz, L.taahhutsuz],
+  "internet-iptali-adimlar-ve-e-devlet": [L.paket, L.taahhutsuz, L.ucuz],
+  "superbox-mi-fiber-mi": [L.fiber, L.kablosuz, L.hiz],
+  "superonline-mi-turk-telekom-mu": [L.paket, L.fiber, L.mbps100],
+  "altyapisiz-ev-koy-santiye-interneti": [L.kablosuz, L.mobil, L.hiz],
+  "ogrenci-evi-interneti-9-aylik-maliyet": [L.taahhutsuz, L.ucuz, L.paket],
 };
 
 const KEYWORDS: [RegExp, RelatedLink][] = [

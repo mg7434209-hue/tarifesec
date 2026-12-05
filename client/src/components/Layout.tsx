@@ -1,26 +1,28 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, Wifi, Sun } from "lucide-react";
+import { Menu, X, Wifi } from "lucide-react";
 import { useEffect, useState } from "react";
 import VisitCounter from "./VisitCounter";
-import { PARTNERS, PARTNER_REL } from "@shared/partners";
+import { withUtm } from "@shared/partners";
 import { LEGAL_DOCS } from "@shared/legal";
 import { LANDINGS } from "@shared/landings";
-import { useLiveLandings } from "@/lib/landing";
-import { SISTER_SITES } from "@shared/site";
+import { useLiveLandings, useAllPackages } from "@/lib/landing";
+import { PRICES_PATH } from "@shared/pages";
+import { HOME, SITE_NAV } from "@shared/copy";
+import { TAAHHUT_SAYFA, TAAHHUT_YAYINDA } from "@shared/tools/taahhut";
+import { SISTER_SITES, SISTER_REL } from "@shared/site";
+import { CerezTercihleriButonu } from "@/components/CerezBilgisi";
 
-const NAV = [
-  { label: "Ana Sayfa", href: "/" },
-  { label: "Ev İnterneti", href: "/paket-karsilastir" },
-  { label: "Mobil Tarifeler", href: "/mobil-tarifeler" },
-  { label: "Hız Testi", href: "/hiz-testi" },
-  { label: "Rehber", href: "/blog" },
-];
+// Footer'daki site içi bağlantılar SSR gövdesinin sonundaki <nav aria-label="Site">
+// ile AYNI listedir (shared/copy.ts SITE_NAV / siteLinks) — bağlantı eklerken orayı da güncelleyin.
+const NAV = SITE_NAV;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [location] = useLocation();
   const live = useLiveLandings();
   const popular = LANDINGS.filter((l) => live.has(l.path));
+  // Fiyat özeti sayfası yalnız paket verisi varken yayındadır (aksi 404) — bağlantı da öyle
+  const hasPackages = (useAllPackages().data?.data ?? []).length > 0;
 
   // Rota değişince mobil menüyü kapat ve sayfanın başına dön
   useEffect(() => {
@@ -30,30 +32,34 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Grup siteleri şeridi — sayfanın en üstünde, her sayfada görünür */}
-      <div className="bg-gradient-to-r from-[#1a237e] to-[#0097a7] text-white text-xs">
-        <div className="max-w-6xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-          <span className="inline-flex items-center gap-1 text-blue-100">
-            <Sun className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-            Grup sitelerimiz:
+      {/*
+        Reklam şeridi — her sayfanın en üstünde. Bağlantılar "Reklam" etiketli,
+        rel="sponsored" ve UTM'lidir (SSR karşılığı: server/seo/render.ts).
+        Yükseklik SABİT (h-8) ve tek satır: şerit sayfayı kaydırmaz (CLS = 0),
+        dar ekranda açıklamalar gizlenir, taşan kısım kesilir.
+      */}
+      <aside aria-label="Reklam" className="bg-gradient-to-r from-[#1a237e] to-[#0097a7] text-white text-xs">
+        <div className="max-w-6xl mx-auto px-4 h-8 flex flex-nowrap items-center justify-center gap-x-3 sm:gap-x-4 overflow-hidden whitespace-nowrap">
+          <span className="flex-shrink-0 text-[10px] uppercase tracking-wide border border-white/50 rounded px-1 py-px text-blue-100">
+            Reklam
           </span>
           {SISTER_SITES.map((site) => (
             <a
               key={site.id}
-              href={site.url}
+              href={withUtm(site.url, "site-geneli", "ust-serit")}
               target="_blank"
-              rel="noopener"
+              rel={SISTER_REL}
               data-sister={site.id}
-              className="inline-flex items-center gap-1 font-semibold hover:underline underline-offset-2"
+              className="inline-flex items-center gap-1 min-w-0 font-semibold hover:underline underline-offset-2"
               title={site.tagline}
             >
-              {site.name}
-              <span className="hidden sm:inline font-normal text-blue-100">— {site.tagline}</span>
+              <span className="truncate">{site.name}</span>
+              <span className="hidden lg:inline font-normal text-blue-100 truncate">— {site.tagline}</span>
               <span aria-hidden="true">↗</span>
             </a>
           ))}
         </div>
-      </div>
+      </aside>
 
       {/* Navbar */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
@@ -127,11 +133,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               tarifesec.net.tr
             </div>
             <p className="text-sm text-blue-200">
-              Türkiye'nin tüm internet ve mobil tarifelerini bağımsız olarak karşılaştırın.
+              {HOME.footerTagline}
             </p>
           </div>
           <div>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Sayfalar</h3>
+            {/* Sütun adları başlık DEĞİLDİR (<p>): içerik H1'den sonra H3'e atlamasın */}
+            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Sayfalar</p>
             <ul className="space-y-2 text-sm text-blue-100">
               {NAV.map((item) => (
                 <li key={item.href}>
@@ -141,8 +148,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </ul>
             {popular.length > 0 && (
               <>
-                <h3 className="font-semibold mt-6 mb-3 text-sm uppercase tracking-wide text-blue-300">Popüler listeler</h3>
+                <p className="font-semibold mt-6 mb-3 text-sm uppercase tracking-wide text-blue-300">Popüler listeler</p>
                 <ul className="space-y-2 text-sm text-blue-100">
+                  {hasPackages && (
+                    <li>
+                      <Link href={PRICES_PATH} className="hover:text-white transition-colors">Ev İnterneti Fiyatları</Link>
+                    </li>
+                  )}
+                  {TAAHHUT_YAYINDA && (
+                    <li>
+                      <Link href={TAAHHUT_SAYFA.path} className="hover:text-white transition-colors">Taahhüt Bitince Ne Öderim?</Link>
+                    </li>
+                  )}
                   {popular.map((l) => (
                     <li key={l.path}>
                       <Link href={l.path} className="hover:text-white transition-colors">{l.label}</Link>
@@ -153,33 +170,24 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             )}
           </div>
           <div>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">İş Ortakları</h3>
-            <ul className="space-y-2 text-sm text-blue-100 mb-5">
-              {/* Grup sitesi olan ortak aşağıda "Grup Sitelerimiz"de zaten var */}
-              {PARTNERS.filter((p) => !SISTER_SITES.some((x) => p.url.includes(x.host.replace(/^www\./, "")))).map((p) => (
-                <li key={p.id}>
-                  <a
-                    href={p.url}
-                    target="_blank"
-                    rel={PARTNER_REL}
-                    className="hover:text-white transition-colors inline-flex items-center gap-1.5"
-                  >
-                    {p.name} <span className="text-[10px] text-blue-400">↗</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Grup Sitelerimiz</h3>
+            {/* Kendi yönlendirmelerimiz: görünür "Reklam" etiketi + sponsored + UTM */}
+            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Reklam</p>
             <ul className="space-y-2 text-sm text-blue-100 mb-5">
               {SISTER_SITES.map((site) => (
                 <li key={site.id}>
-                  <a href={site.url} target="_blank" rel="noopener" className="hover:text-white transition-colors">
+                  <a
+                    href={withUtm(site.url, "site-geneli", "footer")}
+                    target="_blank"
+                    rel={SISTER_REL}
+                    data-sister={site.id}
+                    className="hover:text-white transition-colors"
+                  >
                     {site.name} <span className="text-blue-300">— {site.host}</span> ↗
                   </a>
                 </li>
               ))}
             </ul>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Kurumsal</h3>
+            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Kurumsal</p>
             <ul className="space-y-2 text-sm text-blue-100 mb-5">
               <li><Link href="/hakkimizda" className="hover:text-white transition-colors">Hakkımızda</Link></li>
               <li><Link href="/iletisim" className="hover:text-white transition-colors">İletişim</Link></li>
@@ -189,15 +197,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </li>
               ))}
             </ul>
-            <h3 className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Hakkımızda</h3>
+            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-blue-300">Hakkımızda</p>
             <p className="text-sm text-blue-100 mb-2">
-              tarifesec.net.tr, Türkiye'deki tüm internet ve mobil operatörlerin paketlerini
-              tarafsız biçimde karşılaştıran bağımsız bir platformdur.
+              {HOME.footerAbout}
             </p>
             <p className="text-sm text-blue-100">
-              Sıralamalar ücret karşılığı değiştirilmez. Sitede iş ortaklarımıza
-              ait sponsorlu bağlantılar bulunur; bunlar "reklam" olarak işaretlenir
-              ve karşılaştırma sonuçlarını etkilemez.
+              Sıralamalar ücret karşılığı değiştirilmez. Sitedeki yönlendirme
+              bağlantıları "Reklam" olarak işaretlenir ve karşılaştırma
+              sonuçlarını etkilemez.
             </p>
           </div>
         </div>
@@ -207,6 +214,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             © {new Date().getFullYear()} tarifesec.net.tr — Fiyatlar bilgi amaçlıdır, güncel
             fiyatlar için operatör sitesini ziyaret edin.
           </p>
+          {/* Yalnız ölçüm/reklam env'i tanımlıyken görünür */}
+          <CerezTercihleriButonu className="text-xs text-blue-300 hover:underline" />
         </div>
       </footer>
     </div>

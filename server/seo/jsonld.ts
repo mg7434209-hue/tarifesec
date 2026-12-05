@@ -10,6 +10,10 @@ import { SITE_INFO } from "../../shared/site";
 import { speedTextLong } from "../../shared/format";
 import { plainText, readingMinutes } from "../../shared/blog-format";
 
+/**
+ * Site anonim yayınlanır: Organization'a legalName, address, telephone,
+ * founder vb. EKLENMEZ. Tek iletişim alanı e-postadır.
+ */
 export function organization() {
   return {
     "@context": "https://schema.org",
@@ -19,7 +23,7 @@ export function organization() {
     url: `${SITE}/`,
     logo: { "@type": "ImageObject", url: LOGO.url, width: LOGO.width, height: LOGO.height },
     image: OG_IMAGE.url,
-    email: SITE_INFO.company.email,
+    email: SITE_INFO.email,
     description:
       "Türkiye'deki internet ve mobil tarifeleri bağımsız olarak karşılaştıran ücretsiz platform.",
     areaServed: { "@type": "Country", name: "Türkiye" },
@@ -201,5 +205,80 @@ export function article(post: { title: string; excerpt: string | null; slug: str
     // Yazar kişi değil yayın ekibidir; sahte kişi profili üretilmez.
     author: { "@type": "Organization", name: SITE_NAME, url: `${SITE}/hakkimizda` },
     publisher: { "@id": `${SITE}/#organization` },
+  };
+}
+
+/** Rehber dizini — yayınlanmış yazıların sıralı listesi (/blog) */
+export function blogList(posts: { title: string; slug: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "@id": `${SITE}/blog#list`,
+    name: "Rehber yazıları",
+    numberOfItems: posts.length,
+    itemListElement: posts.map((p, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: p.title,
+      url: `${SITE}/blog/${p.slug}`,
+    })),
+  };
+}
+
+/**
+ * Tek ürün (paket / tarife detay sayfası) — Product + Offer.
+ * aggregateRating / review YOKTUR (doğrulanmış yorum yok). priceValidUntil
+ * yalnız kampanya bitişi BİLİNİYORSA yazılır.
+ */
+export function product(opts: {
+  url: string;
+  name: string;
+  brand: string;
+  category: string;
+  description: string;
+  price: number;
+  validUntil?: Date | null;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": `${opts.url}#product`,
+    name: opts.name,
+    category: opts.category,
+    brand: { "@type": "Brand", name: opts.brand },
+    description: opts.description,
+    image: OG_IMAGE.url,
+    offers: {
+      "@type": "Offer",
+      price: opts.price,
+      priceCurrency: "TRY",
+      availability: "https://schema.org/InStock",
+      url: opts.url,
+      ...(opts.validUntil ? { priceValidUntil: new Date(opts.validUntil).toISOString().slice(0, 10) } : {}),
+      priceSpecification: {
+        "@type": "UnitPriceSpecification",
+        price: opts.price,
+        priceCurrency: "TRY",
+        unitCode: "MON",
+        billingIncrement: 1,
+      },
+    },
+  };
+}
+
+/** Bağlantı listesi (özet / karşılaştırma sayfaları) */
+export function linkList(opts: { url: string; name: string; items: { name: string; path: string }[] }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "@id": `${opts.url}#list`,
+    name: opts.name,
+    numberOfItems: opts.items.length,
+    itemListElement: opts.items.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.name,
+      url: `${SITE}${it.path}`,
+    })),
   };
 }
