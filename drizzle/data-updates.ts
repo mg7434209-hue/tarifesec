@@ -505,4 +505,33 @@ export const DATA_UPDATES: DataUpdate[] = [
       "turk.net/hiz-isteyene-turknet-kampanyasi — 'ilk 3 ay 749,90 TL' kampanyası 01.09–31.10.2026 arası yeni aboneliklerde geçerliydi; " +
       "uzatma duyurusu yok, kampanya notu kaldırıldı. Liste fiyatı 949,90 TL değişmedi — doğrulama 31.10.2026",
   },
+  // ── 05.12.2026 ─────────────────────────────────────────────────────────
+  // Fiyat değişikliği yok. Operatör siteleri bulut ortamından açılamadı; değerler
+  // resmi sayfaların arama motoru alıntılarından okundu (alan adı kısıtlı arama).
+  // Kapsam dışı (doğrulanamadı, "henüz doğrulanmadı" kalır):
+  //  - Superonline Fiber 1000 Mbps: resmi sayfalar çelişiyor (kampanya sayfaları
+  //    950 TL, superonline.net/ev-interneti/1000-mbps "ilk 6 ay 1050 TL").
+  //  - Türk Telekom Fiber 500 Mbps: kampanya sayfası 1.000 TL, yeni müşteri
+  //    kampanya listesi aynı kampanya adıyla 1.450 TL; bitiş tarihi okunamadı.
+  {
+    id: "2026-12-05-dogrulama",
+    verify: {
+      table: "all",
+      exclude: [
+        { operatorSlug: "superonline", name: "Fiber 1000 Mbps" },
+        { operatorSlug: "turk-telekom", name: "Fiber 500 Mbps" },
+      ],
+    },
+    verifiedAt: "2026-12-05",
+    source:
+      "Resmi sayfaların arama alıntıları, 05.12.2026 — değişiklik yok. " +
+      "superonline.net/ev-interneti/online-a-ozel + /fiber-internet/fiber-ile-hiz-soleni-kampanyasi/100-mbps (100 Mbps 950 TL, 01.01.2027'ye kadar); " +
+      "superonline.net/ev-interneti/fiber-internet/taahhutsuz-fiberde-super-teklif/500-mbps-ye-kadar (1350 TL, 01.01.2027'ye kadar); " +
+      "turkcell.com.tr/kampanyalar/ev-interneti-kampanyalari/superbox/superbox-5g-evinde-250-gb (575+215 = 790 TL) ve -500-gb (900 TL), Aralık 2026 sonuna kadar; " +
+      "bireysel.turktelekom.com.tr/…/onlineda-12-ay-avantaj-kampanyasi-100-mbps (1.145 TL, 19.06–31.12.2026); " +
+      "turk.net/tarifelerimiz (949,90 TL, taahhütsüz); vodafone.com.tr (Vodafone Fiber 200, 889 TL/ay, 12 ay sabit); " +
+      "turkcell.com.tr/paket-ve-tarifeler/yeni-musteri-paketleri/5g-ultra-dijital-{5,15,25}-gb (400/500/600 TL) + /turkcellli-olmak/paket-secimi (5G Dijital 40 GB 720 TL); " +
+      "vodafone.com.tr/tarifeler/faturali-tarifeler (5G Online Plus 20/30/50 GB: 465/565/685 TL); " +
+      "bireysel.turktelekom.com.tr/…/faturali-tarifeler/yeni-dijital-lider-{10,20,40}gb (365/465/685 TL)",
+  },
 ];
