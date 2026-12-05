@@ -73,6 +73,14 @@ export const daysAgoTr = (then: number, now: number = Date.now()): number => trD
 /** Kontrol tarihi bayat mı? (Türkiye takvim gününe göre STALE_AFTER_DAYS'ten eski) */
 export const isStale = (then: number, now: number = Date.now()): boolean => daysAgoTr(then, now) > STALE_AFTER_DAYS;
 
+/**
+ * Doğrulanamayan fiyat ilkesi — TEK cümle (Hakkımızda, llms.txt). Gerçek
+ * davranışla aynı olmalı: paket listeden ÇIKARILMAZ; son bilinen fiyatıyla ve
+ * UNVERIFIED_TEXT notuyla gösterilir.
+ */
+export const UNVERIFIED_POLICY_TEXT =
+  "Resmi kaynaklar çelişirse veya fiyat doğrulanamazsa tahmini rakam yazılmaz; paket son bilinen fiyatıyla ve 'fiyat henüz doğrulanmadı' notuyla gösterilir.";
+
 export const UNVERIFIED_TEXT = "Fiyat henüz doğrulanmadı — başvuru öncesi operatör sitesinden kontrol edin";
 
 /** Bayat "Son kontrol" etiketinin sonuna eklenen kısa uyarı */

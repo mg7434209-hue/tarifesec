@@ -26,7 +26,7 @@ export const ROUTES: RouteMeta[] = [
     label: "Ana Sayfa",
     title: `İnternet Paketleri ve Mobil Tarifeler ${YIL} | tarifesec.net.tr`,
     description:
-      "Ev interneti paketlerini ve mobil hat tarifelerini tek yerde, tarafsız karşılaştırın. Operatörlerin güncel fiyatları ve ücretsiz hız testi.",
+      "Ev interneti paketlerini ve mobil hat tarifelerini tek yerde, tarafsız karşılaştırın. Operatör fiyatları, son kontrol bilgisi ve ücretsiz hız testi.",
     changefreq: "daily",
     priority: "1.0",
   },
@@ -35,7 +35,7 @@ export const ROUTES: RouteMeta[] = [
     label: "Ev İnterneti",
     title: `Ev İnterneti Paketleri ve Fiyatları ${YIL} | tarifesec.net.tr`,
     description:
-      "Ev interneti paketlerini hız, aylık ücret ve taahhüt süresine göre filtreleyin. Operatörlerin güncel fiyatları fiyata göre sıralı, yan yana.",
+      "Ev interneti paketlerini hız, aylık ücret ve taahhüt süresine göre filtreleyin. Operatör fiyatları aylık ücrete göre sıralı, yan yana.",
     changefreq: "daily",
     priority: "0.9",
   },

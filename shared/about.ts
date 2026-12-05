@@ -6,7 +6,7 @@
  * Buradaki yöntem anlatımı, docs/fiyat-guncelleme.md'deki gerçek süreçle
  * AYNI olmalıdır — süreç değişirse burası da değişir.
  */
-import { CHECK_FREQUENCY_TEXT } from "./freshness";
+import { CHECK_FREQUENCY_TEXT, UNVERIFIED_POLICY_TEXT } from "./freshness";
 import { LINKS_NOTE } from "./copy";
 
 export const ABOUT_INTRO =
@@ -28,7 +28,7 @@ export const ABOUT_SECTIONS: { key: "scale" | "refresh" | "check" | "mail" | "sh
   {
     key: "check",
     title: "Yöntem ve yayın ilkeleri",
-    text: "Kaynak önceliğimiz operatörün resmi sayfasıdır; resmi sayfa yoksa en az iki bağımsız haber kaynağı aranır, karşılaştırma ve forum siteleri kaynak kabul edilmez. Kampanya fiyatları taahhüt süresi ve bitiş tarihiyle birlikte yazılır. Resmi kaynaklar çelişirse veya fiyat doğrulanamazsa tahmini rakam yayınlanmaz; paket doğrulanana kadar listeden çıkarılır. Rehber yazıları genel bilgilendirme amaçlıdır ve mevzuat değiştikçe güncellenir.",
+    text: `Kaynak önceliğimiz operatörün resmi sayfasıdır; resmi sayfa yoksa en az iki bağımsız haber kaynağı aranır, karşılaştırma ve forum siteleri kaynak kabul edilmez. Kampanya fiyatları taahhüt süresi ve bitiş tarihiyle birlikte yazılır. ${UNVERIFIED_POLICY_TEXT} Rehber yazıları genel bilgilendirme amaçlıdır ve mevzuat değiştikçe güncellenir.`,
   },
   {
     key: "mail",

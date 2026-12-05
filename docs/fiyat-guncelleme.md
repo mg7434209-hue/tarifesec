@@ -1,7 +1,9 @@
 # Fiyat güncelleme prosedürü (3 günde bir)
 
-Sitedeki her paket ve tarife fiyatının güncel kalması için bu prosedür
-**3 günde bir** çalıştırılır (Claude Code rutini; elle de uygulanabilir).
+Sitedeki her paket ve tarife fiyatının güncel kalması için bu prosedürün
+**3 günde bir** çalıştırılması hedeflenir (Claude Code rutini; elle de
+uygulanabilir). Sitedeki metin de bunu hedef olarak yazar
+(`shared/freshness.ts` → `CHECK_FREQUENCY_TEXT`); kaçan tur olabilir.
 Sitedeki fiyatların ASIL güncelleme yolu budur. Otomatik tarayıcı (`scraper/`,
 12 saatte bir) yalnızca Superonline, Türk Telekom ve TurkNet sayfalarını dener;
 bulut ortamından operatör sitelerine çoğu zaman erişemez ve canlıda bugüne dek

@@ -18,7 +18,7 @@ import { fullName, tl } from "./util";
 import { PARTNERS, withUtm } from "../../shared/partners";
 import { SISTER_SITES } from "../../shared/site";
 import { speedTextLong } from "../../shared/format";
-import { CHECK_FREQUENCY_TEXT, checkedLabel, freshnessText } from "../../shared/freshness";
+import { CHECK_FREQUENCY_TEXT, UNVERIFIED_POLICY_TEXT, checkedLabel, freshnessText } from "../../shared/freshness";
 import { PRICES_PATH, comparePairs, comparePath, historyPath, monthLabel, operatorSummaries, pathIndex, typeLabel } from "../../shared/pages";
 import { LINKS_NOTE, contractKinds, joinTr, packageTypes } from "../../shared/copy";
 import { liveHistoryOperators } from "./pages/sources";
@@ -212,8 +212,7 @@ ${PARTNERS.map((p) => `- [${p.name}](${withUtm(p.url, "site-geneli", "llms")}) �
 ${SITE_NAME} bağımsız bir karşılaştırma platformudur; sıralama ücret karşılığı
 değiştirilmez. ${LINKS_NOTE}
 ${CHECK_FREQUENCY_TEXT}
-Resmi kaynaklar çelişirse veya
-fiyat doğrulanamazsa tahmini rakam yayınlanmaz, paket listeden çıkarılır.
+${UNVERIFIED_POLICY_TEXT}
 Fiyatı değişen paketler arayüzde işaretlenir.
 `;
 }
