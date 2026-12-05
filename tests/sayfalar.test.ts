@@ -263,7 +263,7 @@ test("fiyat özeti: başlıkta ay + yıl, operatör ve hız tabloları, ItemList
     /Doğrulanan fiyatlar son olarak 15 Kasım 2026 tarihinde( \(\d+ gün önce\))? kontrol edildi\. Listedeki 6 fiyattan 5 tanesi henüz doğrulanmadı\. Başvuru öncesi/
   );
   assert.ok(!html.includes("Fiyatlar son olarak"), "en yeni tek tarih tüm listeye mal edilmez");
-  assert.equal(html.match(/<small>Son kontrol: 15\.11\.2026<\/small>/g)?.length, 1);
+  assert.equal(html.match(/<small>Son kontrol: 15\.11\.2026( — güncel fiyatı operatör sitesinden doğrulayın)?<\/small>/g)?.length, 1);
   assert.equal(html.match(/<small>Fiyat henüz doğrulanmadı[^<]*<\/small>/g)?.length, 5);
 });
 
@@ -288,7 +288,7 @@ test("karşılaştırma: kanonik 200, ters sıra 301, bilinmeyen 404, öznel hü
   assert.ok(!/daha iyi|en iyi|tavsiye|öneriyoruz/i.test(ok.html.slice(ok.html.indexOf('id="ssr-content"'))), "öznel hüküm");
   // Tazelik: 5 paketten 1'i doğrulanmış; her paketin yanında kendi son kontrol bilgisi
   assert.match(ok.html, /Doğrulanan fiyatlar son olarak 15 Kasım 2026 tarihinde( \(\d+ gün önce\))? kontrol edildi\. Listedeki 5 fiyattan 4 tanesi henüz doğrulanmadı\./);
-  assert.equal(ok.html.match(/<small>Son kontrol: 15\.11\.2026<\/small>/g)?.length, 1);
+  assert.equal(ok.html.match(/<small>Son kontrol: 15\.11\.2026( — güncel fiyatı operatör sitesinden doğrulayın)?<\/small>/g)?.length, 1);
   assert.equal(ok.html.match(/<small>Fiyat henüz doğrulanmadı[^<]*<\/small>/g)?.length, 4);
   // Hiçbiri doğrulanmamış çift: cümle bunu söyler
   const none = await renderRoute("/karsilastir/superonline-vs-turknet", TEMPLATE);

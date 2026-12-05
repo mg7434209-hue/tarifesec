@@ -24,7 +24,12 @@ import {
   CHECK_EVERY_DAYS,
   STALE_AFTER_DAYS,
   CHECK_FREQUENCY_TEXT,
+  STALE_LABEL_NOTE,
+  daysAgoTr,
+  isStale,
+  freshnessInfo,
 } from "../shared/freshness";
+import { selectVerifyRows, verifyTables } from "../server/verifySelect";
 import { DATA_UPDATES, isVerifyUpdate } from "../drizzle/data-updates";
 import { SEED_PACKAGES, SEED_MOBILE } from "../drizzle/seed-data";
 import { LANDINGS } from "../shared/landings";
@@ -200,8 +205,80 @@ test("ikisi de yoksa null: updatedAt 'son kontrol' sayılmaz (fiyat dışı düz
 
 test("etiket Türkiye gününü yazar (sunucu UTC olsa da)", () => {
   // 07.12.2026 00:30 İstanbul = 06.12 21:30 UTC
-  assert.equal(checkedLabel({ lastVerifiedAt: d("2026-12-06T21:30:00Z") }), "Son kontrol: 07.12.2026");
-  assert.equal(checkedLabel({ lastVerifiedAt: verifiedDate("2026-12-07") }), "Son kontrol: 07.12.2026");
+  const now = Date.parse("2026-12-07T10:00:00Z");
+  assert.equal(checkedLabel({ lastVerifiedAt: d("2026-12-06T21:30:00Z") }, now), "Son kontrol: 07.12.2026");
+  assert.equal(checkedLabel({ lastVerifiedAt: verifiedDate("2026-12-07") }, now), "Son kontrol: 07.12.2026");
+});
+
+test("gün farkı Türkiye TAKVİM gününe göre (24 saatlik dilim değil; gece yarısı sınırı)", () => {
+  // 04.12 23:50 İstanbul (20:50 UTC) → 05.12 00:10 İstanbul (21:10 UTC): 20 dk sonra ama "1 gün önce"
+  const then = Date.parse("2026-12-04T20:50:00Z");
+  assert.equal(daysAgoTr(then, Date.parse("2026-12-04T20:59:59Z")), 0);
+  assert.equal(daysAgoTr(then, Date.parse("2026-12-04T21:00:00Z")), 1);
+  assert.equal(daysAgoTr(then, Date.parse("2026-12-04T21:10:00Z")), 1);
+  // 05.12 00:10 İstanbul → aynı günün 23:59'u (20:59 UTC): ~24 saat ama 0 gün
+  assert.equal(daysAgoTr(Date.parse("2026-12-04T21:10:00Z"), Date.parse("2026-12-05T20:59:00Z")), 0);
+  // UTC gece yarısı sınır DEĞİLDİR (sunucu UTC çalışır): 02:59 → 03:01 İstanbul aynı gün
+  assert.equal(daysAgoTr(Date.parse("2026-12-04T23:59:00Z"), Date.parse("2026-12-05T00:01:00Z")), 0);
+
+  // Bayatlık eşiği takvim günüyle: 27.11 23:50 İst. kontrolü 05.12 00:10 İst.'de 8 gün önce → bayat
+  // (24 saatlik dilimle 7 gün 20 dk = "7 gün", bayat sayılmazdı)
+  const old = Date.parse("2026-11-27T20:50:00Z");
+  const now = Date.parse("2026-12-04T21:10:00Z");
+  assert.equal(Math.floor((now - old) / 864e5), STALE_AFTER_DAYS);
+  assert.equal(daysAgoTr(old, now), STALE_AFTER_DAYS + 1);
+  assert.equal(isStale(old, now), true);
+  assert.equal(isStale(old, now - 20 * 60e3), false);
+  assert.match(freshnessInfo([{ lastVerifiedAt: new Date(old) }], now)!.text, /27 Kasım 2026 tarihinde \(8 gün önce\)/);
+  assert.doesNotMatch(freshnessInfo([{ lastVerifiedAt: new Date(old) }], now - 20 * 60e3)!.text, /gün önce/);
+});
+
+test("bayat 'Son kontrol' etiketi kısa uyarı taşır; taze ve doğrulanmamış etiket değişmez", () => {
+  const now = Date.parse("2026-12-05T09:00:00Z");
+  const row = (day: string) => ({ lastVerifiedAt: verifiedDate(day) });
+  assert.equal(checkedLabel(row("2026-12-05"), now), "Son kontrol: 05.12.2026");
+  // Tam eşikte (7 gün) henüz taze; 8. günde bayat
+  assert.equal(checkedLabel(row("2026-11-28"), now), "Son kontrol: 28.11.2026");
+  assert.equal(checkedLabel(row("2026-11-27"), now), "Son kontrol: 27.11.2026" + STALE_LABEL_NOTE);
+  assert.equal(
+    checkedLabel(row("2026-11-04"), now),
+    "Son kontrol: 04.11.2026 — güncel fiyatı operatör sitesinden doğrulayın"
+  );
+  assert.equal(checkedLabel({}, now), UNVERIFIED_TEXT);
+  // Etiket ile sayfa cümlesi aynı ölçüyle bayat der
+  assert.equal(freshnessInfo([row("2026-11-27")], now)!.stale, true);
+  assert.equal(freshnessInfo([row("2026-11-28")], now)!.stale, false);
+});
+
+test("doğrulama kaydı hangi satırları etkiler: tablo, operatör, exclude, yalnız aktif, tarih geri alınmaz", () => {
+  assert.deepEqual(verifyTables("all"), ["packages", "mobile"]);
+  assert.deepEqual(verifyTables("packages"), ["packages"]);
+  assert.deepEqual(verifyTables("mobile"), ["mobile"]);
+
+  const day = verifiedDate("2026-12-05")!;
+  const rows = [
+    { id: 1, operatorSlug: "turknet", name: "A", isActive: true, lastVerifiedAt: null },
+    { id: 2, operatorSlug: "turknet", name: "B", isActive: false, lastVerifiedAt: null }, // pasif
+    { id: 3, operatorSlug: "superonline", name: "C", isActive: true, lastVerifiedAt: verifiedDate("2026-12-01") },
+    { id: 4, operatorSlug: "superonline", name: "D", isActive: true, lastVerifiedAt: verifiedDate("2026-12-08") }, // daha yeni
+    { id: 5, operatorSlug: "superonline", name: "E", isActive: true, lastVerifiedAt: verifiedDate("2026-12-05") }, // aynı gün
+    { id: 6, operatorSlug: "vodafone", name: "A", isActive: true, lastVerifiedAt: "2026-11-01T09:00:00.000Z" }, // metin tarih
+  ];
+  // Operatörsüz: tüm AKTİF satırlar kapsanır; pasif hiç sayılmaz; yeni/aynı tarih yazılmaz ama kapsamdadır
+  assert.deepEqual(selectVerifyRows(rows, {}, day), { matched: 5, ids: [1, 3, 6] });
+  // Yalnız o operatör
+  assert.deepEqual(selectVerifyRows(rows, { operatorSlug: "superonline" }, day), { matched: 3, ids: [3] });
+  // Yalnız pasif satırı olan / hiç satırı olmayan operatör → eşleşme yok (kayıt "atlandı" olur)
+  assert.deepEqual(selectVerifyRows(rows.filter((r) => r.id === 2), { operatorSlug: "turknet" }, day), { matched: 0, ids: [] });
+  assert.deepEqual(selectVerifyRows(rows, { operatorSlug: "yok" }, day), { matched: 0, ids: [] });
+  // exclude operatör + ad ÇİFTİYLE eşleşir: turknet/A çıkar, aynı adlı vodafone/A kalır
+  assert.deepEqual(
+    selectVerifyRows(rows, { exclude: [{ operatorSlug: "turknet", name: "A" }, { operatorSlug: "superonline", name: "C" }] }, day),
+    { matched: 3, ids: [6] }
+  );
+  // Eski tarihli kayıt hiçbir tarihi GERİ almaz
+  assert.deepEqual(selectVerifyRows(rows.filter((r) => r.lastVerifiedAt), {}, verifiedDate("2026-10-01")!), { matched: 4, ids: [] });
+  assert.deepEqual(selectVerifyRows([], {}, day), { matched: 0, ids: [] });
 });
 
 test("verifiedDate: 'YYYY-MM-DD' → İstanbul öğlesi; geçersiz → null", () => {
@@ -256,6 +333,10 @@ test("kontrol sıklığı tek sabitten gelir ve otomatik tarama vaat etmez", () 
 
   const sss = FAQ["/"].find((f) => f.q.includes("ne sıklıkla"))!;
   const about = ABOUT_SECTIONS.find((s) => s.key === "refresh")!;
+  // Hedef olarak yazılır; hiç doğrulama yokken kartlarla çelişen kesin iddia yok
+  assert.match(CHECK_FREQUENCY_TEXT, /hedeflenir/);
+  assert.doesNotMatch(CHECK_FREQUENCY_TEXT, /Tüm paket|yeniden doğrulanır\.|son kontrol tarihi yazar/);
+  assert.match(CHECK_FREQUENCY_TEXT, /son kontrol tarihi, fiyatı henüz doğrulanmamışsa bunun notu yazar\./);
   assert.ok(sss.a.startsWith(CHECK_FREQUENCY_TEXT));
   assert.equal(about.text, CHECK_FREQUENCY_TEXT);
 

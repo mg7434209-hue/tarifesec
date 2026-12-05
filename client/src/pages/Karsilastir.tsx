@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { Link, Redirect, useParams } from "wouter";
 import {
-  checkedLabel, freshnessText, compareMeta, compareModel, comparePath, compareRelated, compareRows, fullName, operatorSummaries,
+  checkedLabel, compareMeta, compareModel, comparePath, compareRelated, compareRows, fullName, operatorSummaries,
   parseCompare, pathIndex, pkgLine, tl, type OperatorSummary, type PkgRow,
 } from "@shared/pages";
 import { useSeo } from "@/lib/hooks";
 import { useAllPackages } from "@/lib/landing";
 import NotFound from "./NotFound";
-import { H2, IlgiliSayfalar, Konum, Not, Reklamlar, Tablo, Yukleniyor, YuklenemediMesaji, ic, useLiveHistory } from "./PaketDetay";
+import { Tazelik } from "@/components/FiyatBilgisi";
+import { H2, IlgiliSayfalar, Konum, Reklamlar, Tablo, Yukleniyor, YuklenemediMesaji, ic, useLiveHistory } from "./PaketDetay";
 
 /**
  * /karsilastir/{a}-vs-{b} — iki operatörün ev interneti karşılaştırması.
@@ -61,7 +62,7 @@ export default function Karsilastir() {
         {m.a.name} tarafında {tl(m.a.min)}, {m.b.name} tarafında {tl(m.b.min)}. Bu sayfa yalnız listelenen fiyat ve
         koşulları yan yana gösterir; hangisinin uygun olduğu adresinizdeki altyapıya ve kullanımınıza bağlıdır.
       </p>
-      <Not>{freshnessText([...m.a.list, ...m.b.list])} Fiyatlar aylık ve KDV dahildir.</Not>
+      <Tazelik rows={[...m.a.list, ...m.b.list]} always className="mt-2 max-w-3xl"> Fiyatlar aylık ve KDV dahildir.</Tazelik>
 
       <section>
         <H2>Yan yana özet</H2>

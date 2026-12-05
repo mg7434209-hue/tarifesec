@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 import {
-  PRICES_PATH, checkedLabel, freshnessText, fullName, operatorSummaries, pathIndex, pkgLine, pricesMeta, pricesRelated,
+  PRICES_PATH, checkedLabel, fullName, operatorSummaries, pathIndex, pkgLine, pricesMeta, pricesRelated,
   pricesSummary, speedTiers, tl, type PkgRow,
 } from "@shared/pages";
 import { useSeo } from "@/lib/hooks";
 import { useAllPackages } from "@/lib/landing";
 import NotFound from "./NotFound";
+import { Tazelik } from "@/components/FiyatBilgisi";
 import { H2, IlgiliSayfalar, Konum, Not, Reklamlar, Tablo, Yukleniyor, YuklenemediMesaji, ic, useLiveHistory } from "./PaketDetay";
 
 /**
@@ -37,7 +38,7 @@ export default function EvInternetiFiyatlari() {
       <Konum trail={[{ name: "Ev İnterneti", path: "/paket-karsilastir" }, { name: "Ev İnterneti Fiyatları" }]} />
       <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">{meta.h1}</h1>
       <p className="text-gray-600 max-w-3xl">{pricesSummary(pkgs)}</p>
-      <Not>{freshnessText(pkgs)} Fiyatlar aylık ve KDV dahildir.</Not>
+      <Tazelik rows={pkgs} always className="mt-2 max-w-3xl"> Fiyatlar aylık ve KDV dahildir.</Tazelik>
 
       <section>
         <H2>Operatöre göre en düşük ve en yüksek aylık ücret</H2>

@@ -18,6 +18,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { packages, mobileTariffs, blogPosts, settings } from "../drizzle/schema";
 import { DATA_UPDATES, isVerifyUpdate, type SetUpdate, type VerifyUpdate } from "../drizzle/data-updates";
 import { verifiedDate } from "../shared/freshness";
+import { selectVerifyRows, verifyTables } from "./verifySelect";
 import { campaignEndFromDay } from "../shared/campaign";
 import { recordPrice, seedPriceHistory } from "./priceHistory";
 import { SEED_PACKAGES, SEED_MOBILE } from "../drizzle/seed-data";
@@ -182,22 +183,21 @@ async function applyVerify(u: VerifyUpdate): Promise<string | null> {
   const day = verifiedDate(u.verifiedAt);
   if (!day) return `geçersiz verifiedAt: ${u.verifiedAt}`;
 
-  const excluded = new Set((u.verify.exclude ?? []).map((e) => `${e.operatorSlug}|${e.name}`));
-  const tables =
-    u.verify.table === "all" ? [packages, mobileTariffs] : [u.verify.table === "packages" ? packages : mobileTariffs];
   let matched = 0;
 
-  for (const table of tables) {
-    const where = u.verify.operatorSlug
-      ? and(eq(table.isActive, true), eq(table.operatorSlug, u.verify.operatorSlug))
-      : eq(table.isActive, true);
+  // Hangi satırlar: saf mantık server/verifySelect.ts'te (aktif, operatör, exclude, tarih geri alınmaz)
+  for (const name of verifyTables(u.verify.table)) {
+    const table = name === "packages" ? packages : mobileTariffs;
     const rows = await db
-      .select({ id: table.id, operatorSlug: table.operatorSlug, name: table.name, at: table.lastVerifiedAt })
+      .select({
+        id: table.id, operatorSlug: table.operatorSlug, name: table.name,
+        isActive: table.isActive, lastVerifiedAt: table.lastVerifiedAt,
+      })
       .from(table)
-      .where(where);
-    const own = rows.filter((r) => !excluded.has(`${r.operatorSlug}|${r.name}`));
-    matched += own.length;
-    const ids = own.filter((r) => !r.at || new Date(r.at).getTime() < day.getTime()).map((r) => r.id);
+      .where(eq(table.isActive, true));
+    const sel = selectVerifyRows(rows, u.verify, day);
+    matched += sel.matched;
+    const ids = sel.ids;
     if (ids.length) await db.update(table).set({ lastVerifiedAt: day }).where(inArray(table.id, ids));
   }
 

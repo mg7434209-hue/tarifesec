@@ -9,7 +9,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { freshnessInfo, freshnessText, NONE_VERIFIED_TEXT, STALE_AFTER_DAYS } from "../shared/freshness";
+import { freshnessInfo, freshnessState, freshnessText, NONE_VERIFIED_TEXT, STALE_AFTER_DAYS } from "../shared/freshness";
 import { PRICE_CHANGE_NOTE, priceChangeInfo, priceChangeParts } from "../shared/cards";
 import { CONTACT, HOME, PACKAGE_TIPS } from "../shared/copy";
 import { SITE_INFO } from "../shared/site";
@@ -45,6 +45,8 @@ test("freshnessInfo: tek cümle, EN ESKİ kontrol, doğrulanmamış satır açı
   // updatedAt tek başına "kontrol" değildir
   assert.equal(freshnessInfo([{ createdAt: T, updatedAt: new Date(NOW) }], NOW), null);
   assert.equal(freshnessText(PKGS, NOW), NONE_VERIFIED_TEXT);
+  // Tablolu sayfalar: hiç doğrulama yokken de cümle var ve uyarı tonunda
+  assert.deepEqual(freshnessState(PKGS, NOW), { text: NONE_VERIFIED_TEXT, stale: true });
 
   // Hepsi aynı gün doğrulanmış
   assert.deepEqual(freshnessInfo([{ lastVerifiedAt: T }, { lastScrapedAt: T }], NOW), {
@@ -95,7 +97,7 @@ test("tazelik cümlesi SSR'da liste, mobil liste ve açılışta; istemci aynı 
   assert.ok(landingContent(l, v(filterPackages(l, PKGS)), live).includes("Fiyatlar son olarak"));
   assert.ok(!packagesContent(PKGS, live).includes("Fiyatlar son olarak"), "doğrulama yokken cümle yok");
 
-  assert.match(src("components/FiyatBilgisi.tsx"), /freshnessInfo\(rows\)/);
+  assert.match(src("components/FiyatBilgisi.tsx"), /always \? freshnessState\(rows\) : freshnessInfo\(rows\)/);
   assert.match(src("pages/PaketKarsilastirma.tsx"), /<Tazelik rows=\{all\}/);
   assert.match(src("pages/MobilTarifeler.tsx"), /<Tazelik rows=\{all\}/);
   assert.match(src("pages/Landing.tsx"), /<Tazelik rows=\{rows\}/);
@@ -228,7 +230,8 @@ test("beşinci tur: operatör şeridi SSR'da; fiyat/karşılaştırma sayfaları
   assert.match(src("pages/Home.tsx"), /aria-label=\{HOME\.operatorsLabel\}/);
 
   for (const f of ["pages/EvInternetiFiyatlari.tsx", "pages/Karsilastir.tsx"]) {
-    assert.match(src(f), /freshnessText\(/, f);
+    // Liste sayfalarıyla AYNI bileşen (uyarı tonu); `always` = freshnessText cümlesi (hiç doğrulama yokken de)
+    assert.match(src(f), /<Tazelik rows=\{[^}]+\} always[^>]*> Fiyatlar aylık ve KDV dahildir\.<\/Tazelik>/, f);
     assert.match(src(f), /checkedLabel\(p\)/, f);
   }
   const server = (p: string) => fs.readFileSync(new URL(`../server/${p}`, import.meta.url), "utf8");

@@ -2,8 +2,13 @@
  * llms.txt / llms-full.txt üretimi.
  *
  * Yapay zekâ arama motorları ve ajanlar için sitenin makine-okunur özeti.
- * llms.txt kısa yol haritası, llms-full.txt ise güncel fiyatların tamamını
- * içerir — böylece model, siteyi taramadan doğru rakamı alıntılayabilir.
+ * llms.txt kısa yol haritası, llms-full.txt ise fiyat listesinin tamamını
+ * içerir — böylece model, siteyi taramadan rakamı alıntılayabilir.
+ *
+ * DOĞRULAMA DURUMU fiyatla birlikte taşınır: her paket/tarife satırı kartlardaki
+ * etiketin AYNISINI (shared/freshness.ts checkedLabel) yazar; özet satırları ve
+ * dosya başı sayfa düzeyi tazelik cümlesini (freshnessText) kullanır. Fiyat,
+ * doğrulanmamışken "güncel" diye tanıtılmaz.
  */
 import { SITE, SITE_NAME } from "./meta";
 import { getPackages, getMobile, getPosts, summarize, summarizeMobile, liveLandings, lastChanged } from "./data";
@@ -13,7 +18,7 @@ import { fullName, tl } from "./util";
 import { PARTNERS, withUtm } from "../../shared/partners";
 import { SISTER_SITES } from "../../shared/site";
 import { speedTextLong } from "../../shared/format";
-import { CHECK_FREQUENCY_TEXT } from "../../shared/freshness";
+import { CHECK_FREQUENCY_TEXT, checkedLabel, freshnessText } from "../../shared/freshness";
 import { PRICES_PATH, comparePairs, comparePath, historyPath, monthLabel, operatorSummaries, pathIndex, typeLabel } from "../../shared/pages";
 import { LINKS_NOTE, contractKinds, joinTr, packageTypes } from "../../shared/copy";
 import { liveHistoryOperators } from "./pages/sources";
@@ -84,8 +89,8 @@ ${stampLine([...pkgs, ...mob])}Dil: Türkçe (tr-TR)
 Kapsam: Türkiye
 
 ## Özet veriler
-${s ? `- Ev interneti: ${s.count} paket, ${s.operators.length} operatör (${s.operators.join(", ")}), aylık ${tl(s.minPrice)} – ${tl(s.maxPrice)}, en yüksek hız ${s.maxSpeed} Mbps` : "- Ev interneti: veri yok"}
-${m ? `- Mobil tarife: ${m.count} tarife, operatörler ${m.operators.join(", ")}, aylık ${tl(m.minPrice)} – ${tl(m.maxPrice)}` : "- Mobil tarife: veri yok"}
+${s ? `- Ev interneti: ${s.count} paket, ${s.operators.length} operatör (${s.operators.join(", ")}), aylık ${tl(s.minPrice)} – ${tl(s.maxPrice)}, en yüksek hız ${s.maxSpeed} Mbps\n  - Doğrulama durumu: ${freshnessText(pkgs)}` : "- Ev interneti: veri yok"}
+${m ? `- Mobil tarife: ${m.count} tarife, operatörler ${m.operators.join(", ")}, aylık ${tl(m.minPrice)} – ${tl(m.maxPrice)}\n  - Doğrulama durumu: ${freshnessText(mob)}` : "- Mobil tarife: veri yok"}
 
 ## Sayfalar
 - [Ana sayfa](${SITE}/): platform özeti ve en uygun fiyatlı paketler
@@ -99,7 +104,7 @@ Sitede "Reklam" etiketiyle gösterilen yönlendirmeler; karşılaştırma verisi
 ${SISTER_SITES.map((x) => `- [${x.name}](${withUtm(x.url, "site-geneli", "llms")}): ${x.tagline}`).join("\n")}
 
 ## Ayrıntılı veri
-- [llms-full.txt](${SITE}/llms-full.txt): tüm paketlerin ve tarifelerin güncel fiyat listesi
+- [llms-full.txt](${SITE}/llms-full.txt): tüm paketlerin ve tarifelerin fiyat listesi; her satırda son kontrol tarihi ya da "henüz doğrulanmadı" notu yazar
 
 ## Notlar
 - Fiyatlar aylık ve KDV dahildir; kampanyalara göre değişebilir.
@@ -126,6 +131,8 @@ export async function llmsFullTxt(): Promise<string> {
         p.commitmentMonths ? `${p.commitmentMonths} ay taahhüt` : "taahhütsüz",
         p.priceNoCommitment ? `taahhütsüz ${tl(p.priceNoCommitment)}/ay` : null,
         p.modemIncluded ? "modem dahil" : null,
+        // Kartlardaki etiketin aynısı: son kontrol tarihi / bayat uyarısı / doğrulanmadı
+        checkedLabel(p),
         netPaths.has(p.id) ? `${SITE}${netPaths.get(p.id)}` : null,
       ].filter(Boolean);
       return `- ${bits.join(" · ")}`;
@@ -140,6 +147,7 @@ export async function llmsFullTxt(): Promise<string> {
         t.gbLimit ? `${t.gbLimit} GB` : "sınırsız internet",
         t.minuteLimit ? `${t.minuteLimit} dakika` : "sınırsız dakika",
         t.isContract ? "faturalı" : "faturasız",
+        checkedLabel(t),
         mobPaths.has(t.id) ? `${SITE}${mobPaths.get(t.id)}` : null,
       ].filter(Boolean);
       return `- ${bits.join(" · ")}`;
@@ -159,7 +167,11 @@ export async function llmsFullTxt(): Promise<string> {
 ${stampLine([...pkgs, ...mob])}Kaynak: ${SITE}
 Lisans: İçerik alıntılanabilir; kaynak olarak ${SITE_NAME} belirtilmelidir.
 
-Bu dosya, sitedeki güncel tarife verisinin makine-okunur tam listesidir.
+Bu dosya, sitedeki tarife verisinin makine-okunur tam listesidir. Her satır
+kendi doğrulama durumunu taşır ("Son kontrol: GG.AA.YYYY" ya da "Fiyat henüz
+doğrulanmadı"); doğrulanmamış ya da eski tarihli fiyat güncel fiyat olarak
+alıntılanmamalıdır.
+${freshnessText([...pkgs, ...mob])}
 Fiyatlar aylık ve KDV dahildir. Kesin fiyat için operatörün resmi sitesi
 esastır.
 

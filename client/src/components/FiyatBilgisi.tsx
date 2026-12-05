@@ -1,19 +1,47 @@
 import { AlertTriangle, TrendingDown, TrendingUp } from "lucide-react";
 import { priceChangeInfo } from "@shared/cards";
-import { freshnessInfo } from "@shared/freshness";
+import type { ReactNode } from "react";
+import { freshnessInfo, freshnessState } from "@shared/freshness";
 
 /**
- * Liste sayfasının tazelik cümlesi. Metin shared/freshness.ts freshnessInfo'dan
+ * Sayfanın tazelik cümlesi. Metin shared/freshness.ts freshnessInfo'dan
  * (SSR content.ts freshnessLine ile AYNI); `rows` sayfanın TAM listesidir —
- * süzgeç değişince cümle değişmez. Hiç doğrulanmış satır yoksa çizilmez.
+ * süzgeç değişince cümle değişmez.
+ *
+ *  - Liste sayfaları: hiç doğrulanmış satır yoksa çizilmez (kartlar söyler).
+ *  - `always` (fiyat özeti, karşılaştırma): hiç doğrulama yokken de
+ *    freshnessText cümlesini AYNI uyarı tonuyla basar (SSR prices.ts /
+ *    compare.ts ile aynı metin). `children` cümlenin ardına, nötr tonda eklenir.
  */
-export function Tazelik({ rows, className = "" }: { rows: any[]; className?: string }) {
-  const f = freshnessInfo(rows);
+export function Tazelik({
+  rows,
+  className = "",
+  always,
+  children,
+}: {
+  rows: any[];
+  className?: string;
+  always?: boolean;
+  children?: ReactNode;
+}) {
+  const f = always ? freshnessState(rows) : freshnessInfo(rows);
   if (!f) return null;
+  const tone = f.stale ? "text-amber-700" : "text-gray-500";
+  const icon = f.stale && <AlertTriangle className="w-3 h-3 inline mr-1 -mt-0.5" aria-hidden="true" />;
+  if (children == null)
+    return (
+      <p data-tazelik className={`text-xs ${tone} ${className}`}>
+        {icon}
+        {f.text}
+      </p>
+    );
   return (
-    <p data-tazelik className={`text-xs ${f.stale ? "text-amber-700" : "text-gray-500"} ${className}`}>
-      {f.stale && <AlertTriangle className="w-3 h-3 inline mr-1 -mt-0.5" aria-hidden="true" />}
-      {f.text}
+    <p data-tazelik className={`text-xs text-gray-500 ${className}`}>
+      <span className={tone}>
+        {icon}
+        {f.text}
+      </span>
+      {children}
     </p>
   );
 }

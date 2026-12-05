@@ -100,6 +100,20 @@ export const AD_PLACEMENTS: Record<string, AdPlacement> = {
   icerikArasi: { id: "icerik-arasi", height: { mobile: 280, desktop: 200 }, context: "genel" },
 };
 
+/**
+ * Reklam alanı adları (utm_content / data-ad-slot) — TEK KAYNAK.
+ * Aynı konumdaki aynı reklam SSR'da ve istemcide AYNI adı kullanır; iki tarafta
+ * farklı ad = farklı hedef URL (sunucu ↔ tarayıcı bağlantı farkı).
+ *  - sonucAlti:   liste / açılış sayfalarında sonuçların altı
+ *  - icerikArasi: ana sayfada içerik arası
+ *  - icerikAlti:  detay, fiyat özeti, karşılaştırma, geçmiş ve araç sayfalarının sonu
+ */
+export const AD_SLOT = {
+  sonucAlti: AD_PLACEMENTS.sonucAlti.id,
+  icerikArasi: AD_PLACEMENTS.icerikArasi.id,
+  icerikAlti: "icerik-alti",
+} as const;
+
 // ─── UTM ve bağlama göre TEK reklam seçimi ───────────────────────────────────
 
 /**

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ROBOTS_INDEX } from "@shared/copy";
 import {
   ShieldCheck, RefreshCw, AlertTriangle, Check, Clock,
   TrendingUp, TrendingDown, Loader2, LogOut, KeyRound, Activity, CheckCircle2, XCircle,
@@ -288,9 +289,11 @@ export default function Admin() {
   useEffect(() => {
     document.title = "Yönetim Paneli — tarifesec.net.tr";
     const meta = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    const prev = meta?.content ?? null;
     if (meta) meta.content = "noindex, nofollow";
-    return () => { if (meta && prev !== null) meta.content = prev; };
+    // Çıkışta "önceki değer" DEĞİL varsayılan indeksli değer yazılır (NotFound ile
+    // aynı): /admin doğrudan açıldıysa önceki değer sunucunun noindex'idir ve
+    // SPA ile gidilen normal sayfada kalırdı.
+    return () => { if (meta) meta.content = ROBOTS_INDEX; };
   }, []);
 
   const load = useCallback(async () => {

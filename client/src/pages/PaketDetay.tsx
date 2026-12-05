@@ -13,6 +13,7 @@ import { useSeo } from "@/lib/hooks";
 import VeriHatasi from "@/components/VeriHatasi";
 import { useAllPackages, useLiveLandings } from "@/lib/landing";
 import HouseAd from "@/components/HouseAd";
+import { AD_SLOT } from "@shared/partners";
 import AdSlot from "@/components/AdSlot";
 import NotFound from "./NotFound";
 
@@ -220,7 +221,7 @@ export function Reklamlar({ pageType, path }: { pageType: string; path: string }
   return (
     <div className="mt-10">
       {/* SSR ile AYNI seçim: houseAdBlock(pageType, path) */}
-      <HouseAd pageType={pageType} slot="icerik-alti" hints={{ text: path }} />
+      <HouseAd pageType={pageType} slot={AD_SLOT.icerikAlti} hints={{ text: path }} />
       <AdSlot slot="icerik" className="mt-6" />
     </div>
   );

@@ -11,7 +11,7 @@
 import { esc, tl, fullName } from "./util";
 import { FAQ, type Faq } from "./faq";
 import type { Pkg, Mobile, Post } from "./data";
-import { pickHouseAd, PARTNER_REL } from "../../shared/partners";
+import { pickHouseAd, AD_SLOT, PARTNER_REL } from "../../shared/partners";
 import { legalBySlug, LEGAL_DOCS } from "../../shared/legal";
 import { checkedLabel, freshnessInfo } from "../../shared/freshness";
 import { parsePost, readingMinutes, type Inline } from "../../shared/blog-format";
@@ -42,7 +42,8 @@ const faqBlock = (items: Faq[]) =>
  * yapar; sunucu ile tarayıcı farklı reklam gösterirse bu cloaking olur.
  * Bağlantı görünür "Reklam" etiketi, rel="sponsored" ve UTM taşır.
  */
-export const houseAdBlock = (pageType: string, path: string, slot = "icerik-alti") => {
+export const houseAdBlock = (pageType: string, path: string, slot: string = AD_SLOT.icerikAlti) => {
+  // Alan adı istemcideki bileşenle AYNI olmalı (shared/partners.ts AD_SLOT): href = UTM dahil eşit
   // İpucu = adres yolu; istemcideki PartnerCard da aynı ipucunu verir (aynı reklam çıksın)
   const ad = pickHouseAd(pageType, slot, { text: path });
   if (!ad) return "";
@@ -150,7 +151,7 @@ export function homeContent(pkgs: Pkg[], mobile: Mobile[], live: Set<string>): s
 
   const ops = operatorsOf([...pkgs, ...mobile]);
   const opChip = homeOperatorChip(ops.length);
-  const ad = houseAdBlock("anasayfa", "/");
+  const ad = houseAdBlock("anasayfa", "/", AD_SLOT.icerikArasi);
 
   return `<p><small>${esc(HOME.badge)}</small></p>
 <h1>${esc(HOME_H1)}</h1>
@@ -229,7 +230,7 @@ ${PACKAGE_TIPS.items
 </section>
 
 ${landingLinks("internet", live)}
-${houseAdBlock("paket-liste", "/paket-karsilastir")}
+${houseAdBlock("paket-liste", "/paket-karsilastir", AD_SLOT.sonucAlti)}
 ${faqBlock(FAQ["/paket-karsilastir"] ?? [])}`;
 }
 
@@ -249,7 +250,7 @@ ${freshnessLine(rows)}
 ${sorted.length ? `<ol>${sorted.map((t) => mobileRow(t, paths)).join("")}</ol>` : ""}
 
 ${landingLinks("mobil", live)}
-${houseAdBlock("mobil-liste", "/mobil-tarifeler")}
+${houseAdBlock("mobil-liste", "/mobil-tarifeler", AD_SLOT.sonucAlti)}
 ${faqBlock(FAQ["/mobil-tarifeler"] ?? [])}`;
 }
 
@@ -279,7 +280,7 @@ ${
     : ""
 }
 ${landingLinks(l.kind, live, l.path)}
-${houseAdBlock("landing", l.path)}
+${houseAdBlock("landing", l.path, AD_SLOT.sonucAlti)}
 ${faqBlock(l.faq)}`;
 }
 
@@ -401,7 +402,7 @@ export function contactContent(): string {
   return `<h1>${esc(CONTACT.h1)}</h1>
 <p>${esc(CONTACT.intro)}</p>
 <ul>
-  <li>${esc(CONTACT.emailLabel)}: <a href="mailto:${esc(email)}">${esc(email)}</a></li>
+  <li>${esc(CONTACT.emailLabel)} <a href="mailto:${esc(email)}">${esc(email)}</a></li>
 </ul>
 <p>${esc(CONTACT.kvkk.once)}<a href="${esc(CONTACT.kvkk.href)}">${esc(CONTACT.kvkk.metin)}</a>${esc(CONTACT.kvkk.sonra)}</p>`;
 }

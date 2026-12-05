@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Scale } from "lucide-react";
 import { useSeo } from "@/lib/hooks";
 import HouseAd from "@/components/HouseAd";
+import { AD_SLOT } from "@shared/partners";
 import AdSlot from "@/components/AdSlot";
 import Sss from "@/components/Sss";
 import NotFound from "@/pages/NotFound";
@@ -134,7 +135,7 @@ function CaymaBedeliArac() {
       </section>
 
       <div className="mt-10">
-        <HouseAd pageType="arac" slot="icerik-alti" hints={{ text: S.path }} />
+        <HouseAd pageType="arac" slot={AD_SLOT.icerikAlti} hints={{ text: S.path }} />
       </div>
       <AdSlot slot="icerik" className="mt-6" />
 

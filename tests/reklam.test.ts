@@ -7,7 +7,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PARTNERS, PARTNER_REL, PAGE_DEFAULTS, byId, pickHouseAd, withUtm } from "../shared/partners";
+import { AD_PLACEMENTS, AD_SLOT, PARTNERS, PARTNER_REL, PAGE_DEFAULTS, byId, pickHouseAd, withUtm } from "../shared/partners";
 
 test("withUtm: dört parametreyi ekler", () => {
   const u = new URL(withUtm("https://www.gespaenerji.com", "anasayfa", "icerik-arasi"));
@@ -155,4 +155,37 @@ test("PAGE_DEFAULTS: kodda kullanılan her sayfa türü tabloda (SSR + istemci)"
   for (const t of used) assert.ok(PAGE_DEFAULTS[t], `sayfa türü PAGE_DEFAULTS'ta yok: ${t}`);
   // Mobil tarife detayı ipucu olmadan da mobil ortağa gider
   assert.equal(pickHouseAd("tarife-detay", "icerik-alti")?.id, "goksoylar");
+});
+
+test("reklam alanı adı SSR = istemci: aynı konum, aynı utm_content, aynı hedef URL", async () => {
+  const fs = await import("node:fs");
+  const { homeContent, packagesContent, mobileContent, landingContent, houseAdBlock } = await import("../server/seo/content");
+  const { LANDINGS } = await import("../shared/landings");
+  const client = (p: string) => fs.readFileSync(`client/src/${p}`, "utf8");
+  const hrefOf = (html: string) => /<aside aria-label="Reklam"[^>]*>.*?href="([^"]+)"/s.exec(html)![1].replace(/&amp;/g, "&");
+  // İstemci: PartnerCard(placement) → HouseAd(pageType, AD_PLACEMENTS[placement].id, { text: path })
+  const expected = (pageType: string, slot: string, path: string) => pickHouseAd(pageType, slot, { text: path })!.href;
+
+  assert.equal(AD_SLOT.sonucAlti, AD_PLACEMENTS.sonucAlti.id);
+  assert.equal(AD_SLOT.icerikArasi, AD_PLACEMENTS.icerikArasi.id);
+
+  // Ana sayfa: içerik arası
+  assert.match(client("pages/Home.tsx"), /<PartnerCard context="genel" placement="icerikArasi" \/>/);
+  assert.equal(hrefOf(homeContent([], [], new Set())), expected("anasayfa", "icerik-arasi", "/"));
+
+  // Liste ve açılış sayfaları: sonuç altı
+  for (const f of ["pages/PaketKarsilastirma.tsx", "pages/MobilTarifeler.tsx", "pages/Landing.tsx"])
+    assert.match(client(f), /<PartnerCard context="internet" placement="sonucAlti" \/>/, f);
+  assert.equal(hrefOf(packagesContent([], new Set())), expected("paket-liste", "sonuc-alti", "/paket-karsilastir"));
+  assert.equal(hrefOf(mobileContent([], new Set())), expected("mobil-liste", "sonuc-alti", "/mobil-tarifeler"));
+  for (const l of LANDINGS)
+    assert.equal(hrefOf(landingContent(l, [], new Set())), expected("landing", "sonuc-alti", l.path), l.path);
+
+  // Detay / fiyat / karşılaştırma / geçmiş / araç: içerik altı — iki taraf aynı sabitten
+  assert.equal(hrefOf(houseAdBlock("paket-detay", "/internet/x/y")), expected("paket-detay", AD_SLOT.icerikAlti, "/internet/x/y"));
+  for (const f of ["pages/PaketDetay.tsx", "pages/araclar/CaymaBedeli.tsx", "pages/araclar/TaahhutBitince.tsx"])
+    assert.match(client(f), /slot=\{AD_SLOT\.icerikAlti\}/, f);
+  // İstemcide elle yazılmış alan adı kalmasın (hız testi sonucu SSR'da yok: yalnız ölçümden sonra çizilir)
+  for (const f of ["pages/PaketDetay.tsx", "pages/Home.tsx", "pages/Landing.tsx", "pages/MobilTarifeler.tsx", "pages/PaketKarsilastirma.tsx"])
+    assert.doesNotMatch(client(f), /<HouseAd[^>]*slot="/, f);
 });

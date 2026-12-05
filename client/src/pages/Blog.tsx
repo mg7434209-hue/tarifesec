@@ -6,7 +6,7 @@ import { parsePost, readingMinutes, type Inline } from "@shared/blog-format";
 import { relatedFor } from "@shared/blog-related";
 import { fetchBlogPosts, fetchBlogPost, isNotFound } from "@/lib/api";
 import { useSeo, useRouteSeo } from "@/lib/hooks";
-import { BLOG, longDate, titleWithSite } from "@shared/copy";
+import { BLOG, ROBOTS_INDEX, longDate, titleWithSite } from "@shared/copy";
 import VeriHatasi from "@/components/VeriHatasi";
 import NotFound from "./NotFound";
 
@@ -39,10 +39,11 @@ export function BlogListesi() {
     if (!empty) return;
     const meta = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (!meta) return;
-    const previous = meta.content;
     meta.content = "noindex, follow";
+    // Çıkışta varsayılan indeksli değer (NotFound/Admin ile aynı): boş /blog
+    // doğrudan açıldıysa "önceki değer" sunucunun noindex'idir, gidilen sayfada kalırdı.
     return () => {
-      meta.content = previous;
+      meta.content = ROBOTS_INDEX;
     };
   }, [empty]);
 
