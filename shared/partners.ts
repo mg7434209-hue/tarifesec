@@ -25,7 +25,8 @@ export type Partner = {
 export type PartnerContext =
   | "internet"      // ev interneti / mobil sayfaları
   | "genel"         // her yerde
-  | "donusum";      // form gönderimi sonrası (teşekkür ekranı)
+  | "donusum"       // form gönderimi sonrası (teşekkür ekranı)
+  | "grup";         // ana sayfa vitrini — aynı gruba ait diğer siteler
 
 export const PARTNERS: Partner[] = [
   {
@@ -47,6 +48,26 @@ export const PARTNERS: Partner[] = [
     cta: "Güneş enerjisini keşfet",
     color: "#f59e0b",
     contexts: ["genel"],
+  },
+  {
+    id: "ilanai",
+    name: "İlan AI",
+    url: "https://www.ilanai.info",
+    description:
+      "Satılık ve kiralık daire, villa, arsa, iş yeri ve araç ilanları. Aradığınızı tek cümleyle anlatın; ilan vermek ücretsiz, ilanlar e-Devlet (EİDS) doğrulamasıyla yayına girer.",
+    cta: "İlanlara göz at",
+    color: "#1554b8",
+    contexts: ["grup"],
+  },
+  {
+    id: "hafiflen",
+    name: "Hafiflen",
+    url: "https://www.hafiflen.com",
+    description:
+      "Kadınlar için yapay zeka destekli iyi oluş alanı: destekleyici sohbet, kendini tanı testleri ve yaşam dönemine göre programlar.",
+    cta: "Hafiflen'i keşfet",
+    color: "#164b4a",
+    contexts: ["grup"],
   },
 ];
 

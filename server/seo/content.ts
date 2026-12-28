@@ -126,7 +126,7 @@ ${tl(m.minPrice)} ile ${tl(m.maxPrice)} arasında. En uygun tarife:
 </ul>
 
 ${s ? `<h2>Öne çıkan paketler</h2><ul>${pkgs.slice(0, 6).map(pkgRow).join("")}</ul>` : ""}
-${partnerBlock("genel")}
+${partnerBlock("grup")}
 ${faqBlock(FAQ["/"] ?? [])}`;
 }
 

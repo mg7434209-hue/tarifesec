@@ -127,7 +127,7 @@ export default function Home() {
         <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">
           İlginizi çekebilir
         </h2>
-        <PartnerCard context="genel" placement="icerikArasi" />
+        <PartnerCard context="grup" placement="icerikArasi" />
       </section>
 
       {/* Bağımsızlık bandı */}
